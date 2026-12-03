@@ -2277,6 +2277,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#resuming-a-killed-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resuming a killed run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2522,6 +2533,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#resuming-a-killed-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resuming a killed run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2609,6 +2631,18 @@ its earlier change in the working tree. The mailbox tools are set to run without
 approval prompt, because nobody can answer one in a one-shot session. The address of a
 worker never changes, so a thread of letters is the whole run, and the mailboxes' event
 log reads back as one document with the mailbox replay tool.</p>
+<h2 id="resuming-a-killed-run">Resuming a killed run<a class="headerlink" href="#resuming-a-killed-run" title="Permanent link">&para;</a></h2>
+<p>The director writes a checkpoint (<code>state.json</code>) at every phase change and sends every
+letter with a deterministic idempotency key; with <code>mailbox_state_dir</code> the mailboxes journal
+their state. <code>python -m write_review run --resume &lt;run&gt;</code> therefore continues a run that was
+killed: the mailboxes come back with their letters, states, leases, claim tokens and
+idempotency keys, the phase is read from the checkpoint, and a re-sent letter returns the
+one that already exists instead of a copy. A letter a dead worker had claimed keeps its
+lease, so the resumed run sends the successor of that letter and completes the round; the
+superseded letter remains as the record of that attempt.</p>
+<p>It covers a process restart, not a power loss, and not a tool side effect twice. On a
+pulsing build without <code>mailbox_state_dir</code>, the mailboxes stay in memory and <code>--resume</code>
+refuses to start.</p>
 <h2 id="the-model">The model<a class="headerlink" href="#the-model" title="Permanent link">&para;</a></h2>
 <p>The director never calls a model. Every worker is a <code>codex exec</code> session: <code>model</code> in
 <code>team.toml</code> is passed as <code>codex -m</code>, and where the model is served is Codex's own
@@ -2617,8 +2651,8 @@ setting, so any provider Codex can talk to works.</p>
 <p>That the change is correct, that the reviews are right, or that a side effect happens
 exactly once. One run is one run, not a success rate. A session runs in Codex's sandbox,
 which lets it read the rest of the machine: the writer is told to stay inside the
-repository, but nothing stops a model from looking further. The mailboxes are in memory
-only, with everything that follows from it.</p>
+repository, but nothing stops a model from looking further. Without a mailbox state
+directory the mailboxes are in memory only, with everything that follows from it.</p>
 <h2 id="where-the-home-page-replay-comes-from">Where the home-page replay comes from<a class="headerlink" href="#where-the-home-page-replay-comes-from" title="Permanent link">&para;</a></h2>
 <p>The replay on the project's home page was recorded on 2026-12-02 with an earlier,
 internal version of the director: the same rounds and the same eight checks, with workers

@@ -1034,6 +1034,7 @@
               <div><dt>Log audit</dt><dd><span class="num">30</span> checks passed; one did not (a diagram file was missing)</dd></div>
               <div><dt>Setup</dt><dd>model deepseek-v4.1-flash; task pylint-5859; one machine</dd></div>
               <div><dt>The open version</dt><dd>run twice on the public task: clean in one round both times, acceptance tests 7/7, in 256 s and 387 s</dd></div>
+              <div><dt>After a crash</dt><dd>SIGKILL on the director in the middle of the review round, then a resume from the same run directory: 7 of 8 reviewers CLEAN (the eighth never replied), acceptance tests 7/7, about ten minutes from start to finish</dd></div>
             </dl>
             <a class="more" href="#pl-replay">The replay above runs on this run's log ↑</a>
             <p class="pl-note">The coordinator, the checklist and the prompts: <a class="pl-link" href="design/write-review-team/">write-review team</a></p>
@@ -1116,7 +1117,7 @@
           <p>This is the honest state of the current version, so you do not find out the hard way.</p>
         </div>
         <div class="pl-limits pl-stagger">
-          <div class="pl-limit"><b>Mailboxes live in memory</b>When the process restarts, the letters, state, leases and idempotency keys are gone. The event log is for offline replay, not recovery.</div>
+          <div class="pl-limit"><b>Mailboxes are in memory by default</b>Without a state directory a restart loses the letters, their states, leases and idempotency keys. A state directory makes a mailbox recover after a process crash, but not after a power loss; there is still no cross-machine replication or HA.</div>
           <div class="pl-limit"><b>No cross-machine replication or HA</b>When a machine stops, the mailboxes on it stop with it.</div>
           <div class="pl-limit"><b>Trusted machines and private clusters only</b>The MCP identity binding prevents mistakes; it is not authentication. Keep the ports off the public internet and never put secrets in a letter.</div>
           <div class="pl-limit"><b>No exactly-once for side effects</b>If an agent crashes after running a tool, whoever takes over must check what already happened before going on.</div>
@@ -1198,7 +1199,7 @@ SEED=10.0.0.10:8100 pulsing -- codex</code></pre>
           </details>
           <details>
             <summary>Is the mailbox layer a finished product?</summary>
-            <p>No. It is a prototype for trusted machines and private clusters. Mailboxes are in memory only, with no recovery after restart, no cross-machine replication or HA, and no authentication. The limits section above lists all of it.</p>
+            <p>No. It is a prototype for trusted machines and private clusters. Mailboxes are in memory by default; a state directory lets them survive a process crash, but there is no cross-machine replication or HA, and no authentication. The limits section above lists all of it.</p>
           </details>
         </div>
         </div>
