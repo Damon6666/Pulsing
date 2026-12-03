@@ -1,0 +1,731 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/api_reference/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api_reference/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api_reference/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/faq/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/faq/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/faq/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/overview/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/overview/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/overview/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/agent/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/agent/autogen/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/autogen/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/autogen/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/agent/langgraph/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/langgraph/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/langgraph/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/agent/native/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/native/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/native/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/api/overview/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api/overview/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api/overview/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/api/python/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api/python/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api/python/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/api/rust/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api/rust/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api/rust/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/actor-addressing/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/actor-addressing/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/actor-addressing/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/actor-system/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/actor-system/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/actor-system/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/agent-launcher/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/agent-launcher/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/agent-launcher/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/agent-mailboxes/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/agent-mailboxes/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/agent-mailboxes/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/architecture/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/architecture/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/as-actor-decorator/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/as-actor-decorator/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/as-actor-decorator/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/behavior/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/behavior/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/behavior/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/cluster-communication-evolution/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/cluster-communication-evolution/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/cluster-communication-evolution/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/cluster-networking/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/cluster-networking/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/cluster-networking/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/codex-mailbox-plugin/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/codex-mailbox-plugin/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/codex-mailbox-plugin/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/fermat-council-experiment/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/fermat-council-experiment/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/fermat-council-experiment/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/fermat-council-results/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/fermat-council-results/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/fermat-council-results/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/http2-transport/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/http2-transport/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/http2-transport/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/node-discovery/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/node-discovery/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/node-discovery/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/npc-workspace-world-persistence/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/npc-workspace-world-persistence/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/npc-workspace-world-persistence/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/out-cluster-connect/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/out-cluster-connect/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/out-cluster-connect/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/pulsing-cli/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/pulsing-cli/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/pulsing-cli/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/system-actors/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/system-actors/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/system-actors/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/tensor-message-transport/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/tensor-message-transport/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/tensor-message-transport/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/transfer_queue_interface_comparison/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/transfer_queue_interface_comparison/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/transfer_queue_interface_comparison/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/design/write-review-team/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/write-review-team/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/write-review-team/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/examples/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/examples/distributed_counter/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/distributed_counter/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/distributed_counter/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/examples/ping_pong/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/ping_pong/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/ping_pong/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/examples/subprocess/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/subprocess/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/subprocess/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/actors/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/actors/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/actors/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/communication_patterns/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/communication_patterns/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/communication_patterns/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/connect/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/connect/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/connect/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/operations/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/operations/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/operations/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/queue/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/queue/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/queue/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/reliability/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/reliability/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/reliability/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/remote_actors/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/remote_actors/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/remote_actors/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/security/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/security/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/security/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/semantics/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/semantics/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/semantics/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/guide/style/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/style/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/style/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/quickstart/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/quickstart/agent/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/agent/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/agent/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/quickstart/cluster_networking/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/cluster_networking/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/cluster_networking/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/quickstart/migrate_from_ray/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/migrate_from_ray/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/migrate_from_ray/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/quickstart/patterns/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/patterns/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/patterns/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/api_reference/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api_reference/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api_reference/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/faq/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/faq/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/faq/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/overview/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/overview/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/overview/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/agent/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/agent/autogen/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/autogen/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/autogen/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/agent/langgraph/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/langgraph/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/langgraph/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/agent/native/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/agent/native/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/agent/native/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/api/overview/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api/overview/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api/overview/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/api/python/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api/python/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api/python/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/api/rust/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/api/rust/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/api/rust/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/actor-addressing/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/actor-addressing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/actor-addressing/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/actor-system/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/actor-system/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/actor-system/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/agent-launcher/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/agent-launcher/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/agent-launcher/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/agent-mailboxes/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/agent-mailboxes/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/agent-mailboxes/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/architecture/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/architecture/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/as-actor-decorator/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/as-actor-decorator/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/as-actor-decorator/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/behavior/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/behavior/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/behavior/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/cluster-communication-evolution/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/cluster-communication-evolution/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/cluster-communication-evolution/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/cluster-networking/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/cluster-networking/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/cluster-networking/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/codex-mailbox-plugin/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/codex-mailbox-plugin/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/codex-mailbox-plugin/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/fermat-council-experiment/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/fermat-council-experiment/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/fermat-council-experiment/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/fermat-council-results/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/fermat-council-results/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/fermat-council-results/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/http2-transport/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/http2-transport/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/http2-transport/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/node-discovery/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/node-discovery/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/node-discovery/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/npc-workspace-world-persistence/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/npc-workspace-world-persistence/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/npc-workspace-world-persistence/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/out-cluster-connect/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/out-cluster-connect/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/out-cluster-connect/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/pulsing-cli/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/pulsing-cli/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/pulsing-cli/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/system-actors/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/system-actors/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/system-actors/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/tensor-message-transport/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/tensor-message-transport/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/tensor-message-transport/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/transfer_queue_interface_comparison/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/transfer_queue_interface_comparison/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/transfer_queue_interface_comparison/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/design/write-review-team/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/design/write-review-team/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/design/write-review-team/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/examples/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/examples/distributed_counter/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/distributed_counter/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/distributed_counter/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/examples/ping_pong/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/ping_pong/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/ping_pong/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/examples/subprocess/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/examples/subprocess/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/examples/subprocess/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/actors/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/actors/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/actors/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/communication_patterns/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/communication_patterns/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/communication_patterns/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/connect/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/connect/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/connect/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/operations/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/operations/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/operations/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/queue/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/queue/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/queue/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/reliability/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/reliability/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/reliability/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/remote_actors/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/remote_actors/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/remote_actors/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/security/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/security/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/security/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/semantics/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/semantics/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/semantics/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/guide/style/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/guide/style/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/guide/style/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/quickstart/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/quickstart/agent/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/agent/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/agent/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/quickstart/cluster_networking/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/cluster_networking/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/cluster_networking/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/quickstart/migrate_from_ray/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/migrate_from_ray/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/migrate_from_ray/"/>
+    </url>
+    <url>
+        <loc>https://damon6666.github.io/Pulsing/zh/quickstart/patterns/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://damon6666.github.io/Pulsing/zh/quickstart/patterns/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://damon6666.github.io/Pulsing/quickstart/patterns/"/>
+    </url>
+</urlset>
