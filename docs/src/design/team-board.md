@@ -52,6 +52,20 @@ It is not a scheduler: nothing hands work to a worker; workers look at the board
 claim. It is not authentication: identities keep honest workers apart. It does not execute
 anything: a finish is a claim about work, and the evidence is what someone can check.
 
+## Over MCP
+
+A worker can use the board through a small MCP server, one identity per process:
+
+```bash
+python -m pulsing.board mcp --identity worker1 --board team --seed 127.0.0.1:4100
+```
+
+It exposes `board_open`, `board_claim`, `board_renew`, `board_release`, `board_finish`,
+`board_note`, `board_tasks`, `board_status` and `board_entries`. The identity is bound by
+the command line, so a worker cannot claim or finish as someone else. `--managed` spawns
+a board on the seed if there is none; a worker normally just resolves the board its
+director hosts.
+
 ## Try it
 
 ```python

@@ -42,6 +42,19 @@
 它不是调度器：没有东西把活派给某个 worker，worker 自己看看板并领取。它不是认证：身份只用来把
 诚实的 worker 分开。它也不执行任何东西：完成只是对工作的一个声明，证据是别人能核对的东西。
 
+## 通过 MCP 使用
+
+worker 可以通过一个小型 MCP 服务使用看板，一个进程绑定一个身份：
+
+```bash
+python -m pulsing.board mcp --identity worker1 --board team --seed 127.0.0.1:4100
+```
+
+它暴露 `board_open`、`board_claim`、`board_renew`、`board_release`、`board_finish`、
+`board_note`、`board_tasks`、`board_status` 和 `board_entries`。身份由命令行绑定，worker
+不能冒充别人领取或完成。`--managed` 会在种子上启动一个看板；正常情况下 worker 只解析
+director 托管的那个看板。
+
 ## 试一试
 
 ```python

@@ -40,6 +40,9 @@ Changelog = "https://github.com/DeepLink-org/Pulsing/blob/main/CHANGELOG.md"
 mailbox = [
     "mcp>=1.20,<2",
 ]
+board = [
+    "mcp>=1.20,<2",
+]
 storage = [
     "pylance",
     "pyarrow>=22.0.0",
