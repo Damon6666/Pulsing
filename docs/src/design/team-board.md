@@ -12,22 +12,39 @@ the board carries work.
   `renew`, `release` or `finish` it.
 - A lease that runs out puts the task back in the open list and counts the attempt; the
   next worker claims it as attempt 2. The old token cannot touch it any more.
-- `finish(task, token, outcome, evidence)` records the outcome and the evidence. `failed`
-  is a real outcome, not an error.
+- `finish(task, token, outcome, evidence, artifacts)` records the outcome and what can be
+  checked. A `completed` task needs at least one of the two: non-empty evidence, or an
+  artifact. `failed` is a real outcome and needs neither.
 
 ## The record
 
 Claims, renewals, releases, expiries and finishes are entries. A team can add typed notes
-next to them: `FACT`, `FAIL`, `PATCH`, `NOTICE`. A `PATCH` note without evidence — a
-command and its result — is refused; a note is capped at 300 bytes, with longer detail in
-`detail`.
+next to them: `FACT`, `FAIL`, `PATCH`, `NOTICE`. A `PATCH` note without evidence or an
+artifact is refused; a note is capped at 300 bytes, with longer detail in `detail`.
+
+## Artifacts
+
+`evidence` is the human-readable summary. `artifacts` is the machine part: a bounded list
+of references to what someone can check.
+
+- `kind` is one of `patch`, `commit`, `file`, `test`, `review`, `url`, `note`.
+- `ref` names the thing (a path, a commit id, a URL).
+- `file` and `patch` also need a 64-hex `sha256`.
+- `test` also needs the `command` and its integer `exit`.
+- `review` also needs a `verdict` (`CLEAN`, `NEEDS_FIX` or `unclear`).
+
+A list is capped at 20 artifacts, 1000 bytes each and 4000 bytes in total. The board does
+not run the command or read the file: an artifact is a claim that is cheap for someone
+else to verify, not a verification.
 
 ## Durability
 
 With `state_dir`, every change is appended to `<state_dir>/<board>.jsonl` before it is
-published, and the board rebuilds tasks and entries from it on start. Claim tokens are
-stored as hashes. It covers a process restart, not a power loss, and one live board per
-state directory is assumed.
+published, and the board rebuilds tasks and entries from it on start. Each appended record
+is flushed and fsynced; compaction fsyncs the new file and its directory before the rename
+counts. That covers a process restart and a power loss on the machine that holds the file.
+It is not replication: one live board per state directory is assumed, and there is no copy
+on another machine. Claim tokens are stored as hashes.
 
 ## What it does not do
 

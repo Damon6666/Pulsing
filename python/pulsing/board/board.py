@@ -12,6 +12,7 @@ workers apart, it is not authentication.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -24,14 +25,28 @@ import pulsing as pul
 
 TASK_STATES = ("open", "claimed", "completed", "failed")
 NOTE_KINDS = ("FACT", "FAIL", "PATCH", "NOTICE")
+ARTIFACT_KINDS = ("patch", "commit", "file", "test", "review", "url", "note")
 ENTRY_KINDS = ("OPEN", "CLAIM", "RENEW", "RELEASE", "EXPIRE", "FINISH") + NOTE_KINDS
 PLACEHOLDER_EVIDENCE = {"tbd", "todo", "n/a", "na", "-", "none", "should work"}
+ARTIFACT_KEYS = {
+    "kind",
+    "ref",
+    "sha256",
+    "command",
+    "exit",
+    "verdict",
+    "media_type",
+    "description",
+}
 MAX_TASKS = 1000
 MAX_ENTRIES = 10000
 MAX_TEXT = 300
 MAX_DETAIL = 8000
 MAX_EVIDENCE = 4000
 MAX_BRIEF = 4000
+MAX_ARTIFACTS = 20
+MAX_ARTIFACT_BYTES = 1000
+MAX_ARTIFACTS_BYTES = 4000
 
 _IDENTITY = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}")
 _TASK = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.:/#-]{0,127}")
@@ -80,14 +95,80 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _artifacts(value) -> list[dict]:
+    """Structured references to what someone can check: a patch, a file, a command and
+    its exit, a review. ``evidence`` stays the human-readable summary; this is the
+    machine part. It is bounded so one journal line cannot grow without limit."""
+    if value is None:
+        return []
+    if not isinstance(value, (list, tuple)):
+        raise ValueError("artifacts must be a list")
+    if len(value) > MAX_ARTIFACTS:
+        raise ValueError(f"at most {MAX_ARTIFACTS} artifacts")
+    clean, total = [], 0
+    for artifact in value:
+        if not isinstance(artifact, dict):
+            raise ValueError("each artifact must be an object")
+        unknown = set(artifact) - ARTIFACT_KEYS
+        if unknown:
+            raise ValueError(f"unknown artifact keys: {sorted(unknown)}")
+        kind = artifact.get("kind")
+        if kind not in ARTIFACT_KINDS:
+            raise ValueError(f"artifact kind must be one of {ARTIFACT_KINDS}")
+        ref = artifact.get("ref")
+        if not isinstance(ref, str) or not ref.strip():
+            raise ValueError("an artifact needs a ref")
+        if len(ref.encode("utf-8")) > 300:
+            raise ValueError("artifact ref must be at most 300 bytes")
+        item = {"kind": kind, "ref": ref}
+        sha = artifact.get("sha256")
+        if sha is not None:
+            if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", sha):
+                raise ValueError("artifact sha256 must be 64 hex characters")
+            item["sha256"] = sha.lower()
+        if kind in ("file", "patch") and "sha256" not in item:
+            raise ValueError(f"a {kind} artifact needs sha256")
+        if kind == "test":
+            command = artifact.get("command")
+            if not isinstance(command, str) or not command.strip():
+                raise ValueError("a test artifact needs the command")
+            exit_code = artifact.get("exit")
+            if not isinstance(exit_code, int) or isinstance(exit_code, bool):
+                raise ValueError("a test artifact needs an integer exit")
+            item.update(command=command, exit=exit_code)
+        elif "command" in artifact or "exit" in artifact:
+            raise ValueError("command and exit belong to a test artifact")
+        if kind == "review":
+            verdict = artifact.get("verdict")
+            if verdict not in ("CLEAN", "NEEDS_FIX", "unclear"):
+                raise ValueError("a review artifact needs a verdict")
+            item["verdict"] = verdict
+        elif "verdict" in artifact:
+            raise ValueError("verdict belongs to a review artifact")
+        for key in ("media_type", "description"):
+            if key in artifact:
+                item[key] = _text(artifact[key], key, 300, empty=True)
+        size = len(json.dumps(item, ensure_ascii=False).encode("utf-8"))
+        if size > MAX_ARTIFACT_BYTES:
+            raise ValueError(f"an artifact must be at most {MAX_ARTIFACT_BYTES} bytes")
+        total += size
+        if total > MAX_ARTIFACTS_BYTES:
+            raise ValueError(
+                f"artifacts must be at most {MAX_ARTIFACTS_BYTES} bytes in total"
+            )
+        clean.append(item)
+    return clean
+
+
 @pul.remote
 class Board:
     """The tasks of one team and the record of what happened to them.
 
     With ``state_dir`` set, every change is appended to ``<state_dir>/<board>.jsonl``
-    before it is published, and the board rebuilds its tasks and entries from that journal
-    on start. It covers a process restart, not a power loss, and one live board per state
-    directory is assumed.
+    and fsynced before it is published, and the board rebuilds its tasks and entries from
+    that journal on start. It covers a process restart and a power loss on the machine
+    that holds the file; it is not replicated, and one live board per state directory is
+    assumed.
     """
 
     def __init__(self, board: str = "team", state_dir: str | None = None):
@@ -118,9 +199,11 @@ class Board:
                         raise ValueError("unsupported board journal version")
                     if "task" in record:
                         task = record["task"]
+                        task.setdefault("artifacts", [])
                         self._tasks[_task(task["task"])] = task
                     elif "entry" in record:
                         entry = record["entry"]
+                        entry.setdefault("artifacts", [])
                         self._seq = max(self._seq, int(entry["seq"]))
                         self._entries.append(entry)
                     else:
@@ -146,7 +229,27 @@ class Board:
                     json.dumps({"version": 1, "entry": entry}, ensure_ascii=False)
                 )
                 sink.write("\n")
+            sink.flush()
+            os.fsync(sink.fileno())
         os.replace(temporary, self._journal_path)
+        self._fsync_dir()
+
+    def _fsync_dir(self) -> None:
+        """Make the rename durable where the platform allows it. On Windows a directory
+        cannot be opened this way; the files themselves are still fsynced."""
+        if self._journal_path is None:
+            return
+        try:
+            fd = os.open(
+                self._journal_path.parent,
+                os.O_RDONLY | getattr(os, "O_DIRECTORY", 0),
+            )
+        except OSError:
+            return
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
 
     def _journal(self, record: dict) -> None:
         if self._journal_path is None:
@@ -155,6 +258,7 @@ class Board:
             sink.write(json.dumps({"version": 1, **record}, ensure_ascii=False))
             sink.write("\n")
             sink.flush()
+            os.fsync(sink.fileno())
 
     def _entry(
         self,
@@ -164,9 +268,11 @@ class Board:
         text: str = "",
         evidence: str = "",
         detail: str = "",
+        artifacts=None,
     ) -> dict:
         if len(self._entries) >= MAX_ENTRIES:
             raise ValueError("board entry limit reached")
+        artifacts = _artifacts(artifacts)
         self._seq += 1
         entry = {
             "seq": self._seq,
@@ -176,6 +282,7 @@ class Board:
             "by": by,
             "text": text,
             "evidence": evidence,
+            "artifacts": artifacts,
             "detail": detail,
         }
         self._journal({"entry": entry})
@@ -187,7 +294,11 @@ class Board:
         self._journal({"task": dict(task)})
 
     def _public(self, task: dict) -> dict:
-        return {key: value for key, value in task.items() if key != "token_hash"}
+        return {
+            key: copy.deepcopy(value)
+            for key, value in task.items()
+            if key != "token_hash"
+        }
 
     # ---- time ----------------------------------------------------------------
 
@@ -232,6 +343,7 @@ class Board:
             "attempt": 0,
             "outcome": None,
             "evidence": "",
+            "artifacts": [],
             "created_at": now,
             "updated_at": now,
         }
@@ -310,17 +422,27 @@ class Board:
         outcome: str = "completed",
         evidence: str = "",
         detail: str = "",
+        artifacts=None,
     ) -> dict:
+        # State and token first: an expired lease is reported as such, whatever the
+        # finish would have said.
+        record = self._held(task, token)
         if outcome not in ("completed", "failed"):
             raise ValueError("outcome must be completed or failed")
         _text(evidence, "evidence", MAX_EVIDENCE, empty=True)
         _text(detail, "detail", MAX_DETAIL, empty=True)
-        record = self._held(task, token)
+        artifacts = _artifacts(artifacts)
+        checkable = bool(
+            evidence.strip() and evidence.strip().lower() not in PLACEHOLDER_EVIDENCE
+        ) or bool(artifacts)
+        if outcome == "completed" and not checkable:
+            raise ValueError("a completed task needs evidence or an artifact")
         owner = record["owner"]
         record.update(
             state=outcome,
             outcome=outcome,
             evidence=evidence,
+            artifacts=artifacts,
             token_hash=None,
             lease_until=None,
         )
@@ -332,6 +454,7 @@ class Board:
             text=outcome,
             evidence=evidence,
             detail=detail,
+            artifacts=artifacts,
         )
         return self._public(record)
 
@@ -343,26 +466,40 @@ class Board:
         evidence: str = "",
         task: str = "",
         detail: str = "",
+        artifacts=None,
     ) -> dict:
-        """A typed note. ``PATCH`` must carry evidence: a note that claims work without
-        something to check is the one thing a board should refuse."""
+        """A typed note. ``PATCH`` must carry evidence or an artifact: a note that claims
+        work without something to check is the one thing a board should refuse."""
         if kind not in NOTE_KINDS:
             raise ValueError(f"kind must be one of {NOTE_KINDS}")
         by = _identity(by)
         _text(text, "text", MAX_TEXT)
         _text(evidence, "evidence", MAX_EVIDENCE, empty=True)
         _text(detail, "detail", MAX_DETAIL, empty=True)
+        artifacts = _artifacts(artifacts)
         if task:
             _task(task)
             if task not in self._tasks:
                 raise ValueError("task not found")
         if kind == "PATCH":
-            if not evidence.strip() or evidence.strip().lower() in PLACEHOLDER_EVIDENCE:
+            checkable = bool(
+                evidence.strip()
+                and evidence.strip().lower() not in PLACEHOLDER_EVIDENCE
+            ) or bool(artifacts)
+            if not checkable:
                 raise ValueError(
                     "a PATCH note needs evidence: a command and its result"
                 )
-        return self._entry(
-            kind, by, task=task, text=text, evidence=evidence, detail=detail
+        return copy.deepcopy(
+            self._entry(
+                kind,
+                by,
+                task=task,
+                text=text,
+                evidence=evidence,
+                detail=detail,
+                artifacts=artifacts,
+            )
         )
 
     # ---- reading -------------------------------------------------------------
@@ -410,7 +547,7 @@ class Board:
             if entry["seq"] > since and (wanted is None or entry["kind"] in wanted)
         ]
         return {
-            "items": found[:limit],
+            "items": copy.deepcopy(found[:limit]),
             "last_seq": found[-1]["seq"] if found[:limit] else since,
             "total": len(self._entries),
         }
@@ -449,8 +586,11 @@ class BoardClient:
         outcome: str = "completed",
         evidence: str = "",
         detail: str = "",
+        artifacts=None,
     ) -> dict:
-        return await self.board.finish(task, token, outcome, evidence, detail)
+        return await self.board.finish(
+            task, token, outcome, evidence, detail, artifacts
+        )
 
     async def note(
         self,
@@ -459,8 +599,11 @@ class BoardClient:
         evidence: str = "",
         task: str = "",
         detail: str = "",
+        artifacts=None,
     ) -> dict:
-        return await self.board.note(kind, text, self.by, evidence, task, detail)
+        return await self.board.note(
+            kind, text, self.by, evidence, task, detail, artifacts
+        )
 
     async def tasks(self, state: str | None = None, limit: int = 100) -> dict:
         return await self.board.tasks(state, limit)

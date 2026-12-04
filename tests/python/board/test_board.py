@@ -70,7 +70,95 @@ def test_renew_keeps_a_lease_alive(tmp_path):
     b.renew("t", claim["token"], ttl_seconds=60)
     time.sleep(1.1)
     assert b.status("t")["state"] == "claimed"
-    assert b.finish("t", claim["token"])["state"] == "completed"
+    assert b.finish("t", claim["token"], evidence="pytest -q: 7 passed")["state"] == (
+        "completed"
+    )
+
+
+def test_finish_accepts_an_artifact_without_prose(tmp_path):
+    b = board(tmp_path)
+    b.open("t", "do it", by="director")
+    claim = b.claim("t", by="worker1")
+    done = b.finish(
+        "t",
+        claim["token"],
+        artifacts=[
+            {"kind": "test", "ref": "pytest -q", "command": "pytest -q", "exit": 0}
+        ],
+    )
+    assert done["evidence"] == ""
+    assert done["artifacts"] == [
+        {"kind": "test", "ref": "pytest -q", "command": "pytest -q", "exit": 0}
+    ]
+    assert b.entries(kinds="FINISH")["items"][0]["artifacts"][0]["exit"] == 0
+
+
+def test_a_completed_task_needs_something_to_check(tmp_path):
+    b = board(tmp_path)
+    b.open("done", "do it", by="director")
+    b.open("failed", "do it", by="director")
+    done = b.claim("done", by="worker1")
+    failed = b.claim("failed", by="worker2")
+    with pytest.raises(ValueError, match="needs evidence or an artifact"):
+        b.finish("done", done["token"])
+    with pytest.raises(ValueError, match="needs evidence or an artifact"):
+        b.finish("done", done["token"], evidence="tbd")
+    assert b.finish("failed", failed["token"], outcome="failed")["state"] == "failed"
+
+
+@pytest.mark.parametrize(
+    "artifact",
+    [
+        {"kind": "nope", "ref": "x"},
+        {"kind": "file", "ref": "merge.py"},
+        {"kind": "patch", "ref": "patch.diff", "sha256": "abc"},
+        {"kind": "test", "ref": "pytest", "command": "pytest"},
+        {"kind": "test", "ref": "pytest", "command": "pytest", "exit": "0"},
+        {"kind": "review", "ref": "review_logic", "verdict": "ok"},
+        {"kind": "url", "ref": ""},
+        {"kind": "url", "ref": "https://example.com", "extra": 1},
+        {"kind": "url", "ref": "x", "exit": 0},
+    ],
+)
+def test_bad_artifacts_are_refused(tmp_path, artifact):
+    b = board(tmp_path)
+    b.open("t", "do it")
+    claim = b.claim("t", by="worker1")
+    with pytest.raises(ValueError):
+        b.finish("t", claim["token"], artifacts=[artifact])
+
+
+def test_a_patch_note_can_carry_an_artifact(tmp_path):
+    b = board(tmp_path)
+    b.open("t", "do it", by="director")
+    note = b.note(
+        "PATCH",
+        "merged intervals now sort first",
+        by="worker1",
+        task="t",
+        artifacts=[
+            {"kind": "test", "ref": "pytest -q", "command": "pytest -q", "exit": 0}
+        ],
+    )
+    assert note["artifacts"][0]["exit"] == 0
+    with pytest.raises(ValueError, match="needs evidence"):
+        b.note("PATCH", "done", by="worker1")
+
+
+def test_artifacts_are_copied_out_and_back(tmp_path):
+    b = board(tmp_path)
+    b.open("t", "do it")
+    claim = b.claim("t", by="worker1")
+    done = b.finish(
+        "t",
+        claim["token"],
+        artifacts=[{"kind": "commit", "ref": "a" * 40}],
+    )
+    done["artifacts"][0]["ref"] = "changed"
+    assert b.status("t")["artifacts"][0]["ref"] == "a" * 40
+    view = b.entries(kinds="FINISH")
+    view["items"][0]["artifacts"][0]["ref"] = "changed"
+    assert b.entries(kinds="FINISH")["items"][0]["artifacts"][0]["ref"] == "a" * 40
 
 
 def test_notes_are_typed_and_patches_need_evidence(tmp_path):
@@ -132,6 +220,41 @@ def test_the_board_comes_back_from_its_journal(tmp_path):
     ]
 
 
+def test_artifacts_survive_the_journal(tmp_path):
+    b = board(tmp_path)
+    b.open("t", "do it")
+    claim = b.claim("t", by="worker1")
+    b.finish(
+        "t",
+        claim["token"],
+        evidence="pytest -q: 7 passed",
+        artifacts=[{"kind": "file", "ref": "merge.py", "sha256": "b" * 64}],
+    )
+    again = board(tmp_path)
+    assert again.status("t")["artifacts"][0]["sha256"] == "b" * 64
+    assert again.entries(kinds="FINISH")["items"][0]["artifacts"][0]["ref"] == (
+        "merge.py"
+    )
+
+
+def test_an_old_journal_without_artifacts_still_recovers(tmp_path):
+    b = board(tmp_path)
+    b.open("t", "do it", by="director")
+    path = tmp_path / "board" / "team.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    task = json.loads(lines[0])
+    open_entry = json.loads(lines[1])
+    del task["task"]["artifacts"]
+    del open_entry["entry"]["artifacts"]
+    path.write_text(
+        "\n".join([json.dumps(task), json.dumps(open_entry)]) + "\n",
+        encoding="utf-8",
+    )
+    again = board(tmp_path)
+    assert again.status("t")["artifacts"] == []
+    assert again.entries()["items"][0]["artifacts"] == []
+
+
 def test_a_half_written_last_line_is_dropped(tmp_path):
     b = board(tmp_path)
     b.open("t", "do it", by="director")
@@ -165,7 +288,15 @@ async def test_two_clients_through_the_actor(tmp_path):
     claim = await one.claim("t", ttl_seconds=60)
     with pytest.raises(PulsingActorError, match="already claimed"):
         await two.claim("t")
-    await one.finish("t", claim["token"], evidence="pytest -q: 7 passed")
+    await one.finish(
+        "t",
+        claim["token"],
+        evidence="pytest -q: 7 passed",
+        artifacts=[
+            {"kind": "test", "ref": "pytest -q", "command": "pytest -q", "exit": 0}
+        ],
+    )
     assert (await two.tasks())["counts"]["completed"] == 1
     assert (await two.status("t"))["owner"] == "worker1"
+    assert (await two.status("t"))["artifacts"][0]["exit"] == 0
     await pul.shutdown()
