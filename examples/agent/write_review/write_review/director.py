@@ -46,6 +46,11 @@ def letter_key(thread_id, role, subject, after=""):
     return hashlib.sha256(raw).hexdigest()[:40]
 
 
+def board_task(round_no, role):
+    """The board task a role works on in one round."""
+    return f"round{round_no}-{role}"
+
+
 def _write_plan(root, text):
     """Write the plan the gate accepted. The file, not the reply, is the artifact: its
     hash goes into the checkpoint and the ledger."""
@@ -252,14 +257,25 @@ async def review_round(
     ended or timed out. Returns the replies and the round's entry for the round log."""
     t_round = time.monotonic()
     roles = [review_name(item) for item in items]
-    body = prompts.review_letter(diff, round_no)
     subject = f"review (round {round_no})"
     previous = previous or {}
+    bodies = {}
+    for role, item in zip(roles, items):
+        if mail.board:
+            name = board_task(round_no, role)
+            await mail.board.open(name, item["focus"])
+            bodies[role] = (
+                prompts.board_note(name)
+                + "\n\n"
+                + prompts.review_letter(diff, round_no)
+            )
+        else:
+            bodies[role] = prompts.review_letter(diff, round_no)
     letters = {}
-    for role in roles:  # the same letter, by code, to every reviewer
+    for role in roles:  # the same change, by code, to every reviewer
         letters[role] = None
         letters[role], _ = await _ensure_letter(
-            mail, role, subject, body, thread_id, previous.get(role)
+            mail, role, subject, bodies[role], thread_id, previous.get(role)
         )
     ledger.op(
         "fanout",
@@ -334,13 +350,27 @@ async def review_round(
     }
     missing = [role for role, body in replies.items() if not isinstance(body, str)]
     res["stragglers"] += missing
-    return replies, {
+    record = {
         "verdicts": verdicts,
         "no_reply": missing,
         "review_s": round(time.monotonic() - t_round, 1),
         "patch_sha": hashlib.sha256(diff.encode()).hexdigest()[:16],
         "letters": letters,
     }
+    if mail.board:
+        record["boards"] = {}
+        record["board_missing"] = []
+        for role in roles:
+            state = await mail.board.status(board_task(round_no, role))
+            record["boards"][role] = {
+                "state": state["state"],
+                "owner": state.get("owner"),
+                "evidence": state.get("evidence", ""),
+                "artifacts": state.get("artifacts", []),
+            }
+            if state["state"] != "completed":
+                record["board_missing"].append(role)
+    return replies, record
 
 
 def _diff_for(worktree, patch_sha):
@@ -446,17 +476,24 @@ async def run_team(
                 letter = ["plan", prompts.plan_letter(task)]
                 phase = "plan"
             else:
-                letter = ["task", task]
+                body = task
+                if mail.board:
+                    name = board_task(round_no, WRITER)
+                    await mail.board.open(name, task)
+                    body = prompts.board_note(name) + "\n\n" + body
+                letter = ["task", body]
                 phase = "writer"
             save()
         while True:
             if phase == "plan":
                 plan = res.get("plan")
                 if plan:
-                    letter = [
-                        "task",
-                        prompts.writer_letter(task, _plan_text(root, plan)),
-                    ]
+                    body = prompts.writer_letter(task, _plan_text(root, plan))
+                    if mail.board:
+                        name = board_task(round_no, WRITER)
+                        await mail.board.open(name, task)
+                        body = prompts.board_note(name) + "\n\n" + body
+                    letter = ["task", body]
                     phase = "writer"
                     save()
                 else:
@@ -510,7 +547,12 @@ async def run_team(
                         chars=len(text),
                         seconds=round(time.monotonic() - t_plan, 1),
                     )
-                    letter = ["task", prompts.writer_letter(task, text)]
+                    body = prompts.writer_letter(task, text)
+                    if mail.board:
+                        name = board_task(round_no, WRITER)
+                        await mail.board.open(name, task)
+                        body = prompts.board_note(name) + "\n\n" + body
+                    letter = ["task", body]
                     phase = "writer"
                     save()
             if phase == "writer":
@@ -540,6 +582,24 @@ async def run_team(
                     save()
                     break
                 entry["writer_s"] = round(time.monotonic() - t_w, 1)
+                if mail.board:
+                    task_name = board_task(round_no, WRITER)
+                    state = await mail.board.status(task_name)
+                    entry["writer_board"] = {
+                        "state": state["state"],
+                        "owner": state.get("owner"),
+                        "evidence": state.get("evidence", ""),
+                        "artifacts": state.get("artifacts", []),
+                    }
+                    if state["state"] != "completed":
+                        res["verdict"] = "board_missing"
+                        res["error"] = (
+                            f"the writer did not finish board task {task_name}: "
+                            f"{state['state']}"
+                        )
+                        phase = "done"
+                        save()
+                        break
                 res["patches"] = max(res["patches"], round_no)
                 if res["first_patch_s"] is None:
                     res["first_patch_s"] = round(time.monotonic() - t0, 1)
@@ -571,6 +631,14 @@ async def run_team(
                 verdicts = entry.get("verdicts", {})
                 if len(verdicts) < cfg["min_reviews"]:
                     res["verdict"] = "no_reviews"
+                    phase = "done"
+                    save()
+                    break
+                if entry.get("board_missing"):
+                    res["verdict"] = "board_missing"
+                    res["error"] = "these board tasks were not finished: " + ", ".join(
+                        entry["board_missing"]
+                    )
                     phase = "done"
                     save()
                     break
@@ -624,10 +692,12 @@ async def run_team(
                         phase = "done"
                         save()
                         break
-                    letter = [
-                        f"acceptance (round {round_no})",
-                        prompts.acceptance_sendback(round_no, accept),
-                    ]
+                    body = prompts.acceptance_sendback(round_no, accept)
+                    if mail.board:
+                        name = board_task(round_no + 1, WRITER)
+                        await mail.board.open(name, task)
+                        body = prompts.board_note(name) + "\n\n" + body
+                    letter = [f"acceptance (round {round_no})", body]
                     ledger.op(
                         "sendback",
                         to=WRITER,
@@ -648,10 +718,12 @@ async def run_team(
                     for role, letter_id in (entry.get("letters") or {}).items():
                         found = await mail.replies_to(role, letter_id, thread_id)
                         replies[role] = found[-1]["body"] if found else None
-                    letter = [
-                        f"send-back (round {round_no})",
-                        prompts.sendback_letter(round_no, replies),
-                    ]
+                    body = prompts.sendback_letter(round_no, replies)
+                    if mail.board:
+                        name = board_task(round_no + 1, WRITER)
+                        await mail.board.open(name, task)
+                        body = prompts.board_note(name) + "\n\n" + body
+                    letter = [f"send-back (round {round_no})", body]
                     ledger.op(
                         "sendback",
                         to=WRITER,

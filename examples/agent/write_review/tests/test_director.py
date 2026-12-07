@@ -21,7 +21,15 @@ pytest.importorskip("pulsing.mailbox")
 import pulsing as pul  # noqa: E402
 from pulsing.mailbox import MailboxClient  # noqa: E402
 
-from write_review import __main__, config, director, dry_run, prompts, run_state  # noqa: E402
+from write_review import (  # noqa: E402
+    __main__,
+    acceptance,
+    config,
+    director,
+    dry_run,
+    prompts,
+    run_state,
+)
 from write_review.checklist import BUILTIN_ITEMS, sanitize_items  # noqa: E402
 from write_review.ledger import Ledger  # noqa: E402
 from write_review.mail import TeamMail  # noqa: E402
@@ -102,10 +110,11 @@ async def drive(
     run_dir=None,
     task_dir=None,
     acceptance_runner=None,
+    board=None,
     **over,
 ):
     worktree = prepare(source(tmp_path), tmp_path / "worktree")
-    sessions = sessions or ScriptedSessions(worktree, script)
+    sessions = sessions or ScriptedSessions(worktree, script, board=board)
     ledger = Ledger(tmp_path / "run")
     res = await director.run_team(
         mail,
@@ -696,6 +705,30 @@ class TestUnits:
         assert "-m" not in plain, "no model named: whatever Codex is configured with"
         assert plain[-1] == "PROMPT"
 
+    def test_the_board_server_is_added_only_when_enabled(self, tmp_path):
+        plain = CodexSessions(cfg(), "127.0.0.1:4100", tmp_path, tmp_path).command(
+            "writer", "PROMPT", read_only=False
+        )
+        assert not any("pulsing-board" in part for part in plain)
+
+        sessions = CodexSessions(
+            cfg(board_tools=True),
+            "127.0.0.1:4100",
+            tmp_path,
+            tmp_path,
+            board="team",
+        )
+        overrides = server_overrides(sessions, "writer")
+        assert "mcp_servers.pulsing-board.required=true" in overrides
+        args = next(
+            o for o in overrides if o.startswith("mcp_servers.pulsing-board.args=")
+        )
+        server = json.loads(args.split("=", 1)[1])
+        assert server[:4] == ["-m", "pulsing.board", "mcp", "--identity"]
+        assert server[server.index("--identity") + 1] == "writer"
+        assert server[server.index("--board") + 1] == "team"
+        assert server[server.index("--seed") + 1] == "127.0.0.1:4100"
+
     def test_dry_run_script_makes_the_partial_then_the_final_change(self, tmp_path):
         (tmp_path / "intervals").mkdir()
         handle = types.SimpleNamespace(role="writer", nth=1, worktree=tmp_path)
@@ -712,6 +745,85 @@ class TestUnits:
         assert (
             dry_run.script(types.SimpleNamespace(role="review_logic", nth=2)) == "CLEAN"
         )
+
+
+class TestAcceptancePatch:
+    def test_the_hidden_test_patch_is_applied_and_reverted(self, tmp_path):
+        worktree = prepare(source(tmp_path), tmp_path / "worktree")
+        patch = tmp_path / "test.patch"
+        patch.write_text(
+            "diff --git a/hidden_test.py b/hidden_test.py\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/hidden_test.py\n"
+            "@@ -0,0 +1,2 @@\n"
+            "+def test_ok():\n"
+            "+    assert True\n",
+            encoding="utf-8",
+        )
+        assert acceptance._apply_test_patch(worktree, patch) is True
+        assert (worktree / "hidden_test.py").exists()
+        acceptance._revert_test_patch(worktree, patch)
+        assert not (worktree / "hidden_test.py").exists()
+
+
+class TestBoardTools:
+    @pytest.mark.asyncio
+    async def test_the_director_hosts_a_board_when_enabled(self, tmp_path):
+        pytest.importorskip("pulsing.board")
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            assert mail.board is not None
+            await mail.board.open("t", "do it")
+            assert (await mail.board.status("t"))["state"] == "open"
+        finally:
+            await pul.shutdown()
+
+    @pytest.mark.asyncio
+    async def test_a_round_opens_one_board_task_per_role(self, tmp_path):
+        pytest.importorskip("pulsing.board")
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            res, _, _ = await drive(mail, tmp_path, all_say("CLEAN"))
+        finally:
+            await pul.shutdown()
+        assert res["verdict"] == "board_missing"
+        entry = res["round_log"][0]
+        assert entry["writer_board"]["state"] == "open"
+        assert "boards" not in entry, "no review starts after the writer gate fails"
+
+    @pytest.mark.asyncio
+    async def test_board_aware_workers_finish_the_round_clean(self, tmp_path):
+        pytest.importorskip("pulsing.board")
+
+        async def script(handle):
+            if handle.role == "writer":
+                change(handle.worktree, "a = 2\n")
+                claim = await handle.board.claim("round1-writer")
+                await handle.board.finish(
+                    "round1-writer", claim["token"], evidence="pytest -q: 7 passed"
+                )
+                return "done"
+            task = f"round1-{handle.role}"
+            claim = await handle.board.claim(task)
+            await handle.board.finish(task, claim["token"], evidence="reviewed")
+            return "CLEAN"
+
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team")
+        finally:
+            await pul.shutdown()
+        assert res["verdict"] == "clean"
+        entry = res["round_log"][0]
+        assert entry["writer_board"]["state"] == "completed"
+        assert {role: item["state"] for role, item in entry["boards"].items()} == {
+            "review_logic": "completed",
+            "review_edge": "completed",
+        }
 
 
 class TestDryRun:

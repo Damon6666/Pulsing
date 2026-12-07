@@ -93,6 +93,20 @@ def writer_letter(task, plan=None):
     )
 
 
+def board_note(task_name):
+    """The board instruction put at the top of a letter when the team runs with a board."""
+    if not task_name:
+        return ""
+    return (
+        f"# Board task (do this first and last)\n"
+        f"Your work is recorded as `{task_name}` on the team board. Before starting, call "
+        "board_tasks and board_claim it; keep the returned token. When finished, call "
+        "board_finish with evidence (a command and its result, or an artifact) **before** "
+        "mail_finish. A round is not complete until both your mailbox letter and your "
+        "board task are finished."
+    )
+
+
 def acceptance_sendback(round_no, result):
     """A failed acceptance check, written by code: the command's output is the review."""
     why = (

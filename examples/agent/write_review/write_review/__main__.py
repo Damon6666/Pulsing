@@ -99,8 +99,9 @@ async def run(args):
         mode = "dry" if args.dry_run else "codex"
 
     await pul.init(addr=cfg["addr"])
+    board = cfg["board"] if cfg["board_tools"] else None
     try:
-        mail = await TeamMail.start(run_dir)
+        mail = await TeamMail.start(run_dir, board=board)
         if resume_dir and not mail.durable:
             sys.exit(
                 "cannot resume: this pulsing build has no durable mailboxes "
@@ -109,7 +110,7 @@ async def run(args):
         if mode == "dry":
             sessions = ScriptedSessions(worktree, dry_run.script)
         else:
-            sessions = CodexSessions(cfg, mail.seed, run_dir, worktree)
+            sessions = CodexSessions(cfg, mail.seed, run_dir, worktree, board=board)
         res = await director.run_team(
             mail,
             sessions,
@@ -244,6 +245,7 @@ def main(argv=None):
             "acceptance_failed",
             "acceptance_missing",
             "plan_missing",
+            "board_missing",
         )
         return 1 if failed else 0
     cfg = config.load(args.config)

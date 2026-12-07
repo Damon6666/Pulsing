@@ -49,6 +49,10 @@ DEFAULTS = {
     "acceptance_command": "",
     "acceptance_timeout_secs": 900.0,
     "acceptance_required": False,
+    # A team board beside the mailboxes: workers can open, claim and finish work with
+    # evidence. Off by default; needs a pulsing build with pulsing.board.
+    "board_tools": False,
+    "board": "team",
 }
 _INT_KEYS = (
     "max_rounds",
@@ -116,6 +120,10 @@ def load(path=None, **overrides):
         raise ValueError("acceptance_timeout_secs must be positive")
     if not isinstance(cfg["acceptance_command"], str):
         raise ValueError("acceptance_command must be a string")
+    if not isinstance(cfg["board_tools"], bool):
+        raise ValueError("board_tools must be true or false")
+    if not isinstance(cfg["board"], str) or not cfg["board"]:
+        raise ValueError("board must be a board name")
     cfg["_base"] = base
     return cfg
 

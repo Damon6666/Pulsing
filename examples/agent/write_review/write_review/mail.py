@@ -24,18 +24,39 @@ PAGE = 100  # the largest page the inbox listing returns
 DONE = ("completed", "failed")  # the two states a letter never leaves
 
 
+async def _board_client(root, board):
+    """Resolve the run's board, spawning it on this node if it is not there yet."""
+    try:
+        from pulsing.board import Board, BoardClient, board_name
+    except ModuleNotFoundError as exc:
+        raise RuntimeError(
+            "board_tools needs a pulsing build with pulsing.board"
+        ) from exc
+    from pulsing.exceptions import PulsingActorError, PulsingRuntimeError
+
+    try:
+        return await BoardClient.connect(DIRECTOR, board)
+    except (PulsingActorError, PulsingRuntimeError):
+        await Board.spawn(
+            board=board, state_dir=str(root / "board"), name=board_name(board)
+        )
+        return await BoardClient.connect(DIRECTOR, board)
+
+
 class TeamMail:
     def __init__(self, directory):
         self.directory = directory
         self.client = None
+        self.board = None  # set when the team runs with a board
         self.ledger = None  # set by the director for the run in progress
         self.budget = None  # set by the director; every letter is counted against it
         self.durable = False  # mailboxes journal their state under run_dir/mailboxes
 
     @classmethod
-    async def start(cls, run_dir):
+    async def start(cls, run_dir, board=None):
         """Host the mailbox directory on this node and open the director's mailbox.
-        ``pul.init()`` must have been called first."""
+        ``pul.init()`` must have been called first. With ``board``, also host one board
+        actor with the same run directory, so workers can claim work and leave evidence."""
         root = pathlib.Path(run_dir)
         log = root / "mail" / "director" / "mail-events.jsonl"
         log.parent.mkdir(parents=True, exist_ok=True)
@@ -57,6 +78,8 @@ class TeamMail:
         mail = cls(directory)
         mail.durable = durable
         mail.client = await MailboxClient.connect(DIRECTOR, register_kind="router")
+        if board:
+            mail.board = await _board_client(root, board)
         return mail
 
     async def create_roles(self, items, plan=False):

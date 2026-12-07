@@ -20,6 +20,8 @@ from pulsing.mailbox import MailboxClient
 
 SERVER = "pulsing-mailbox"  # the MCP server's name in Codex, for this one call
 SERVER_KEY = f"mcp_servers.{SERVER}"
+BOARD_SERVER = "pulsing-board"
+BOARD_SERVER_KEY = f"mcp_servers.{BOARD_SERVER}"
 # Codex's own logging for a session: errors, and what the mailbox server prints. The
 # server is a child of Codex and its stderr goes into Codex's log, not into the
 # session's output; without this a server that fails to start leaves only "handshaking
@@ -186,9 +188,10 @@ class CodexSessions:
     team configuration names one.
     """
 
-    def __init__(self, cfg, seed, run_dir, worktree):
+    def __init__(self, cfg, seed, run_dir, worktree, board=None):
         self.cfg = cfg
         self.seed = str(seed)
+        self.board = board
         self.worktree = pathlib.Path(worktree)
         self.runtime = pathlib.Path(run_dir) / "mail"
         self.logs = pathlib.Path(run_dir) / "logs"
@@ -197,6 +200,21 @@ class CodexSessions:
 
     def server_command(self, role):
         return server_command(sys.executable, role, self.seed, self.runtime / role)
+
+    def board_server_command(self, role):
+        """The board MCP server of one worker, bound to the same identity as its mailbox."""
+        return [
+            sys.executable,
+            "-m",
+            "pulsing.board",
+            "mcp",
+            "--identity",
+            role,
+            "--board",
+            self.board,
+            "--seed",
+            self.seed,
+        ]
 
     def server_env(self, role):
         """What the mailbox server's process needs in its environment, beyond what Codex
@@ -224,6 +242,25 @@ class CodexSessions:
         ]
         for key, value in sorted(self.server_env(role).items()):
             cmd += ["-c", f"mcp_servers.{SERVER}.env.{key}={json.dumps(value)}"]
+        if self.board:
+            board = self.board_server_command(role)
+            cmd += [
+                "-c",
+                f"mcp_servers.{BOARD_SERVER}.command={json.dumps(board[0])}",
+                "-c",
+                f"mcp_servers.{BOARD_SERVER}.args={json.dumps(board[1:])}",
+            ]
+            for key, value in sorted(self.server_env(role).items()):
+                cmd += [
+                    "-c",
+                    f"mcp_servers.{BOARD_SERVER}.env.{key}={json.dumps(value)}",
+                ]
+            cmd += [
+                "-c",
+                f'{BOARD_SERVER_KEY}.default_tools_approval_mode="approve"',
+                "-c",
+                f"{BOARD_SERVER_KEY}.required=true",
+            ]
         cmd += [
             "-c",
             # Nobody can answer a prompt in a one-shot session, and Codex asks before an
@@ -272,10 +309,13 @@ class CodexSessions:
 class Handle:
     """What a scripted worker may do: what a real worker is told to do."""
 
-    def __init__(self, sessions, role, client, letter, claim, nth):
+    def __init__(self, sessions, role, client, letter, claim, nth, board=None):
         self.sessions = sessions
         self.role = role
         self.client = client
+        self.board = (
+            board  # BoardClient bound to the same identity, when the team has one
+        )
         self.letter = letter
         self.claim = claim
         self.nth = nth  # the n-th session of this role in the run
@@ -306,9 +346,10 @@ class ScriptedSessions:
     returns then counts the same way, except that None from a script that has already
     replied ends the session."""
 
-    def __init__(self, worktree, script):
+    def __init__(self, worktree, script, board=None):
         self.worktree = pathlib.Path(worktree)
         self.script = script
+        self.board = board
         self.all = []
         self.count = {}
 
@@ -321,6 +362,11 @@ class ScriptedSessions:
 
     async def _act(self, role, nth):
         client = await MailboxClient.connect(role)
+        board = None
+        if self.board:
+            from pulsing.board import BoardClient
+
+            board = await BoardClient.connect(role, self.board)
         while True:  # the session is started for a letter; wait until it has arrived
             inbox = await client.inbox(limit=100)
             todo = [
@@ -334,7 +380,7 @@ class ScriptedSessions:
         newest = max(todo, key=lambda item: item["created_at"])
         letter = await client.read(newest["id"])
         claim = await client.claim(letter["id"])
-        handle = Handle(self, role, client, letter, claim, nth)
+        handle = Handle(self, role, client, letter, claim, nth, board=board)
         action = self.script(handle)
         if inspect.isawaitable(action):
             action = await action

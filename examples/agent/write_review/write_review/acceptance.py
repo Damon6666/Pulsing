@@ -3,6 +3,9 @@
 It is the arbiter, not a report. The command runs in the working tree, its exit code is
 the verdict, and the output hash is what the ledger records. The tests live outside the
 repository the writer changes, so the writer never sees them.
+
+When the task directory has a ``test.patch``, it is applied to the working tree before
+the command runs (so that the hidden fail-to-pass tests are in place) and reverted after.
 """
 
 from __future__ import annotations
@@ -13,10 +16,37 @@ import os
 import pathlib
 import re
 import shlex
+import subprocess
 import sys
 import time
 
 TAIL = 1500  # characters of output kept in the result and in a send-back
+
+
+def _git(worktree, *args):
+    """A git command in the working tree, captured; returncode 0 on success."""
+    return subprocess.run(
+        ["git", "-C", str(worktree), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _apply_test_patch(worktree, patch_path):
+    """Apply the hidden test patch. Returns True on success."""
+    result = _git(worktree, "apply", str(patch_path))
+    if result.returncode != 0:
+        # Already applied (e.g. after a resume): an empty apply is fine.
+        check = _git(worktree, "apply", "--check", str(patch_path))
+        if check.returncode != 0 and b"Already applied" not in result.stderr.encode():
+            return False
+    return True
+
+
+def _revert_test_patch(worktree, patch_path):
+    """Revert the hidden test patch so the writer never sees the hidden tests."""
+    _git(worktree, "apply", "--reverse", str(patch_path))
 
 
 async def run(task_dir, worktree, cfg, timeout=None):
@@ -29,6 +59,9 @@ async def run(task_dir, worktree, cfg, timeout=None):
     root = pathlib.Path(worktree)
     command = (cfg.get("acceptance_command") or "").strip()
     tests = pathlib.Path(task_dir) / "acceptance" if task_dir is not None else None
+    patch_path = pathlib.Path(task_dir) / "test.patch" if task_dir is not None else None
+    has_patch = patch_path is not None and patch_path.is_file()
+
     if command:
         argv = shlex.split(command)
         if not argv:
@@ -47,6 +80,24 @@ async def run(task_dir, worktree, cfg, timeout=None):
         ]
     else:
         return None
+
+    # Apply the hidden test patch so the fail-to-pass tests are in place.
+    patched = False
+    if has_patch:
+        patched = _apply_test_patch(root, patch_path)
+        if not patched:
+            return {
+                "command": " ".join(argv),
+                "passed": 0,
+                "failed": 0,
+                "errors": 0,
+                "exit_code": -2,
+                "timed_out": False,
+                "seconds": 0.0,
+                "output_sha": "",
+                "output_tail": "test.patch apply failed",
+            }
+
     # The working tree is what gets imported; whatever is already on the path stays there.
     pythonpath = os.pathsep.join(
         p for p in (str(root), os.environ.get("PYTHONPATH")) if p
@@ -68,6 +119,10 @@ async def run(task_dir, worktree, cfg, timeout=None):
         proc.kill()
         out, _ = await proc.communicate()
     text = out.decode("utf-8", errors="replace")
+
+    # Revert the hidden test patch so the writer never sees the hidden tests.
+    if patched:
+        _revert_test_patch(root, patch_path)
 
     def count(word):
         found = re.search(rf"(\d+) {word}\b", text)
