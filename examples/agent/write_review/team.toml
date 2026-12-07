@@ -39,6 +39,10 @@ max_letters = 0                     # letters the director may send
 plan_required = false
 plan_min_chars = 200
 
+# The protocol preset. directed: letters only. hybrid: letters plus a board task per
+# role and round, with a hard rule that a completed task needs evidence.
+mode = "directed"
+
 # Acceptance is the arbiter: the task's own tests, or this command, run by code on the
 # writer's working tree after a review round comes back clean. If the task has an
 # acceptance/ directory and no command is set, that directory is used.

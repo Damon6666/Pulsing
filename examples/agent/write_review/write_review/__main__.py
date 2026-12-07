@@ -55,6 +55,11 @@ def resume_facts(run_dir):
 
 async def run(args):
     cfg = config.load(args.config, model=args.model, addr=args.addr)
+    if cfg["mode"] == "emergent":
+        sys.exit(
+            "emergent mode is a protocol preset covered by the board tests, not by "
+            "this fixed write-review pipeline; use directed or hybrid here"
+        )
     items = config.items_of(cfg)
     resume = None
     resume_dir = getattr(args, "resume", None)
@@ -99,7 +104,7 @@ async def run(args):
         mode = "dry" if args.dry_run else "codex"
 
     await pul.init(addr=cfg["addr"])
-    board = cfg["board"] if cfg["board_tools"] else None
+    board = cfg["board"] if (cfg["mode"] == "hybrid" or cfg["board_tools"]) else None
     try:
         mail = await TeamMail.start(run_dir, board=board)
         if resume_dir and not mail.durable:

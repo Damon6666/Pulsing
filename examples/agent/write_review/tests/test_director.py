@@ -562,6 +562,7 @@ class TestUnits:
         assert (base["max_rounds"], base["model"], base["items"]) == (3, "", "builtin")
         assert (base["run_budget_secs"], base["max_letters"]) == (0.0, 0)
         assert (base["plan_required"], base["acceptance_required"]) == (False, False)
+        assert base["mode"] == "directed"
         assert [item["name"] for item in config.items_of(base)] == [
             "relevance",
             "tests",
@@ -591,6 +592,7 @@ class TestUnits:
             "[team]\nrun_budget_secs = -1\n",
             "[team]\nplan_min_chars = 0\n",
             "[team]\nplan_required = 'yes'\n",
+            "[team]\nmode = 'bogus'\n",
         ):
             path.write_text(text, encoding="utf-8")
             with pytest.raises(ValueError):

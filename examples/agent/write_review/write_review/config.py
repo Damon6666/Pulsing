@@ -53,6 +53,10 @@ DEFAULTS = {
     # evidence. Off by default; needs a pulsing build with pulsing.board.
     "board_tools": False,
     "board": "team",
+    # The protocol preset this example implements. directed = letters only;
+    # hybrid = letters plus board claims and evidence. emergent is a protocol preset
+    # covered by the board tests, not by this fixed write-review pipeline.
+    "mode": "directed",
 }
 _INT_KEYS = (
     "max_rounds",
@@ -124,6 +128,8 @@ def load(path=None, **overrides):
         raise ValueError("board_tools must be true or false")
     if not isinstance(cfg["board"], str) or not cfg["board"]:
         raise ValueError("board must be a board name")
+    if cfg["mode"] not in ("directed", "hybrid", "emergent"):
+        raise ValueError("mode must be directed, hybrid or emergent")
     cfg["_base"] = base
     return cfg
 
