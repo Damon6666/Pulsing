@@ -354,7 +354,9 @@ class TestFlow:
             2,
         )
         to_writer = await letters_to("writer")
-        assert [body[:8] for body in to_writer[1:]] == ["Reminder", "Reminder"]
+        assert [body[:8] for body in to_writer[1:]] == ["Finish n", "Finish n"], (
+            "a writer that ended without a reply is told to finish, not reminded"
+        )
         assert await letters_to("review_logic") == [], "nobody reviews a non-change"
 
     @pytest.mark.asyncio

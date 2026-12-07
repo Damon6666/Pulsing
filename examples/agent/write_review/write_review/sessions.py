@@ -129,6 +129,43 @@ class Session:
         return record
 
 
+def log_usage(path):
+    """What `codex exec --json` wrote into a session log: the token counts summed over
+    the turns, how many items of each kind the model completed, and how many turns
+    failed. None when no turn ended (a session that failed before the model answered)."""
+    totals, items, failed, found = {}, {}, 0, False
+    try:
+        with open(path, "rb") as log:
+            for raw in log:
+                if not raw.startswith(b"{"):
+                    continue
+                try:
+                    event = json.loads(raw)
+                except ValueError:
+                    continue
+                kind = event.get("type")
+                if kind == "turn.completed":
+                    found = True
+                    for key, value in (event.get("usage") or {}).items():
+                        if isinstance(value, int):
+                            totals[key] = totals.get(key, 0) + value
+                elif kind == "turn.failed":
+                    found = True
+                    failed += 1
+                elif kind == "item.completed":
+                    name = (event.get("item") or {}).get("type", "?")
+                    items[name] = items.get(name, 0) + 1
+    except OSError:
+        return None
+    return {"tokens": totals, "items": items, "failed_turns": failed} if found else None
+
+
+def unfinished(usages):
+    """True when one of the sessions never completed a turn or had a turn that failed:
+    the model could not be reached, so the attempt says nothing about the model."""
+    return any(usage is None or usage.get("failed_turns") for usage in usages)
+
+
 class ProcessSession(Session):
     """A worker that is a process, started by `CodexSessions`."""
 
@@ -144,6 +181,11 @@ class ProcessSession(Session):
     @property
     def exit_code(self):
         return self.proc.returncode
+
+    @property
+    def usage(self):
+        """The token counts and the item counts of the session, read from its log."""
+        return log_usage(self.log.name)
 
     async def stop(self):
         if self.proc.returncode is None:
