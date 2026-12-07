@@ -48,20 +48,33 @@ def search_path():
 
 
 _SYSTEM_PREFIXES = ("/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc")
+_SANDBOX_NEVER = {"testlib", "write_review"}
 
 
 def sandbox_dirs():
-    """The non-system import directories, in order, to mount under /opt/pulsing.
+    """The import directories to mount under /opt/pulsing.
 
-    The harness's own ``testlib`` is left out: it carries pytest plugins for the
-    director's environment, not for the task, and mounting it would let a task's pytest
-    pick up the wrong plugin set."""
-    return [
-        entry
-        for entry in search_path()
-        if not entry.startswith(_SYSTEM_PREFIXES)
-        and pathlib.Path(entry).name != "testlib"
-    ]
+    Only what the mailbox and board servers import is mounted. The runner's current
+    directory is not: it can hold the task directory with ``test.patch`` and earlier
+    runs, and mounting it would put both inside the sandbox. A directory named
+    ``write_review`` is the runner's own package, not an import the servers need. The
+    harness's ``testlib`` carries pytest plugins for the director, not the task."""
+    cwd = pathlib.Path.cwd().resolve()
+    dirs = []
+    for entry in search_path():
+        path = pathlib.Path(entry).resolve()
+        if entry.startswith(_SYSTEM_PREFIXES):
+            continue
+        if path.name in _SANDBOX_NEVER:
+            continue
+        try:
+            cwd.relative_to(path)  # path is cwd, or an ancestor of it
+        except ValueError:
+            pass
+        else:
+            continue
+        dirs.append(entry)
+    return dirs
 
 
 class _Empty:

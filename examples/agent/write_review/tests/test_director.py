@@ -21,7 +21,7 @@ pytest.importorskip("pulsing.mailbox")
 import pulsing as pul  # noqa: E402
 from pulsing.mailbox import MailboxClient  # noqa: E402
 
-from write_review import (  # noqa: E402
+from write_review import (
     __main__,
     acceptance,
     config,
@@ -30,6 +30,7 @@ from write_review import (  # noqa: E402
     prompts,
     run_state,
 )
+from write_review import sessions as sessions_module  # noqa: E402
 from write_review.checklist import BUILTIN_ITEMS, sanitize_items  # noqa: E402
 from write_review.ledger import Ledger  # noqa: E402
 from write_review.mail import TeamMail  # noqa: E402
@@ -753,6 +754,20 @@ class TestUnits:
         assert reviewer[reviewer.index(wt) - 1] == "--ro-bind", (
             "a reviewer's worktree is read-only in the sandbox"
         )
+
+    def test_sandbox_does_not_mount_the_runner_cwd(self, tmp_path, monkeypatch):
+        cwd = tmp_path / "work"
+        package = cwd / "board_dev"
+        testlib = cwd / "testlib"
+        for path in (package, testlib, cwd / "tasks"):
+            path.mkdir(parents=True)
+        monkeypatch.chdir(cwd)
+        monkeypatch.setattr(
+            sessions_module,
+            "search_path",
+            lambda: [str(cwd), str(package), str(testlib), "/usr/lib/python3.10"],
+        )
+        assert sessions_module.sandbox_dirs() == [str(package)]
 
     def test_a_run_gets_its_own_codex_home(self, tmp_path):
         template = tmp_path / "template"
