@@ -89,8 +89,9 @@ log reads back as one document with the mailbox replay tool.
 With `sandbox = "bwrap"`, each session runs in a bubblewrap namespace that contains the
 worktree at `/repo`, its own mailbox at `/run/mail`, the Codex home and the Python import
 directories. The task directory with `test.patch`, earlier runs and the other workers'
-mailboxes are not mounted. Codex runs with `danger-full-access` because bubblewrap is the
-sandbox. Acceptance still runs on the host, on the same worktree.
+mailboxes are not mounted. A reviewer gets the worktree read-only; the writer writable.
+Codex runs with `danger-full-access` because bubblewrap is the sandbox. Acceptance still
+runs on the host, on the same worktree.
 
 ## Resuming a killed run
 

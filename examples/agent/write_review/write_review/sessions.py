@@ -311,7 +311,11 @@ class CodexSessions:
         if self.cfg["model"]:
             cmd += ["-m", self.cfg["model"]]
         inner = cmd + [prompt]
-        return self._sandbox_wrap(role, inner) if self.sandbox else inner
+        return (
+            self._sandbox_wrap(role, inner, read_only=read_only)
+            if self.sandbox
+            else inner
+        )
 
     def _system_binds(self):
         """The read-only system directories a session needs: Python, the loader and /etc.
@@ -330,13 +334,14 @@ class CodexSessions:
                 args += ["--ro-bind", link, link]
         return args
 
-    def _sandbox_wrap(self, role, command):
+    def _sandbox_wrap(self, role, command, read_only=False):
         """Run the Codex command inside bubblewrap.
 
         Inside the namespace there is the worktree at /repo, the Codex home, this
         worker's own mailbox directory, the import directories and the task environment.
         The rest of the machine — the task directory with test.patch, earlier runs,
-        other workers' mailboxes — is not mounted. Codex itself runs with
+        other workers' mailboxes — is not mounted. A reviewer gets the worktree read-only,
+        which is stronger than asking its prompt to behave. Codex itself runs with
         danger-full-access: bubblewrap is the sandbox, and a nested Codex sandbox would
         block writes to the mailbox and Codex home."""
         pythonpath = os.pathsep.join(
@@ -360,7 +365,7 @@ class CodexSessions:
         ]
         args += self._system_binds()
         args += [
-            "--bind",
+            "--ro-bind" if read_only else "--bind",
             str(self.worktree),
             "/repo",
             "--ro-bind",
@@ -395,6 +400,9 @@ class CodexSessions:
             "--setenv",
             "TMPDIR",
             "/tmp",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
             "--setenv",
             "LANG",
             "C.UTF-8",

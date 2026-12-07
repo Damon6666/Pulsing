@@ -69,8 +69,9 @@ writer 被打回时拿到一个新会话，它上一轮的改动还在工作副�
 
 `sandbox = "bwrap"` 时，每个会话跑在一个 bubblewrap 命名空间里，里面只有 `/repo` 的工作
 副本、它自己的信箱 `/run/mail`、Codex home 和 Python 导入目录。带 `test.patch` 的任务
-目录、以前的运行、其他 worker 的信箱都不在挂载里。Codex 用 `danger-full-access` 跑，
-因为 bubblewrap 就是沙箱。验收仍在宿主机上、对同一份工作副本执行。
+目录、以前的运行、其他 worker 的信箱都不在挂载里。reviewer 的工作副本只读，writer 可写。
+Codex 用 `danger-full-access` 跑，因为 bubblewrap 就是沙箱。验收仍在宿主机上、对同一份
+工作副本执行。
 
 ## 崩溃后继续
 

@@ -743,6 +743,12 @@ class TestUnits:
         assert "/opt/pulsing/0" in joined
         at = cmd.index("PYTHONPATH")
         assert cmd[at + 1].startswith("/opt/pulsing/0")
+        wt = str(tmp_path / "wt")
+        assert cmd[cmd.index(wt) - 1] == "--bind", "the writer may change the worktree"
+        reviewer = sessions.command("review_logic", "PROMPT", read_only=True)
+        assert reviewer[reviewer.index(wt) - 1] == "--ro-bind", (
+            "a reviewer's worktree is read-only in the sandbox"
+        )
 
     def test_the_board_server_is_added_only_when_enabled(self, tmp_path):
         plain = CodexSessions(cfg(), "127.0.0.1:4100", tmp_path, tmp_path).command(

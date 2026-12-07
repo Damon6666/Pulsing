@@ -148,9 +148,9 @@ tasks and their evidence are in `<run>/board/<board>.jsonl`.
 the worktree at `/repo`, this worker's mailbox at `/run/mail`, the Codex home, the Python
 import directories under `/opt/pulsing`, and (when `sandbox_venv` is set) the task
 environment at `/opt/venv`. It does not contain the task directory with `test.patch`,
-earlier runs, or another worker's mailbox. Codex runs with `danger-full-access` because
-bubblewrap is the sandbox; a nested Codex sandbox would block writes to the mailbox and
-Codex home.
+earlier runs, or another worker's mailbox. A reviewer's worktree is mounted read-only;
+the writer's is writable. Codex runs with `danger-full-access` because bubblewrap is the
+sandbox; a nested Codex sandbox would block writes to the mailbox and Codex home.
 
 The host needs `bwrap` and user namespaces (`unshare -Ur true` must work). Acceptance
 still runs on the host after the session stops, on the same worktree. `sandbox_venv`
