@@ -52,7 +52,9 @@ def right(path, name):
         return False
     namespace = {name: function, "pytest": pytest, "isclose": math.isclose}
     try:
-        exec(compile(textwrap.dedent(TESTS[name]), f"<{name} tests>", "exec"), namespace)
+        exec(
+            compile(textwrap.dedent(TESTS[name]), f"<{name} tests>", "exec"), namespace
+        )
         return True
     except BaseException:
         return False
@@ -64,9 +66,7 @@ def evaluate(result_path, task_dir):
     split = json.loads(
         (pathlib.Path(task_dir) / "split.json").read_text(encoding="utf-8")
     )
-    owned = {
-        subtask["name"]: subtask["functions"] for subtask in split["subtasks"]
-    }
+    owned = {subtask["name"]: subtask["functions"] for subtask in split["subtasks"]}
     worktree = pathlib.Path(result["worktree"])
     record = {
         "run": result["run"],
@@ -130,16 +130,12 @@ def report(records):
             "runs": len(rows),
             "errors": len(rows) - len(good),
             "pass_rate": _mean(row["passed"] for row in good),
-            "function_accuracy": _mean(
-                _mean(flags.values()) for flags in merged
-            ),
+            "function_accuracy": _mean(_mean(flags.values()) for flags in merged),
         }
         local = [row["local"] for row in good if row.get("local")]
         if local:
             entry["writer_accuracy"] = _mean(
-                _mean(flags.values())
-                for run in local
-                for flags in run.values()
+                _mean(flags.values()) for run in local for flags in run.values()
             )
             entry["lost_in_merge"] = round(
                 entry["writer_accuracy"] - entry["function_accuracy"], 3
@@ -149,7 +145,8 @@ def report(records):
             for name, flag in flags.items():
                 wrong[name] = wrong.get(name, 0) + (not flag)
         entry["most_wrong"] = sorted(
-            ((name, count) for name, count in wrong.items() if count), key=lambda item: -item[1]
+            ((name, count) for name, count in wrong.items() if count),
+            key=lambda item: -item[1],
         )[:8]
         summary[kind] = entry
     return summary
@@ -177,7 +174,9 @@ def main():
             json.dumps({"summary": summary, "records": records}, indent=1),
             encoding="utf-8",
         )
-    print(f"{'kind':22s} {'runs':>4s} {'pass':>6s} {'func-acc':>8s} {'writer':>7s} {'lost':>6s}")
+    print(
+        f"{'kind':22s} {'runs':>4s} {'pass':>6s} {'func-acc':>8s} {'writer':>7s} {'lost':>6s}"
+    )
     for kind, entry in summary.items():
         print(
             f"{kind:22s} {entry['runs']:>4d} {entry['pass_rate']:>6.2f} "
