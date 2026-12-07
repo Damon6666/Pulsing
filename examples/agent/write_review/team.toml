@@ -50,6 +50,10 @@ acceptance_command = ""
 acceptance_timeout_secs = 900
 acceptance_required = false         # true: a task with no acceptance check fails
 
+# The project's visible test command, put in every writer letter. It is not the
+# acceptance check: that one may apply hidden tests and is the verdict.
+test_command = ""
+
 # One reviewer per check. "builtin" is the checklist in write_review/checklist.py; a path
 # to a file of [[items]] name = "...", focus = "..." replaces it.
 items = "builtin"

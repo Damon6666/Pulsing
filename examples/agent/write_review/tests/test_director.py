@@ -170,6 +170,17 @@ class TestFlow:
         assert await letters_to("writer") == ["TASK"], "no send-back on a clean round"
 
     @pytest.mark.asyncio
+    async def test_the_writer_gets_the_test_command(self, team, tmp_path):
+        res, _, _ = await drive(
+            team, tmp_path, all_say("CLEAN"), test_command="pytest -q"
+        )
+        assert res["verdict"] == "clean"
+        letter = (await letters_to("writer"))[0]
+        assert letter.startswith("TASK")
+        assert "# Test command" in letter
+        assert "pytest -q" in letter
+
+    @pytest.mark.asyncio
     async def test_reviewers_see_the_working_tree_not_the_reply(self, team, tmp_path):
         def script(handle):
             if handle.role == "writer":

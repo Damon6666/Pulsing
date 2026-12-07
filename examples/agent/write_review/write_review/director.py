@@ -81,6 +81,22 @@ def _budget_spent(budget):
     return remaining is not None and remaining <= 0
 
 
+def _test_command_note(cfg):
+    """The visible test command, appended to every letter the writer receives.
+
+    The writer is a fresh session each time; without this it guesses at the project's
+    environment (and may search the whole machine). Empty means no note, so the letter
+    is unchanged for teams that do not set it."""
+    command = (cfg.get("test_command") or "").strip()
+    if not command:
+        return ""
+    return (
+        "\n\n# Test command\n"
+        "Run the project's tests with this command, in the working tree:\n\n"
+        "```\n" + command + "\n```"
+    )
+
+
 async def observe(
     mail, session, letter_id, thread_id, timeout, cfg, ledger, reply_to=None
 ):
@@ -493,7 +509,7 @@ async def run_team(
                 letter = ["plan", prompts.plan_letter(task)]
                 phase = "plan"
             else:
-                body = task
+                body = task + _test_command_note(cfg)
                 if mail.board:
                     name = board_task(round_no, WRITER)
                     await mail.board.open(name, task)
@@ -505,7 +521,9 @@ async def run_team(
             if phase == "plan":
                 plan = res.get("plan")
                 if plan:
-                    body = prompts.writer_letter(task, _plan_text(root, plan))
+                    body = prompts.writer_letter(
+                        task, _plan_text(root, plan)
+                    ) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no, WRITER)
                         await mail.board.open(name, task)
@@ -564,7 +582,7 @@ async def run_team(
                         chars=len(text),
                         seconds=round(time.monotonic() - t_plan, 1),
                     )
-                    body = prompts.writer_letter(task, text)
+                    body = prompts.writer_letter(task, text) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no, WRITER)
                         await mail.board.open(name, task)
@@ -701,7 +719,9 @@ async def run_team(
                         phase = "done"
                         save()
                         break
-                    body = prompts.acceptance_sendback(round_no, accept)
+                    body = prompts.acceptance_sendback(
+                        round_no, accept
+                    ) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no + 1, WRITER)
                         await mail.board.open(name, task)
@@ -727,7 +747,9 @@ async def run_team(
                     for role, letter_id in (entry.get("letters") or {}).items():
                         found = await mail.replies_to(role, letter_id, thread_id)
                         replies[role] = found[-1]["body"] if found else None
-                    body = prompts.sendback_letter(round_no, replies)
+                    body = prompts.sendback_letter(
+                        round_no, replies
+                    ) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no + 1, WRITER)
                         await mail.board.open(name, task)

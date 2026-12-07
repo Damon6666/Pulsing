@@ -32,6 +32,11 @@ a session, a timeout. Nothing polls a model and nothing can deadlock. No review 
 before a real change exists; no send-back goes out before every reviewer has answered,
 ended or timed out; every session is stopped before the run returns.
 
+A reviewer blocks only on a defect in the behavior the task asks for, or a regression the
+change introduces. A pre-existing limitation the task does not ask to fix is a note, not
+`NEEDS_FIX`; otherwise a review can send the writer after a broader redesign than the task
+authorized.
+
 ## Gates, not suggestions
 
 Four things are enforced by code rather than asked for in a prompt.

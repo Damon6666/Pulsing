@@ -131,6 +131,8 @@ acceptance check fail as `acceptance_missing`. The result, its exit code, its du
 and the hash of its output are in the round entry, `result.json` and the ledger. If the
 task directory has a `test.patch`, acceptance applies it before the command and reverts
 it afterwards, so the hidden tests are not left in the writer's working tree.
+`test_command` is the visible command the writer is told to run (the repository's own
+tests); it is not the arbiter and is not applied to the review verdict.
 
 **Board gate** (`mode = "hybrid"`, needs a pulsing build with `pulsing.board`). Every
 worker gets a `pulsing-board` MCP server beside its mailbox. The director opens one board
@@ -219,14 +221,16 @@ Every key of `team.toml` is optional.
 | `acceptance_command` | `""` | Empty: run `<task>/acceptance`, if it exists |
 | `acceptance_timeout_secs` | `900` | Hard cap for one acceptance run |
 | `acceptance_required` | `false` | True: a task with no acceptance check fails |
+| `test_command` | `""` | Visible test command put in every writer letter; not the verdict |
 | `mode` | `"directed"` | `directed` (letters only) or `hybrid` (letters + board claims and evidence) |
 | `board_tools` | `false` | Deprecated alias that enables hybrid |
 | `board` | `"team"` | The board name used in hybrid mode |
 
 The built-in checklist has eight checks, one reviewer each: `relevance`, `tests`,
 `scope`, `logic`, `edge`, `api`, `deps`, `regression` (see
-[`write_review/checklist.py`](write_review/checklist.py)). A file of your own looks like
-this:
+[`write_review/checklist.py`](write_review/checklist.py)). A reviewer blocks only on a
+defect in the behavior the task asks for or a regression this change introduces; a
+pre-existing limitation is a note, not `NEEDS_FIX`. A file of your own looks like this:
 
 ```toml
 [[items]]
