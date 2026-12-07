@@ -37,6 +37,18 @@
 - **门禁**：writer 开始前有规划门，每个角色有 Board 完成门，`clean` 前有验收门。
 - **续跑**：每个阶段变化写 checkpoint，信件有确定性幂等键；被杀的 run 从同一目录继续。
 
+## 试一试三种预设
+
+有一个无模型的 demo，在同一块看板上跑三种预设；每个 worker 是协程，不是模型：
+
+```bash
+python examples/agent/board_team/demo.py --mode directed
+python examples/agent/board_team/demo.py --mode emergent
+python examples/agent/board_team/demo.py --mode hybrid
+```
+
+每种模式都断言：所有任务最终 completed、没有 claimed 残留、hybrid 的 `milestone` 骨架保持 open。
+
 ## 它不承诺什么
 
 不承诺工作是对的、审查意见是对的，也不承诺副作用恰好一次。它承诺的是：认领互斥、

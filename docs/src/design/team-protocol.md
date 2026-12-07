@@ -47,6 +47,19 @@ The board is the substrate. A team runner adds four things on top:
 - **Resume.** A checkpoint at every phase change plus deterministic letter keys; a killed
   run continues from the same directory.
 
+## Try the three presets
+
+A model-free demo runs all three on one board; each worker is a coroutine, not a model:
+
+```bash
+python examples/agent/board_team/demo.py --mode directed
+python examples/agent/board_team/demo.py --mode emergent
+python examples/agent/board_team/demo.py --mode hybrid
+```
+
+Every mode asserts that all tasks end completed, none stays claimed, and (for hybrid) the
+`milestone` skeleton is left open.
+
 ## What it does not promise
 
 That the work is correct, that a review is right, or that a side effect happens exactly
