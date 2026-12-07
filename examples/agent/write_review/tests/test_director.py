@@ -723,6 +723,27 @@ class TestUnits:
         assert "-m" not in plain, "no model named: whatever Codex is configured with"
         assert plain[-1] == "PROMPT"
 
+    def test_sandbox_mounts_only_the_worktree_and_this_mailbox(self, tmp_path):
+        sessions = CodexSessions(
+            cfg(sandbox="bwrap", bwrap="/usr/bin/bwrap"),
+            "127.0.0.1:4100",
+            tmp_path,
+            tmp_path / "wt",
+        )
+        cmd = sessions.command("writer", "PROMPT", read_only=False)
+        assert cmd[0] == "/usr/bin/bwrap"
+        assert "danger-full-access" in cmd
+        assert str(tmp_path / "wt") in cmd and "/repo" in cmd
+        assert "/opt/codex" in cmd
+        at = cmd.index("/run/mail")
+        assert cmd[at - 1] == str(tmp_path / "mail" / "writer"), (
+            "only this worker's mailbox is mounted, not the whole mail tree"
+        )
+        joined = " ".join(cmd)
+        assert "/opt/pulsing/0" in joined
+        at = cmd.index("PYTHONPATH")
+        assert cmd[at + 1].startswith("/opt/pulsing/0")
+
     def test_the_board_server_is_added_only_when_enabled(self, tmp_path):
         plain = CodexSessions(cfg(), "127.0.0.1:4100", tmp_path, tmp_path).command(
             "writer", "PROMPT", read_only=False

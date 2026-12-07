@@ -54,6 +54,14 @@ acceptance_required = false         # true: a task with no acceptance check fail
 # acceptance check: that one may apply hidden tests and is the verdict.
 test_command = ""
 
+# Isolation. "none" runs Codex directly in the worktree; "bwrap" runs each session in a
+# bubblewrap namespace that contains only the worktree, this worker's mailbox, the Codex
+# home and the import directories. sandbox_venv, when set, is mounted at /opt/venv so a
+# container test_command can use /opt/venv/bin/python. Acceptance still runs on the host.
+sandbox = "none"
+bwrap = "bwrap"
+sandbox_venv = ""
+
 # One reviewer per check. "builtin" is the checklist in write_review/checklist.py; a path
 # to a file of [[items]] name = "...", focus = "..." replaces it.
 items = "builtin"

@@ -53,6 +53,15 @@ DEFAULTS = {
     # acceptance command: it runs the visible tests in the writer's environment, while
     # acceptance may apply hidden tests and is the verdict.
     "test_command": "",
+    # How a worker session is isolated. "none" runs Codex directly in the worktree.
+    # "bwrap" runs it in a bubblewrap namespace that mounts only the worktree, the Codex
+    # home, this worker's mailbox directory and the import directories below; the rest
+    # of the machine is not in the namespace. acceptance still runs on the host.
+    "sandbox": "none",
+    "bwrap": "bwrap",
+    # A read-only task environment mounted at /opt/venv inside the sandbox, so a
+    # container test_command can use /opt/venv/bin/python. Empty means not mounted.
+    "sandbox_venv": "",
     # A team board beside the mailboxes: workers can open, claim and finish work with
     # evidence. Off by default; needs a pulsing build with pulsing.board.
     "board_tools": False,
@@ -130,6 +139,12 @@ def load(path=None, **overrides):
         raise ValueError("acceptance_command must be a string")
     if not isinstance(cfg["test_command"], str):
         raise ValueError("test_command must be a string")
+    if cfg["sandbox"] not in ("none", "bwrap"):
+        raise ValueError("sandbox must be none or bwrap")
+    if not isinstance(cfg["bwrap"], str) or not cfg["bwrap"]:
+        raise ValueError("bwrap must be the bubblewrap executable")
+    if not isinstance(cfg["sandbox_venv"], str):
+        raise ValueError("sandbox_venv must be a path, or empty")
     if not isinstance(cfg["board_tools"], bool):
         raise ValueError("board_tools must be true or false")
     if not isinstance(cfg["board"], str) or not cfg["board"]:

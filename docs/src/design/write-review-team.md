@@ -86,6 +86,12 @@ approval prompt, because nobody can answer one in a one-shot session. The addres
 worker never changes, so a thread of letters is the whole run, and the mailboxes' event
 log reads back as one document with the mailbox replay tool.
 
+With `sandbox = "bwrap"`, each session runs in a bubblewrap namespace that contains the
+worktree at `/repo`, its own mailbox at `/run/mail`, the Codex home and the Python import
+directories. The task directory with `test.patch`, earlier runs and the other workers'
+mailboxes are not mounted. Codex runs with `danger-full-access` because bubblewrap is the
+sandbox. Acceptance still runs on the host, on the same worktree.
+
 ## Resuming a killed run
 
 The director writes a checkpoint (`state.json`) at every phase change and sends every

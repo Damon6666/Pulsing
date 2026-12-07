@@ -46,6 +46,23 @@ def search_path():
     return dirs
 
 
+_SYSTEM_PREFIXES = ("/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc")
+
+
+def sandbox_dirs():
+    """The non-system import directories, in order, to mount under /opt/pulsing.
+
+    The harness's own ``testlib`` is left out: it carries pytest plugins for the
+    director's environment, not for the task, and mounting it would let a task's pytest
+    pick up the wrong plugin set."""
+    return [
+        entry
+        for entry in search_path()
+        if not entry.startswith(_SYSTEM_PREFIXES)
+        and pathlib.Path(entry).name != "testlib"
+    ]
+
+
 class _Empty:
     def __repr__(self):
         return "EMPTY"
@@ -197,14 +214,26 @@ class CodexSessions:
         self.logs = pathlib.Path(run_dir) / "logs"
         self.logs.mkdir(parents=True, exist_ok=True)
         self.all = []
+        self.sandbox = cfg.get("sandbox", "none") == "bwrap"
+        self.sandbox_dirs = sandbox_dirs() if self.sandbox else []
+        self.sandbox_paths = {
+            entry: f"/opt/pulsing/{index}"
+            for index, entry in enumerate(self.sandbox_dirs)
+        }
+        self.sandbox_python = (
+            "/usr/bin/python3"
+            if self.sandbox and os.path.exists("/usr/bin/python3")
+            else sys.executable
+        )
 
     def server_command(self, role):
-        return server_command(sys.executable, role, self.seed, self.runtime / role)
+        runtime = "/run/mail" if self.sandbox else self.runtime / role
+        return server_command(self.sandbox_python, role, self.seed, runtime)
 
     def board_server_command(self, role):
         """The board MCP server of one worker, bound to the same identity as its mailbox."""
         return [
-            sys.executable,
+            self.sandbox_python,
             "-m",
             "pulsing.board",
             "mcp",
@@ -220,7 +249,11 @@ class CodexSessions:
         """What the mailbox server's process needs in its environment, beyond what Codex
         passes on: where to import pulsing from, the same as this process."""
         env = {}
-        dirs = search_path()
+        dirs = (
+            [self.sandbox_paths[entry] for entry in self.sandbox_dirs]
+            if self.sandbox
+            else search_path()
+        )
         if dirs:
             env["PYTHONPATH"] = os.pathsep.join(dirs)
         return env
@@ -229,12 +262,16 @@ class CodexSessions:
         """The command line of one session."""
         server = self.server_command(role)
         cmd = [
-            self.cfg["codex"],
+            "/opt/codex" if self.sandbox else self.cfg["codex"],
             "exec",
             "--json",
             "--ephemeral",
             "--sandbox",
-            "read-only" if read_only else "workspace-write",
+            (
+                "danger-full-access"
+                if self.sandbox
+                else ("read-only" if read_only else "workspace-write")
+            ),
             "-c",
             f"mcp_servers.{SERVER}.command={json.dumps(server[0])}",
             "-c",
@@ -273,7 +310,99 @@ class CodexSessions:
         ]
         if self.cfg["model"]:
             cmd += ["-m", self.cfg["model"]]
-        return cmd + [prompt]
+        inner = cmd + [prompt]
+        return self._sandbox_wrap(role, inner) if self.sandbox else inner
+
+    def _system_binds(self):
+        """The read-only system directories a session needs: Python, the loader and /etc.
+
+        The host's /bin, /sbin and /lib are symlinks into /usr on current Ubuntu; a
+        symlink is recreated, a real directory is bind-mounted read-only."""
+        args = []
+        if os.path.isdir("/usr"):
+            args += ["--ro-bind", "/usr", "/usr"]
+        if os.path.isdir("/etc"):
+            args += ["--ro-bind", "/etc", "/etc"]
+        for link in ("/bin", "/sbin", "/lib", "/lib64"):
+            if os.path.islink(link):
+                args += ["--symlink", os.readlink(link), link]
+            elif os.path.isdir(link):
+                args += ["--ro-bind", link, link]
+        return args
+
+    def _sandbox_wrap(self, role, command):
+        """Run the Codex command inside bubblewrap.
+
+        Inside the namespace there is the worktree at /repo, the Codex home, this
+        worker's own mailbox directory, the import directories and the task environment.
+        The rest of the machine — the task directory with test.patch, earlier runs,
+        other workers' mailboxes — is not mounted. Codex itself runs with
+        danger-full-access: bubblewrap is the sandbox, and a nested Codex sandbox would
+        block writes to the mailbox and Codex home."""
+        pythonpath = os.pathsep.join(
+            self.sandbox_paths[entry] for entry in self.sandbox_dirs
+        )
+        home = os.path.realpath(os.environ.get("HOME") or str(pathlib.Path.home()))
+        args = [
+            self.cfg["bwrap"],
+            "--unshare-all",
+            "--share-net",
+            "--die-with-parent",
+            "--clearenv",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--tmpfs",
+            "/tmp",
+            "--tmpfs",
+            "/dev/shm",
+        ]
+        args += self._system_binds()
+        args += [
+            "--bind",
+            str(self.worktree),
+            "/repo",
+            "--ro-bind",
+            self.cfg["codex"],
+            "/opt/codex",
+        ]
+        for entry in self.sandbox_dirs:
+            args += ["--ro-bind", entry, self.sandbox_paths[entry]]
+        if self.cfg.get("sandbox_venv"):
+            args += ["--ro-bind", self.cfg["sandbox_venv"], "/opt/venv"]
+        args += [
+            "--bind",
+            home,
+            "/codex-home",
+            "--bind",
+            str(self.runtime / role),
+            "/run/mail",
+            "--chdir",
+            "/repo",
+            "--setenv",
+            "HOME",
+            "/codex-home",
+            "--setenv",
+            "CODEX_HOME",
+            "/codex-home",
+            "--setenv",
+            "PATH",
+            "/usr/local/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            pythonpath,
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "RUST_LOG",
+            RUST_LOG,
+        ]
+        return args + ["--"] + command
 
     def session_env(self):
         """The environment of a session: this process's, with Codex's logging set."""

@@ -142,6 +142,21 @@ finish is a straggler: a `CLEAN` reply is dropped and the other reviews decide t
 but a `NEEDS_FIX` reply is kept, because a missing board entry must not hide a defect. The
 tasks and their evidence are in `<run>/board/<board>.jsonl`.
 
+## Isolation
+
+`sandbox = "bwrap"` runs every worker session inside bubblewrap. The namespace contains
+the worktree at `/repo`, this worker's mailbox at `/run/mail`, the Codex home, the Python
+import directories under `/opt/pulsing`, and (when `sandbox_venv` is set) the task
+environment at `/opt/venv`. It does not contain the task directory with `test.patch`,
+earlier runs, or another worker's mailbox. Codex runs with `danger-full-access` because
+bubblewrap is the sandbox; a nested Codex sandbox would block writes to the mailbox and
+Codex home.
+
+The host needs `bwrap` and user namespaces (`unshare -Ur true` must work). Acceptance
+still runs on the host after the session stops, on the same worktree. `sandbox_venv`
+lets a writer run the task's own tests inside the sandbox, with `test_command` written
+against the mounted path, for example `/opt/venv/bin/python -m pytest -q`.
+
 ## Which model answers
 
 The director never calls a model itself. Every worker is a `codex exec` session, so the
@@ -222,6 +237,9 @@ Every key of `team.toml` is optional.
 | `acceptance_timeout_secs` | `900` | Hard cap for one acceptance run |
 | `acceptance_required` | `false` | True: a task with no acceptance check fails |
 | `test_command` | `""` | Visible test command put in every writer letter; not the verdict |
+| `sandbox` | `"none"` | `none`, or `bwrap` to mount only the worktree, mailbox and imports |
+| `bwrap` | `"bwrap"` | The bubblewrap executable used by `sandbox = "bwrap"` |
+| `sandbox_venv` | `""` | Host task environment mounted read-only at `/opt/venv` |
 | `mode` | `"directed"` | `directed` (letters only) or `hybrid` (letters + board claims and evidence) |
 | `board_tools` | `false` | Deprecated alias that enables hybrid |
 | `board` | `"team"` | The board name used in hybrid mode |
