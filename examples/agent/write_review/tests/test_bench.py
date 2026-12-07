@@ -27,7 +27,7 @@ from bench_synthbank import BANK  # noqa: E402
 from bench_synthgen import _hidden, _split, _write_package  # noqa: E402
 from write_review import acceptance, config  # noqa: E402
 from write_review import worktree as worktree_mod  # noqa: E402
-from write_review.sessions import log_usage, unfinished  # noqa: E402
+from write_review.sessions import CodexSessions, log_usage, unfinished  # noqa: E402
 from write_review.worktree import prepare  # noqa: E402
 
 
@@ -116,22 +116,147 @@ class TestUsage:
         assert usage["failed_turns"] == 1
         assert unfinished([{"usage": usage, "timed_out": False}])
 
-    def test_a_session_without_an_ended_turn_is_unfinished(self, tmp_path):
+    def test_a_session_without_an_answer_is_unfinished(self, tmp_path):
         log = tmp_path / "agent.log"
         log.write_text(_event("thread.started", thread_id="t") + "\n", encoding="utf-8")
-        assert log_usage(log) is None
+        assert log_usage(log)["answered"] is False
         assert log_usage(tmp_path / "missing.log") is None
+        assert unfinished([{"usage": None}]), "the log cannot be read"
         assert unfinished(
-            [{"usage": None, "timed_out": False}]
-        ), "ended by itself, no turn"
+            [{"usage": log_usage(log), "timed_out": False}]
+        ), "ended by itself, no answer"
+        stopped = log_usage(log)
+        assert unfinished(
+            [{"usage": stopped, "timed_out": True}]
+        ), "stopped at its limit before the model answered once: no verdict on the agent"
+        whole = {
+            "tokens": {},
+            "items": {"command_execution": 1},
+            "failed_turns": 0,
+            "answered": True,
+            "source": None,
+        }
         assert not unfinished(
-            [{"usage": None, "timed_out": True}]
-        ), "stopped at its limit"
-        whole = {"tokens": {}, "items": {}, "failed_turns": 0}
-        assert not unfinished([{"usage": whole, "timed_out": True}])
-        assert unfinished(
-            [{"usage": whole, "timed_out": False}, {"usage": None, "timed_out": False}]
+            [{"usage": whole, "timed_out": True}]
+        ), "stopped at its limit after the model answered: a sample"
+        log.write_text(
+            "\n".join(
+                [
+                    _event("thread.started", thread_id="t"),
+                    _event("item.completed", item={"id": "item_0", "type": "error"}),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
         )
+        assert (
+            log_usage(log)["answered"] is False
+        ), "an error item is Codex, not the model"
+
+    def test_a_stopped_session_is_counted_from_its_rollout(self, tmp_path):
+        home = tmp_path / "codex-home"
+        folder = home / "sessions" / "2026" / "12" / "7"
+        folder.mkdir(parents=True)
+        own = folder / "rollout-2026-12-07T23-27-02-t.jsonl"
+        other = folder / "rollout-2026-12-07T23-27-02-u.jsonl"
+
+        def step(used):
+            return json.dumps(
+                {
+                    "type": "event_msg",
+                    "payload": {
+                        "type": "token_count",
+                        "info": {"total_token_usage": used, "last_token_usage": used},
+                    },
+                }
+            )
+
+        own.write_text(
+            "\n".join(
+                [
+                    json.dumps({"type": "session_meta", "payload": {"id": "t"}}),
+                    step({"input_tokens": 100, "cached_input_tokens": 50}),
+                    "not json",
+                    step(
+                        {
+                            "input_tokens": 300,
+                            "cached_input_tokens": 200,
+                            "output_tokens": 30,
+                            "reasoning_output_tokens": 10,
+                            "total_tokens": 330,
+                        }
+                    ),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        other.write_text(step({"input_tokens": 9999}) + "\n", encoding="utf-8")
+        log = tmp_path / "agent.log"
+        log.write_text(
+            "\n".join(
+                [
+                    _event("thread.started", thread_id="t"),
+                    _event(
+                        "item.completed",
+                        item={"id": "item_1", "type": "command_execution"},
+                    ),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        usage = log_usage(log, home)
+        assert usage["source"] == "rollout" and usage["answered"]
+        assert (
+            usage["tokens"]["input_tokens"],
+            usage["tokens"]["cached_input_tokens"],
+            usage["tokens"]["output_tokens"],
+        ) == (
+            300,
+            200,
+            30,
+        ), "the last count of the thread's own rollout"
+        assert not unfinished([{"usage": usage, "timed_out": True}])
+        assert log_usage(log)["source"] is None, "no home, no count: not tallied"
+        assert log_usage(log, tmp_path / "elsewhere")["tokens"] == {}
+        # a turn that ended is counted from the log, whatever the rollout says
+        log.write_text(
+            _event("turn.completed", usage={"input_tokens": 7, "output_tokens": 1})
+            + "\n",
+            encoding="utf-8",
+        )
+        assert log_usage(log, home) == {
+            "tokens": {"input_tokens": 7, "output_tokens": 1},
+            "items": {},
+            "failed_turns": 0,
+            "answered": True,
+            "source": "turn",
+        }
+
+    def test_only_a_session_with_a_home_of_its_own_keeps_a_rollout(self, tmp_path):
+        template = tmp_path / "template"
+        template.mkdir()
+        cfg = {"codex": "codex", "model": "", "sandbox": "none"}
+
+        def sessions(where, **extra):
+            return CodexSessions(
+                dict(cfg, **extra),
+                "127.0.0.1:0",
+                tmp_path / where,
+                tmp_path,
+                plain=True,
+            )
+
+        own = sessions("own", codex_home_template=str(template))
+        command = own.command("w", "do it", read_only=False)
+        assert own.own_home and "--ephemeral" not in command
+        assert command[command.index("exec") + 1] == "--json", "the events still come"
+        user = sessions("user")
+        command = user.command("w", "do it", read_only=False)
+        assert (
+            not user.own_home and "--ephemeral" in command
+        ), "the user's home is left as it is"
 
 
 def test_run_directories_of_one_second_are_told_apart(tmp_path, monkeypatch):
@@ -422,6 +547,19 @@ def test_the_table_counts_only_the_attempts_that_reached_the_model(tmp_path):
     assert 0 < low < 0.51 < high < 1
 
 
+def _attempt(passed, agent_seconds, billed):
+    """One attempt as the report reads them: whether it passed and what it cost."""
+    return {
+        "task": "t",
+        "passed": passed,
+        "billed": billed,
+        "agent_seconds": agent_seconds,
+        "wall_seconds": agent_seconds,
+        "untallied": 0,
+        "seconds": agent_seconds,
+    }
+
+
 def _codex_home(tmp_path):
     home = tmp_path / "codex-home"
     home.mkdir()
@@ -587,11 +725,29 @@ class TestBank:
 
 FAKE_CODEX = r'''#!/usr/bin/env python3
 """A stand-in for `codex exec`: the reference implementation of the files the prompt
-names, written into the current directory, and the events a session log is read from."""
+names, written into the current directory, the events a session log is read from, and,
+into the Codex home of the session, the rollout with a token count after every step."""
 import json, os, pathlib, re, sys, time
 
 prompt = sys.argv[-1]
 gold = pathlib.Path(os.environ["FAKE_GOLD"])
+# a session with a home of its own keeps its rollout there; FAKE_NO_ROLLOUT leaves none
+rollout = None
+if os.environ.get("CODEX_HOME") and not os.environ.get("FAKE_NO_ROLLOUT"):
+    rollout = pathlib.Path(os.environ["CODEX_HOME"]) / "sessions" / "2026" / "12" / "7" / "rollout-2026-12-07T00-00-00-fake.jsonl"
+used = 0
+
+
+def count():
+    """One step of the model: its cost so far, the way Codex writes it after a step."""
+    global used
+    used += 1
+    if rollout:
+        rollout.parent.mkdir(parents=True, exist_ok=True)
+        with rollout.open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"timestamp": "2026-12-07T00:00:00Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 250 * used, "cached_input_tokens": 200 * used, "output_tokens": 25 * used, "total_tokens": 275 * used}, "last_token_usage": {}}}}) + "\n")
+
+
 listed = re.search(r"# Your files\n((?:- .+\n?)+)", prompt)
 if listed:  # a writer of a team: the files it owns
     files = [line[2:].strip() for line in listed.group(1).splitlines() if line.startswith("- ")]
@@ -623,6 +779,7 @@ for name in files:
         target.write_text("\n".join(out), encoding="utf-8")
     else:
         target.write_text((gold / name).read_text(encoding="utf-8"), encoding="utf-8")
+    count()
     print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "command_execution", "command": "write " + name, "exit_code": 0}}), flush=True)
 print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "agent_message", "text": "done"}}), flush=True)
 if os.environ.get("FAKE_HANG"):  # an agent that goes on until its time limit
@@ -642,12 +799,15 @@ def _task(tmp_path, coupling):
     fake = tmp_path / "fake-codex"
     fake.write_text(FAKE_CODEX, encoding="utf-8")
     fake.chmod(0o755)
+    template = tmp_path / "codex-template"
+    template.mkdir()
     cfg = config.load(
         str(task / "team.toml"),
         codex=str(fake),
         model="",
         sandbox="none",
-        codex_home_template="",
+        # a home of its own per session, as on the machine the benches run on
+        codex_home_template=str(template),
         acceptance_sandbox="none",
     )
     return task, cfg
@@ -679,11 +839,100 @@ class TestReport:
         row = {"input_tokens": 1000, "cached_input_tokens": 800, "output_tokens": 100}
         assert bench_report.billed(row) == 300
 
-    def test_under_a_time_limit_only_the_samples_within_it_count(self):
-        samples = [(10, True, 0), (20, False, 0), (30, True, 0), (40, True, 0)]
+    def test_under_a_time_limit_a_sample_that_needed_longer_fails(self):
+        def sample(seconds, passed):
+            return {"seconds": seconds, "passed": passed}
+
+        samples = [
+            sample(10, True),
+            sample(20, False),
+            sample(30, True),
+            sample(40, True),
+        ]
         limits = bench_report.under_time_limits(samples, (25, 40, 60))
-        assert limits == {25: 0.5, 40: 0.75, 60: 0.75}
-        assert bench_report.under_time_limits([], (25, 40)) == {25: 0.0, 40: 0.0}
+        assert limits == {
+            25: 0.25,
+            40: 0.75,
+        }, "at 25 the three that needed longer would have been stopped there: they fail"
+        assert bench_report.under_time_limits([], (25, 40)) == {}
+        assert bench_report.under_time_limits([sample(40, True)], (25, 40, 60)) == {
+            25: 0.0,
+            40: 1.0,
+        }, "stopped at the limit, and what it wrote passed"
+
+    def test_independent_sampling_buys_whole_samples(self):
+        single = [
+            _attempt(passed, 100, 1000) for passed in (True, False) for _ in (0, 1)
+        ]
+        assert bench_report.sampling(single, 2900, "billed") == (
+            2,
+            0.75,
+        ), "a budget buys whole samples, not 2.9 of them"
+        assert bench_report.sampling(single, 3000, "billed") == (3, 0.875)
+        assert bench_report.sampling(single, 999, "billed") == (0, 0.0)
+        assert bench_report.sampling([], 5000, "billed") == (0, 0.0)
+
+    def test_the_team_is_compared_with_sampling_over_resamples_of_both(self):
+        single = [_attempt(passed, 100, 1000) for passed in (True, False, True, False)]
+        team = [_attempt(True, 200, 3000)] * 4
+        # every resample buys the same k; only the single agent's own rate moves, over
+        # the rates four resampled samples can have: none, one, two, three or all four
+        for cost in ("billed", "agent_seconds"):
+            diff = bench_report.ahead(team, single, cost, draws=2000)
+            assert diff["low"] == 0.0, "when all four resampled samples passed"
+            assert (
+                diff["high"] == 1.0
+            ), "when none of the four did: sampling reaches nothing"
+            assert diff["ahead"] == pytest.approx(
+                15 / 16, abs=0.04
+            ), "ahead unless every single sample resampled passed"
+        losing = bench_report.ahead(
+            [_attempt(False, 200, 3000)] * 4, single, "billed", 800
+        )
+        assert losing == {"low": -1.0, "high": 0.0, "ahead": 0.0}
+        assert bench_report.ahead(team, [], "billed", 10) is None
+        assert bench_report.ahead([], single, "billed", 10) is None
+
+    def test_a_matrix_on_disk_is_read_against_its_single_agent(self, tmp_path, capsys):
+        out = tmp_path / "runs"
+
+        def put(kind, index, result):
+            run = out / "matrix_synth8" / kind / f"run-{index}"
+            run.mkdir(parents=True)
+            (run / "result.json").write_text(json.dumps(result), encoding="utf-8")
+
+        for index in range(4):
+            put("single", index, dict(_result(index < 2, 100), task="tasks_synth8"))
+        for index in range(4):
+            put(
+                "team-iso",
+                index,
+                dict(
+                    _result(True, 50),
+                    task="tasks_synth8",
+                    agent_seconds=200,
+                    wall_seconds=60,
+                ),
+            )
+        rows, single = bench_report.matrix_rows(out, "matrix_synth8", draws=200)
+        assert [row["kind"] for row in rows] == ["single", "team-iso"]
+        assert (rows[0]["passes"], rows[0]["n"], rows[0]["billed"]) == (2, 4, 1100)
+        assert "against_sampling" not in rows[0]
+        team = rows[1]["against_sampling"]
+        assert (team["tokens"]["k"], team["agent-s"]["k"]) == (1, 2)
+        assert (team["tokens"]["B"], team["tokens"]["C"]) == (0.5, 1.0)
+        assert team["fisher_p"] == pytest.approx(6 / 14, abs=0.01)
+        assert team["agent-s"]["diff"]["ahead"] > 0.9
+        assert bench_report.under_time_limits(single) == {
+            60: 0.0,
+            120: 0.5,
+        }, "every sample took 100 seconds: under a limit of 60 none of them finishes"
+        bench_report.report(out, ["matrix_synth8", "matrix_none"], draws=100)
+        text = capsys.readouterr().out
+        assert "=== matrix_synth8  (tasks_synth8)" in text
+        assert "=== matrix_none: no finished attempt" in text
+        assert "against independent sampling that costs the same" in text
+        assert "single under a time limit (a sample that needed longer fails)" in text
 
 
 class TestPlan:
@@ -820,6 +1069,32 @@ class TestAttempt:
         assert result["workers"] == [] and not result["patch"]
 
     @pytest.mark.asyncio
+    async def test_a_task_without_a_prepared_split_is_planned(
+        self, tmp_path, monkeypatch
+    ):
+        """A real issue comes with no split: the plan is the only one there is."""
+        task, cfg = _task(tmp_path, "none")
+        (task / "split.json").unlink()
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        result = await bench_team.attempt(
+            task, cfg, tmp_path / "runs", 0, 30, isolate=True, scope=True, planner=True
+        )
+        assert [writer["name"] for writer in result["workers"]] == [
+            "w0",
+            "w1",
+            "w2",
+            "w3",
+        ], "a task without a split gets WRITERS writers"
+        assert all(writer["merge"] == "clean" for writer in result["workers"])
+        assert bench_matrix.passed(result)
+
+        two = await bench_team.attempt(
+            task, cfg, tmp_path / "runs-2", 2, 30, isolate=True, planner=True
+        )
+        assert [writer["name"] for writer in two["workers"]] == ["w0", "w1"]
+        assert bench_matrix.passed(two)
+
+    @pytest.mark.asyncio
     async def test_a_planner_can_hand_a_shared_file_to_every_writer(
         self, tmp_path, monkeypatch
     ):
@@ -882,8 +1157,8 @@ class TestAttempt:
 class TestSample:
     """What counts as a sample of the matrix. A session stopped at its time limit got
     its answer from the model and used its budget: a sample, and a failed one unless
-    what it wrote by then passes. A session that never reached the model is no verdict
-    on anything: it is repeated."""
+    what it wrote by then passes. What it had spent is read from its rollout. A session
+    that the model never answered is no verdict on anything: it is repeated."""
 
     @pytest.mark.asyncio
     async def test_a_single_agent_stopped_at_its_time_limit_is_a_sample(
@@ -902,11 +1177,30 @@ class TestSample:
         )
         assert result["timed_out"] and not result["unfinished"]
         assert result["retries"] == 0, "it is not repeated"
-        assert result["tokens"] == {}, "a turn that did not end has no usage to read"
         assert bench_matrix.passed(result), "what it wrote by then is judged"
         assert 2.0 <= result["session_seconds"] < 5.0
+        steps = result["items"]["command_execution"]
+        assert (steps, result["untallied"]) == (
+            7,
+            0,
+        ), "six modules and the package file"
+        assert result["tokens"] == {
+            "input_tokens": 250 * steps,
+            "cached_input_tokens": 200 * steps,
+            "output_tokens": 25 * steps,
+            "total_tokens": 275 * steps,
+        }, "counted from the rollout: a turn that did not end has no other record"
         row = bench_matrix.load(tmp_path / "runs")["single"]
-        assert (row["n"], row["passes"], row["unfinished"]) == (1, 1, 0)
+        assert (row["n"], row["passes"], row["unfinished"], row["untallied"]) == (
+            1,
+            1,
+            0,
+            0.0,
+        )
+        assert (row["input_tokens"], row["output_tokens"]) == (
+            250 * steps,
+            25 * steps,
+        )
 
     @pytest.mark.asyncio
     async def test_a_team_whose_writers_used_their_time_limit_is_a_sample(
@@ -924,17 +1218,43 @@ class TestSample:
             asyncio.Semaphore(1),
         )
         assert all(writer["timed_out"] for writer in result["workers"])
+        assert all(
+            writer["usage"]["source"] == "rollout" for writer in result["workers"]
+        )
         assert not result["unfinished"] and result["retries"] == 0
         assert [writer["merge"] for writer in result["workers"]] == ["clean"] * 3
         assert bench_matrix.passed(result)
+        assert result["tokens"]["input_tokens"] == 1500, "two steps per writer"
+        assert result["untallied"] == 0
 
     @pytest.mark.asyncio
-    async def test_a_single_agent_that_wrote_nothing_in_time_is_a_failed_sample(
+    async def test_a_stopped_session_without_a_rollout_is_a_sample_that_is_not_tallied(
         self, tmp_path, monkeypatch
     ):
         task, cfg = _task(tmp_path, "none")
         monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
-        # a stand-in that answers nothing until it is stopped
+        monkeypatch.setenv("FAKE_HANG", "30")
+        monkeypatch.setenv("FAKE_NO_ROLLOUT", "1")
+        result = await bench_matrix.run_job(
+            bench_matrix.parse_job("single:1"),
+            task,
+            cfg,
+            tmp_path / "runs",
+            2.0,
+            asyncio.Semaphore(1),
+        )
+        assert result["timed_out"] and not result["unfinished"], "the model did answer"
+        assert result["tokens"] == {} and result["untallied"] == 1
+        row = bench_matrix.load(tmp_path / "runs")["single"]
+        assert (row["n"], row["passes"], row["untallied"]) == (1, 1, 1.0)
+
+    @pytest.mark.asyncio
+    async def test_a_session_stopped_before_the_model_answered_is_no_sample(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        # a stand-in that starts and then says nothing until it is stopped: a gateway
+        # that takes the request and never answers
         slow = tmp_path / "codex-slow"
         slow.write_text(
             "#!/usr/bin/env python3\nimport time\n"
@@ -943,6 +1263,8 @@ class TestSample:
             encoding="utf-8",
         )
         slow.chmod(0o755)
+        monkeypatch.setattr(bench_matrix, "MAX_TRIES", 3)
+        monkeypatch.setattr(bench_matrix, "BACKOFF", (0,))
         result = await bench_matrix.run_job(
             bench_matrix.parse_job("single:1"),
             task,
@@ -951,18 +1273,24 @@ class TestSample:
             2.0,
             asyncio.Semaphore(1),
         )
-        assert result["timed_out"] and not result["unfinished"]
-        assert not result["patch"] and not bench_matrix.passed(result)
+        assert result["timed_out"] and result["unfinished"] and result["retries"] == 2
+        row = bench_matrix.load(tmp_path / "runs")["single"]
+        assert (row["n"], row["passes"], row["unfinished"]) == (0, 0, 3)
 
     @pytest.mark.asyncio
-    async def test_an_agent_that_never_reached_the_model_is_repeated(
-        self, tmp_path, monkeypatch
-    ):
+    async def test_an_agent_whose_turn_failed_is_repeated(self, tmp_path, monkeypatch):
         task, cfg = _task(tmp_path, "none")
-        # a stand-in that ends at once without a turn: what a session looks like
-        # when the model gateway is not behind it
+        # what a session looks like when the model gateway is not behind it: Codex
+        # retries, reports the turn as failed, and exits
         dead = tmp_path / "codex-dead"
-        dead.write_text("#!/usr/bin/env python3\nimport sys\nsys.exit(1)\n")
+        dead.write_text(
+            "#!/usr/bin/env python3\nimport json, sys\n"
+            "print(json.dumps({'type': 'thread.started', 'thread_id': 'fake'}), flush=True)\n"
+            "print(json.dumps({'type': 'error', 'message': 'Reconnecting... 1/5'}), flush=True)\n"
+            "print(json.dumps({'type': 'turn.failed', 'error': {'message': '502'}}), flush=True)\n"
+            "sys.exit(1)\n",
+            encoding="utf-8",
+        )
         dead.chmod(0o755)
         monkeypatch.setattr(bench_matrix, "MAX_TRIES", 3)
         monkeypatch.setattr(bench_matrix, "BACKOFF", (0,))

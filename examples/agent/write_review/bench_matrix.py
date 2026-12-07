@@ -249,6 +249,12 @@ def cost(results):
         "cached_input_tokens": round(per_attempt("cached_input_tokens")),
         "output_tokens": round(per_attempt("output_tokens")),
         "tool_calls": round(tools, 1),
+        # sessions the model answered whose tokens could not be read, per attempt
+        "untallied": round(
+            statistics.mean(result.get("untallied", 0) for result in results), 1
+        )
+        if results
+        else 0.0,
     }
 
 
@@ -292,7 +298,7 @@ def show(table):
     head = (
         f"{'kind':20s} {'pass':>7s} {'95% ci':>13s} {'agent-s':>8s} {'wall':>7s} "
         f"{'in-tok':>9s} {'cached':>9s} {'out-tok':>8s} {'tools':>6s} {'best2':>6s} "
-        f"{'best4':>6s} {'lost':>4s}"
+        f"{'best4':>6s} {'lost':>4s} {'untallied':>9s}"
     )
     print(head)
     print("-" * len(head))
@@ -304,7 +310,7 @@ def show(table):
             f"{row['input_tokens']:>9.0f} {row['cached_input_tokens']:>9.0f} "
             f"{row['output_tokens']:>8.0f} {row['tool_calls']:>6.1f} "
             f"{str(row.get('best_of_2', '-')):>6s} {str(row.get('best_of_4', '-')):>6s} "
-            f"{row.get('unfinished', 0):>4d}"
+            f"{row.get('unfinished', 0):>4d} {row.get('untallied', 0):>9.1f}"
         )
 
 

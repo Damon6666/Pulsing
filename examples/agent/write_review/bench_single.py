@@ -69,7 +69,9 @@ async def attempt(task_dir, cfg, out_root, timeout):
         "tokens": (usage or {}).get("tokens") or {},
         "items": (usage or {}).get("items") or {},
         # a session that never reached the model: not a verdict on the agent
-        "unfinished": unfinished([{"usage": usage, "timed_out": timed_out}]),
+        "unfinished": unfinished([{"usage": usage}]),
+        # the model answered, and its tokens could not be read
+        "untallied": int(bool(usage and usage["answered"]) and not usage["source"]),
         "acceptance": None,
     }
     if result["patch"]:

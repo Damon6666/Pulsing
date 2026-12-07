@@ -332,7 +332,17 @@ def _totals(sessions):
         "items": items,
         # a session that never reached the model: not a verdict on the team
         "unfinished": unfinished(sessions),
+        # the sessions the model answered whose tokens could not be read
+        "untallied": sum(
+            1
+            for s in sessions
+            if (s.get("usage") or {}).get("answered")
+            and not (s.get("usage") or {}).get("source")
+        ),
     }
+
+
+WRITERS = 4  # writers of a plan for a task that has no split saying how many
 
 
 async def attempt(
@@ -350,16 +360,22 @@ async def attempt(
     task_dir = pathlib.Path(task_dir)
     run_dir = worktree_mod.new_run_dir(out_root, task_dir.name)
     task = (task_dir / "TASK.md").read_text(encoding="utf-8")
-    subtasks = _subtasks(task_dir)
-    if workers:
-        subtasks = subtasks[:workers]
+    subtasks = []
+    if not planner:
+        subtasks = _subtasks(task_dir)
+        if workers:
+            subtasks = subtasks[:workers]
     started = time.monotonic()
     planner_result = None
     if planner:
-        # the split comes from a session that read the task and the repository; the
-        # prepared split of the task directory only says how many writers there are
+        # The split comes from a session that read the task and the repository. A split
+        # prepared with the task only says how many writers there are; a task without
+        # one, such as a real issue, gets `workers` writers, or WRITERS.
+        limit = workers or (
+            len(_subtasks(task_dir)) if (task_dir / "split.json").is_file() else WRITERS
+        )
         planner_result = await _run_planner(
-            cfg, run_dir, task_dir / "repo", task, len(subtasks), timeout
+            cfg, run_dir, task_dir / "repo", task, limit, timeout
         )
         subtasks = planner_result.get("subtasks") or []
     conflicts, unresolved = [], []

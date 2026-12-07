@@ -129,11 +129,46 @@ class Session:
         return record
 
 
-def log_usage(path):
+def rollout_usage(home, thread_id):
+    """The last token count Codex wrote into the rollout of a thread: what a session had
+    used by the moment it was stopped. None when the thread has no rollout, or no count
+    yet. The keys are those of a completed turn."""
+    if not home or not thread_id:
+        return None
+    pattern = f"sessions/*/*/*/rollout-*-{thread_id}.jsonl"
+    for path in sorted(pathlib.Path(home).glob(pattern)):
+        totals = None
+        try:
+            with open(path, "rb") as log:
+                for raw in log:
+                    if not raw.startswith(b"{"):
+                        continue
+                    try:
+                        event = json.loads(raw)
+                    except ValueError:
+                        continue
+                    payload = event.get("payload") or {}
+                    if (
+                        event.get("type") == "event_msg"
+                        and payload.get("type") == "token_count"
+                    ):
+                        count = (payload.get("info") or {}).get("total_token_usage")
+                        if isinstance(count, dict):
+                            totals = count
+        except OSError:
+            return None
+        return totals
+    return None
+
+
+def log_usage(path, home=None):
     """What `codex exec --json` wrote into a session log: the token counts summed over
-    the turns, how many items of each kind the model completed, and how many turns
-    failed. None when no turn ended (a session that failed before the model answered)."""
-    totals, items, failed, found = {}, {}, 0, False
+    the turns, how many items of each kind the model completed, how many turns failed,
+    and whether the model ever answered. A session stopped before its turn ended has no
+    count in its log; with `home`, the rollout Codex keeps there is read instead, and
+    `source` says which of the two the counts came from. None when the log cannot be
+    read."""
+    totals, items, failed, found, thread = {}, {}, 0, False, None
     try:
         with open(path, "rb") as log:
             for raw in log:
@@ -150,26 +185,42 @@ def log_usage(path):
                         if isinstance(value, int):
                             totals[key] = totals.get(key, 0) + value
                 elif kind == "turn.failed":
-                    found = True
                     failed += 1
+                elif kind == "thread.started":
+                    thread = event.get("thread_id")
                 elif kind == "item.completed":
                     name = (event.get("item") or {}).get("type", "?")
                     items[name] = items.get(name, 0) + 1
     except OSError:
         return None
-    return {"tokens": totals, "items": items, "failed_turns": failed} if found else None
+    source = "turn" if found else None
+    if not found and not failed:
+        rollout = rollout_usage(home, thread)
+        if rollout:
+            totals, source = dict(rollout), "rollout"
+    # an item of the kind "error" is Codex reporting, not the model at work
+    answered = (
+        found
+        or any(totals.values())
+        or any(count for kind, count in items.items() if kind != "error")
+    )
+    return {
+        "tokens": totals,
+        "items": items,
+        "failed_turns": failed,
+        "answered": answered,
+        "source": source,
+    }
 
 
 def unfinished(sessions):
-    """True when one of the sessions never really reached the model: it ended by
-    itself without a turn ending, or a turn of it failed. A session stopped at its
-    time limit is not that one: the model answered, and the agent used its budget.
-    Each argument is a session record (its `usage`, and whether it `timed_out`)."""
+    """True when one of the sessions never really reached the model: a turn of it
+    failed, or it ended without the model answering once. A session stopped at its
+    time limit after the model had answered is not that one: it spent its budget, and
+    is judged on what it wrote. Each argument is a session record (its `usage`)."""
     for session in sessions:
-        usage = session.get("usage")
-        if usage is not None and usage.get("failed_turns"):
-            return True
-        if usage is None and not session.get("timed_out"):
+        usage = session.get("usage") or {}
+        if usage.get("failed_turns") or not usage.get("answered"):
             return True
     return False
 
@@ -177,10 +228,11 @@ def unfinished(sessions):
 class ProcessSession(Session):
     """A worker that is a process, started by `CodexSessions`."""
 
-    def __init__(self, role, tag, proc, log):
+    def __init__(self, role, tag, proc, log, home=None):
         super().__init__(role, tag)
         self.proc = proc
         self.log = log
+        self.home = home
 
     @property
     def running(self):
@@ -192,8 +244,9 @@ class ProcessSession(Session):
 
     @property
     def usage(self):
-        """The token counts and the item counts of the session, read from its log."""
-        return log_usage(self.log.name)
+        """The token counts and the item counts of the session, read from its log and,
+        for a session stopped before its turn ended, from the rollout in its home."""
+        return log_usage(self.log.name, self.home)
 
     async def stop(self):
         if self.proc.returncode is None:
@@ -294,6 +347,7 @@ class CodexSessions:
             os.environ.get("CODEX_HOME") or os.path.expanduser("~")
         )
         template = (cfg.get("codex_home_template") or "").strip()
+        self.own_home = bool(template)
         if template:
             source = pathlib.Path(template)
             home = pathlib.Path(run_dir) / "codex-home"
@@ -352,11 +406,8 @@ class CodexSessions:
             ]
             if self.cfg["model"]:
                 cmd += ["-m", self.cfg["model"]]
-            inner = cmd + [prompt]
-            return (
-                self._sandbox_wrap(role, inner, read_only=read_only)
-                if self.sandbox
-                else inner
+            return self._wrap(
+                role, self._keep_rollout(cmd) + [prompt], read_only=read_only
             )
         server = self.server_command(role)
         cmd = [
@@ -408,7 +459,17 @@ class CodexSessions:
         ]
         if self.cfg["model"]:
             cmd += ["-m", self.cfg["model"]]
-        inner = cmd + [prompt]
+        return self._wrap(role, self._keep_rollout(cmd) + [prompt], read_only=read_only)
+
+    def _keep_rollout(self, cmd):
+        """A session with a Codex home of its own keeps the rollout Codex writes there:
+        the token count after every step, which is all a session stopped at its time
+        limit leaves to count. A session in the user's own home still leaves nothing."""
+        if self.own_home:
+            cmd.remove("--ephemeral")
+        return cmd
+
+    def _wrap(self, role, inner, read_only):
         return (
             self._sandbox_wrap(role, inner, read_only=read_only)
             if self.sandbox
@@ -541,7 +602,9 @@ class CodexSessions:
         except BaseException:
             log.close()
             raise
-        session = ProcessSession(role, tag, proc, log)
+        session = ProcessSession(
+            role, tag, proc, log, self.codex_home if self.own_home else None
+        )
         self.all.append(session)
         return session
 
