@@ -1,0 +1,676 @@
+"""The collaboration benches: the measurements and the merge, without a model.
+
+From the repository root: ``python -m pytest examples/agent/write_review -q``
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+import pathlib
+import sys
+import types
+
+import pytest
+
+pytest.importorskip("pulsing.mailbox")
+
+import bench_matrix  # noqa: E402
+import bench_perfunction  # noqa: E402
+import bench_single  # noqa: E402
+import bench_synthgen  # noqa: E402
+import bench_team  # noqa: E402
+from bench_synthbank import BANK  # noqa: E402
+from bench_synthgen import _hidden, _split, _write_package  # noqa: E402
+from write_review import config  # noqa: E402
+from write_review import worktree as worktree_mod  # noqa: E402
+from write_review.sessions import log_usage, unfinished  # noqa: E402
+from write_review.worktree import prepare  # noqa: E402
+
+
+def _event(kind, **fields):
+    return json.dumps({"type": kind, **fields})
+
+
+def test_worktrees_of_one_repository_share_their_baseline_commit(tmp_path):
+    """Prepared at different times, they must still have one history: that is what
+    lets the branches made in them be merged."""
+    repo = tmp_path / "repo"
+    (repo / "pkg").mkdir(parents=True)
+    (repo / "pkg" / "__init__.py").write_text("A = 0\n", encoding="utf-8")
+    first, second = tmp_path / "first", tmp_path / "second"
+    prepare(repo, first)
+    prepare(repo, second)
+    head = worktree_mod.git(first, "rev-parse", "HEAD").stdout
+    assert head == worktree_mod.git(second, "rev-parse", "HEAD").stdout
+    assert worktree_mod.git(first, "log", "-1", "--format=%cI").stdout.strip() == (
+        "2000-01-01T00:00:00+00:00"
+    )
+
+
+def _failing(package_root, tests):
+    """The names of the test functions of `tests` that raise, run on the package at
+    `package_root` in this interpreter."""
+    saved = {
+        name: sys.modules.pop(name) for name in list(sys.modules) if name == "synthlib"
+    }
+    sys.path.insert(0, str(package_root))
+    module = types.ModuleType("hidden_tests")
+    try:
+        exec(compile(tests, "test_hidden.py", "exec"), module.__dict__)
+        failed = []
+        for name, value in vars(module).items():
+            if name.startswith("test_") and callable(value):
+                try:
+                    value()
+                except BaseException:
+                    failed.append(name)
+        return failed
+    finally:
+        sys.path.remove(str(package_root))
+        for name in list(sys.modules):
+            if name == "synthlib" or name.startswith("synthlib."):
+                del sys.modules[name]
+        sys.modules.update(saved)
+
+
+class TestUsage:
+    def test_tokens_are_summed_and_failed_turns_counted(self, tmp_path):
+        log = tmp_path / "agent.log"
+        log.write_text(
+            "\n".join(
+                [
+                    "Reading additional input from stdin...",
+                    _event("thread.started", thread_id="t"),
+                    _event(
+                        "item.completed",
+                        item={"id": "item_1", "type": "command_execution"},
+                    ),
+                    _event(
+                        "item.completed", item={"id": "item_2", "type": "agent_message"}
+                    ),
+                    _event(
+                        "turn.completed",
+                        usage={
+                            "input_tokens": 100,
+                            "output_tokens": 20,
+                            "reasoning_output_tokens": 5,
+                        },
+                    ),
+                    _event("turn.failed", error={"message": "502 Bad Gateway"}),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        usage = log_usage(log)
+        assert usage["tokens"] == {
+            "input_tokens": 100,
+            "output_tokens": 20,
+            "reasoning_output_tokens": 5,
+        }
+        assert usage["items"] == {"command_execution": 1, "agent_message": 1}
+        assert usage["failed_turns"] == 1
+        assert unfinished([usage])
+
+    def test_a_session_without_an_ended_turn_is_unfinished(self, tmp_path):
+        log = tmp_path / "agent.log"
+        log.write_text(_event("thread.started", thread_id="t") + "\n", encoding="utf-8")
+        assert log_usage(log) is None
+        assert log_usage(tmp_path / "missing.log") is None
+        assert unfinished([None, {"tokens": {}, "items": {}, "failed_turns": 0}])
+        assert not unfinished([{"tokens": {}, "items": {}, "failed_turns": 0}])
+
+
+def test_run_directories_of_one_second_are_told_apart(tmp_path, monkeypatch):
+    monkeypatch.setattr(worktree_mod.time, "strftime", lambda fmt: "20261207-120000")
+    first = worktree_mod.new_run_dir(tmp_path, "task")
+    second = worktree_mod.new_run_dir(tmp_path, "task")
+    assert first.name == "20261207-120000-task"
+    assert second.name == "20261207-120000-task-2"
+    assert first.is_dir() and second.is_dir()
+
+
+def _repo(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "pkg").mkdir(parents=True)
+    (repo / "pkg" / "__init__.py").write_text('ITEMS = ["base"]\n', encoding="utf-8")
+    (repo / "pkg" / "a.py").write_text("A = 0\n", encoding="utf-8")
+    (repo / "pkg" / "b.py").write_text("B = 0\n", encoding="utf-8")
+    return repo
+
+
+def _write(worktree, path, text):
+    (worktree / path).write_text(text, encoding="utf-8")
+
+
+def _isolated(repo, run, edits):
+    """One worktree per writer, with its edits committed on its own branch."""
+    results = []
+    for name, changes in edits.items():
+        worktree = run / "worktrees" / name
+        prepare(repo, worktree)
+        for path, text in changes.items():
+            _write(worktree, path, text)
+        results.append(
+            {
+                "name": name,
+                "committed": bench_team._commit(worktree, f"w-{name}", name),
+                "worktree": str(worktree),
+            }
+        )
+    return results
+
+
+class TestMerge:
+    def test_a_file_two_writers_changed_is_a_conflict_the_merger_can_see(
+        self, tmp_path
+    ):
+        repo = _repo(tmp_path)
+        results = _isolated(
+            repo,
+            tmp_path / "run",
+            {
+                "w0": {
+                    "pkg/a.py": "A = 1\n",
+                    "pkg/__init__.py": 'ITEMS = ["base", "a"]\n',
+                },
+                "w1": {
+                    "pkg/b.py": "B = 1\n",
+                    "pkg/__init__.py": 'ITEMS = ["base", "b"]\n',
+                },
+            },
+        )
+        assert [result["committed"] for result in results] == [True, True]
+        worktree = tmp_path / "run" / "worktree"
+        prepare(repo, worktree)
+        for result in results:
+            bench_team._merge(worktree, result)
+
+        assert results[0]["merge"] == "clean"
+        assert results[1]["merge"] == "conflict"
+        assert results[1]["conflicts"] == ["pkg/__init__.py"]
+        assert results[1]["unresolved"] == ["pkg/__init__.py"]
+        shared = (worktree / "pkg" / "__init__.py").read_text(encoding="utf-8")
+        assert "<<<<<<<" in shared
+        assert 'ITEMS = ["base", "a"]' in shared
+        assert 'ITEMS = ["base", "b"]' in shared
+        assert (worktree / "pkg" / "a.py").read_text(encoding="utf-8") == "A = 1\n"
+        assert (worktree / "pkg" / "b.py").read_text(encoding="utf-8") == "B = 1\n"
+        # the conflicting merge is concluded, so the next merge would start clean
+        assert worktree_mod.git(worktree, "status", "--porcelain").stdout == ""
+
+    def test_union_keeps_both_sides_and_leaves_no_marker(self, tmp_path):
+        repo = _repo(tmp_path)
+        results = _isolated(
+            repo,
+            tmp_path / "run",
+            {
+                "w0": {
+                    "pkg/a.py": "A = 1\n",
+                    "pkg/__init__.py": 'ITEMS = ["base"]\nEXTRA = ["a"]\n',
+                },
+                "w1": {
+                    "pkg/b.py": "B = 1\n",
+                    "pkg/__init__.py": 'ITEMS = ["base"]\nEXTRA = ["b"]\n',
+                },
+            },
+        )
+        worktree = tmp_path / "run" / "worktree"
+        prepare(repo, worktree)
+        for result in results:
+            bench_team._merge(worktree, result, union=True)
+
+        assert [result["merge"] for result in results] == ["clean", "union"]
+        assert results[1]["conflicts"] == ["pkg/__init__.py"]
+        assert results[1]["unresolved"] == []
+        shared = (worktree / "pkg" / "__init__.py").read_text(encoding="utf-8")
+        assert bench_team.MARKER not in shared
+        assert shared.splitlines() == [
+            'ITEMS = ["base"]',
+            'EXTRA = ["a"]',
+            'EXTRA = ["b"]',
+        ]
+        assert worktree_mod.git(worktree, "status", "--porcelain").stdout == ""
+        assert not (worktree / ".git" / "merge-union").exists()
+
+    def test_edits_in_different_parts_of_one_file_merge_cleanly(self, tmp_path):
+        repo = tmp_path / "repo"
+        (repo / "pkg").mkdir(parents=True)
+        (repo / "pkg" / "__init__.py").write_text(
+            "TOP = 0\n\n\nMIDDLE = 0\n\n\nBOTTOM = 0\n", encoding="utf-8"
+        )
+        results = _isolated(
+            repo,
+            tmp_path / "run",
+            {
+                "w0": {"pkg/__init__.py": "TOP = 1\n\n\nMIDDLE = 0\n\n\nBOTTOM = 0\n"},
+                "w1": {"pkg/__init__.py": "TOP = 0\n\n\nMIDDLE = 0\n\n\nBOTTOM = 1\n"},
+            },
+        )
+        worktree = tmp_path / "run" / "worktree"
+        prepare(repo, worktree)
+        for result in results:
+            bench_team._merge(worktree, result)
+        assert [result["merge"] for result in results] == ["clean", "clean"]
+        assert (worktree / "pkg" / "__init__.py").read_text(encoding="utf-8") == (
+            "TOP = 1\n\n\nMIDDLE = 0\n\n\nBOTTOM = 1\n"
+        )
+
+    def test_a_writer_that_left_nothing_behind_merges_as_empty(self, tmp_path):
+        results = [{"name": "w0", "committed": False, "worktree": "/nowhere"}]
+        bench_team._merge(tmp_path, results[0])
+        assert results[0]["merge"] == "empty"
+
+    def test_a_merge_git_refuses_is_reported_and_not_called_clean(self, tmp_path):
+        """Two worktrees of two repositories have no common ancestor: git refuses, and
+        that must not read as a merge without conflicts."""
+        here, there = _repo(tmp_path / "here"), _repo(tmp_path / "there")
+        (there / "UNRELATED").write_text("another repository\n", encoding="utf-8")
+        source = tmp_path / "run" / "worktrees" / "w1"
+        prepare(there, source)
+        _write(source, "pkg/b.py", "B = 1\n")
+        result = {
+            "name": "w1",
+            "committed": bench_team._commit(source, "w-w1", "w1"),
+            "worktree": str(source),
+        }
+        worktree = tmp_path / "run" / "worktree"
+        prepare(here, worktree)
+        bench_team._merge(worktree, result)
+        assert result["merge"] == "failed"
+        assert "unrelated histories" in result["merge_error"]
+        assert (worktree / "pkg" / "b.py").read_text(encoding="utf-8") == "B = 0\n"
+
+
+class TestPrompts:
+    def test_the_brief_replaces_the_whole_task_only_when_scoped(self):
+        cfg = {"test_command": "pytest -q"}
+        subtask = {"name": "w0", "files": ["pkg/a.py"], "brief": "BRIEF TEXT"}
+        full = bench_team._writer_prompt("TASK TEXT", subtask, False, cfg)
+        scoped = bench_team._writer_prompt("TASK TEXT", subtask, True, cfg)
+        assert "TASK TEXT" in full and "BRIEF TEXT" not in full
+        assert "BRIEF TEXT" in scoped and "TASK TEXT" not in scoped
+        assert "- pkg/a.py" in scoped and "pytest -q" in scoped
+
+    def test_without_a_brief_the_scoped_writer_still_gets_the_task(self):
+        prompt = bench_team._writer_prompt("TASK TEXT", {"files": ["a.py"]}, True, {})
+        assert "TASK TEXT" in prompt and "# Test command" not in prompt
+
+
+@pytest.mark.parametrize(
+    "job, expected",
+    [
+        (
+            "single:8",
+            {
+                "single": True,
+                "isolate": False,
+                "scope": False,
+                "merger": "never",
+                "repeats": 8,
+            },
+        ),
+        (
+            "team",
+            {
+                "single": False,
+                "isolate": False,
+                "scope": False,
+                "merger": "never",
+                "repeats": 1,
+            },
+        ),
+        (
+            "team-iso-scope:4",
+            {"isolate": True, "scope": True, "merger": "never", "repeats": 4},
+        ),
+        ("team-iso-conflict:2", {"isolate": True, "merger": "conflict", "repeats": 2}),
+        (
+            "team-iso-scope-union:3",
+            {"isolate": True, "scope": True, "union": True, "merger": "never"},
+        ),
+        ("team-merger:1", {"merger": "always", "repeats": 1}),
+    ],
+)
+def test_jobs_are_parsed_into_flags(job, expected):
+    parsed = bench_matrix.parse_job(job)
+    assert {key: parsed[key] for key in expected} == expected
+
+
+@pytest.mark.parametrize("job", ["writer:1", "team-bogus", "single:0"])
+def test_unknown_jobs_are_refused(job):
+    with pytest.raises(SystemExit):
+        bench_matrix.parse_job(job)
+
+
+def _result(ok, seconds, unfinished=False):
+    return {
+        "acceptance": {
+            "exit_code": 0 if ok else 1,
+            "failed": 0 if ok else 1,
+            "errors": 0,
+        },
+        "session_seconds": seconds,
+        "tokens": {"input_tokens": 1000, "output_tokens": 100},
+        "items": {"command_execution": 3, "file_change": 1, "agent_message": 2},
+        "unfinished": unfinished,
+    }
+
+
+def test_the_table_counts_only_the_attempts_that_reached_the_model(tmp_path):
+    out = tmp_path / "runs"
+    for index, result in enumerate(
+        [_result(True, 10), _result(False, 20), _result(False, 99, unfinished=True)]
+    ):
+        run = out / "single" / f"run-{index}"
+        run.mkdir(parents=True)
+        (run / "result.json").write_text(json.dumps(result), encoding="utf-8")
+    row = bench_matrix.load(out)["single"]
+    assert (row["n"], row["passes"], row["unfinished"]) == (2, 1, 1)
+    assert row["agent_seconds"] == 15.0
+    assert (row["input_tokens"], row["output_tokens"], row["tool_calls"]) == (
+        1000,
+        100,
+        4.0,
+    )
+    assert row["best_of_2"] == 1.0
+    assert bench_matrix.best_of(
+        [_result(True, 1), _result(False, 1), _result(False, 1)], 2
+    ) == pytest.approx(2 / 3, abs=1e-3)
+    low, high = bench_matrix.wilson(1, 2)
+    assert 0 < low < 0.51 < high < 1
+
+
+def _codex_home(tmp_path):
+    home = tmp_path / "codex-home"
+    home.mkdir()
+    (home / "config.toml").write_text(
+        'model = "m"\nmodel_provider = "edge"\n\n[model_providers.edge]\n'
+        'base_url = "http://127.0.0.1:18807/v1"\n',
+        encoding="utf-8",
+    )
+    return {"codex_home_template": str(home), "model": "m"}
+
+
+class TestGateway:
+    def test_the_endpoint_is_read_from_the_codex_home(self, tmp_path):
+        cfg = _codex_home(tmp_path)
+        assert bench_matrix.model_url(cfg) == "http://127.0.0.1:18807/v1"
+        assert bench_matrix.model_url({"codex_home_template": ""}) is None
+        missing = {"codex_home_template": str(tmp_path / "elsewhere")}
+        assert bench_matrix.model_url(missing) is None
+
+    @pytest.mark.asyncio
+    async def test_a_job_waits_while_the_gateway_is_down(self, monkeypatch, tmp_path):
+        cfg = _codex_home(tmp_path)
+        answers = iter([502, 503, 200])
+        pauses = []
+
+        async def record(seconds):
+            pauses.append(seconds)
+
+        monkeypatch.setattr(bench_matrix, "_probe", lambda url, model: next(answers))
+        monkeypatch.setattr(bench_matrix, "_sleep", record)
+        monkeypatch.setattr(bench_matrix, "PROBE_EVERY", 30)
+        monkeypatch.setattr(bench_matrix, "_down_until", 0.0)
+        await bench_matrix.wait_for_model(cfg)
+        assert len(pauses) == 2, "one pause per answer that said the gateway is down"
+        assert all(0 < pause <= 30 for pause in pauses)
+        assert bench_matrix._down_until > 0, "the other jobs wait without probing again"
+
+    @pytest.mark.asyncio
+    async def test_without_an_endpoint_nothing_is_probed(self, monkeypatch):
+        def never(url, model):
+            raise AssertionError("no endpoint, no probe")
+
+        monkeypatch.setattr(bench_matrix, "_probe", never)
+        await bench_matrix.wait_for_model({"codex_home_template": ""})
+
+
+class TestPerFunction:
+    def test_a_module_is_judged_on_its_own(self, tmp_path):
+        entry = BANK[1]
+        path = tmp_path / f"{entry.name}.py"
+        path.write_text(entry.gold, encoding="utf-8")
+        assert bench_perfunction.right(path, entry.name)
+        path.write_text(entry.stub(), encoding="utf-8")
+        assert not bench_perfunction.right(path, entry.name)
+        path.write_text("def broken(:\n", encoding="utf-8")
+        assert not bench_perfunction.right(path, entry.name)
+
+    def test_the_report_separates_the_writers_work_from_what_survived(self):
+        records = {
+            "team-iso": [
+                {
+                    "run": "a",
+                    "passed": False,
+                    "merged": {"f": True, "g": False},
+                    "local": {"w0": {"f": True}, "w1": {"g": True}},
+                },
+                {
+                    "run": "b",
+                    "passed": True,
+                    "merged": {"f": True, "g": True},
+                    "local": {"w0": {"f": True}, "w1": {"g": True}},
+                },
+            ],
+            "single": [{"run": "c", "error": "boom"}],
+        }
+        summary = bench_perfunction.report(records)
+        team = summary["team-iso"]
+        assert (team["pass_rate"], team["function_accuracy"]) == (0.5, 0.75)
+        assert (team["writer_accuracy"], team["lost_in_merge"]) == (1.0, 0.25)
+        assert team["most_wrong"] == [("g", 1)]
+        assert (summary["single"]["runs"], summary["single"]["errors"]) == (1, 1)
+
+
+class TestBank:
+    def test_every_entry_is_a_module_with_one_public_function_and_its_tests(self):
+        assert len({entry.name for entry in BANK}) == len(BANK)
+        for entry in BANK:
+            functions = [
+                node.name
+                for node in ast.parse(entry.gold).body
+                if isinstance(node, ast.FunctionDef)
+            ]
+            assert functions == [entry.name], entry.name
+            stub = ast.parse(entry.stub())
+            assert [
+                node.name for node in stub.body if isinstance(node, ast.FunctionDef)
+            ] == [entry.name]
+            assert entry.spec in entry.stub()
+            assert f"def test_{entry.name}():" in entry.test()
+
+    @pytest.mark.parametrize("count", [1, 9, 40])
+    def test_the_reference_implementation_passes_and_the_stubs_fail(
+        self, tmp_path, count
+    ):
+        entries = BANK[:count]
+        tests = _hidden(entries)
+        expected = [f"test_{entry.name}" for entry in entries]
+        for gold in (True, False):
+            root = tmp_path / f"gold-{gold}"
+            _write_package(root, entries, gold=gold)
+            failing = _failing(root, tests)
+            assert sorted(failing) == ([] if gold else sorted(expected))
+
+    def test_the_split_gives_each_writer_about_the_same_code(self):
+        entries = BANK[:37]
+        split = _split(entries, 4)["subtasks"]
+        owned = sorted(name for subtask in split for name in subtask["functions"])
+        assert owned == sorted(entry.name for entry in entries)
+        loads = [subtask["lines"] for subtask in split]
+        assert max(loads) - min(loads) <= max(entry.lines() for entry in entries)
+        assert [subtask["name"] for subtask in split] == ["w0", "w1", "w2", "w3"]
+        assert all(subtask["files"] and subtask["brief"] for subtask in split)
+
+    def test_shared_init_puts_the_init_file_in_every_writers_hands(self):
+        shared = _split(BANK[:9], 3, "shared-init")["subtasks"]
+        assert all("synthlib/__init__.py" in subtask["files"] for subtask in shared)
+        assert all(
+            "a file the other writers edit as well" in subtask["brief"]
+            for subtask in shared
+        )
+        plain = _split(BANK[:9], 3, "none")["subtasks"]
+        assert all("synthlib/__init__.py" not in subtask["files"] for subtask in plain)
+        assert all("do not change it" in subtask["brief"] for subtask in plain)
+
+    def test_with_shared_init_the_task_asks_for_the_exports(self):
+        shared = bench_synthgen._task(BANK[:5], "shared-init")
+        plain = bench_synthgen._task(BANK[:5], "none")
+        assert "imports nothing yet" in shared and "imports nothing yet" not in plain
+        assert "already imports and re-exports" in plain
+        assert "already imports and re-exports" not in shared
+
+    def test_a_task_is_written_with_all_its_parts(self, tmp_path):
+        """`build` checks the reference implementation with `<venv>/bin/python`: here
+        the interpreter that runs this test, so that no task venv is needed."""
+        venv = tmp_path / "venv"
+        (venv / "bin").mkdir(parents=True)
+        os.symlink(sys.executable, venv / "bin" / "python")
+        out = tmp_path / "tasks_synth3"
+        built = bench_synthgen.build(
+            out, 3, 2, 7, 2, str(venv), "codex", "model", "bwrap", ""
+        )
+        assert built == out
+        for name in ("TASK.md", "test.patch", "split.json", "team.toml"):
+            assert (out / name).is_file(), name
+        assert (out / "repo" / "synthlib" / "__init__.py").is_file()
+        assert (out / "gold" / "synthlib" / "__init__.py").is_file()
+        split = json.loads((out / "split.json").read_text(encoding="utf-8"))
+        assert [subtask["name"] for subtask in split["subtasks"]] == ["w0", "w1"]
+        assert not pathlib.Path(f"{out}.check").exists()
+        text = (out / "team.toml").read_text(encoding="utf-8")
+        assert 'codex = "codex"' in text and 'model = "model"' in text
+
+
+FAKE_CODEX = r'''#!/usr/bin/env python3
+"""A stand-in for `codex exec`: the reference implementation of the files the prompt
+names, written into the current directory, and the events a session log is read from."""
+import json, os, pathlib, re, sys
+
+prompt = sys.argv[-1]
+gold = pathlib.Path(os.environ["FAKE_GOLD"])
+listed = re.search(r"# Your files\n((?:- .+\n?)+)", prompt)
+if listed:  # a writer of a team: the files it owns
+    files = [line[2:].strip() for line in listed.group(1).splitlines() if line.startswith("- ")]
+elif "You are the merger" in prompt:  # a merger that leaves the tree as it is
+    files = []
+else:  # a single agent: every module
+    files = [str(path.relative_to(gold)) for path in sorted((gold / "synthlib").glob("*.py"))]
+print(json.dumps({"type": "thread.started", "thread_id": "fake"}), flush=True)
+for name in files:
+    target = pathlib.Path(name)
+    if name.endswith("__init__.py") and listed:
+        functions = [pathlib.Path(f).stem for f in files if f.startswith("synthlib/") and not f.endswith("__init__.py")]
+        out = []
+        for line in target.read_text(encoding="utf-8").split("\n"):
+            if line.startswith("    # one"):
+                out.extend('    "%s",' % fn for fn in functions)
+            out.append(line)
+            if line.startswith("# Imports:"):
+                out.extend("from .%s import %s" % (fn, fn) for fn in functions)
+        target.write_text("\n".join(out), encoding="utf-8")
+    else:
+        target.write_text((gold / name).read_text(encoding="utf-8"), encoding="utf-8")
+    print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "command_execution", "command": "write " + name, "exit_code": 0}}), flush=True)
+print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "agent_message", "text": "done"}}), flush=True)
+print(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 1000, "cached_input_tokens": 800, "output_tokens": 100}}), flush=True)
+'''
+
+
+def _task(tmp_path, coupling):
+    """A task of six functions for three writers, checked with this interpreter."""
+    venv = tmp_path / "venv"
+    (venv / "bin").mkdir(parents=True)
+    os.symlink(sys.executable, venv / "bin" / "python")
+    task = bench_synthgen.build(
+        tmp_path / "task", 6, 3, 7, 2, str(venv), "codex", "", "bwrap", "", coupling
+    )
+    fake = tmp_path / "fake-codex"
+    fake.write_text(FAKE_CODEX, encoding="utf-8")
+    fake.chmod(0o755)
+    cfg = config.load(
+        str(task / "team.toml"),
+        codex=str(fake),
+        model="",
+        sandbox="none",
+        codex_home_template="",
+        acceptance_sandbox="none",
+    )
+    return task, cfg
+
+
+class TestAttempt:
+    """A whole attempt with the stand-in for Codex: every writer writes the reference
+    implementation, so that what is under test is the runner and not the model."""
+
+    @pytest.mark.asyncio
+    async def test_an_isolated_team_is_judged_on_what_the_writers_merged(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        result = await bench_team.attempt(
+            task, cfg, tmp_path / "runs", 0, 30, isolate=True, scope=True
+        )
+        assert [writer["merge"] for writer in result["workers"]] == ["clean"] * 3
+        assert all(writer["scoped"] for writer in result["workers"])
+        assert result["patch"], "the merged work is the submission, not HEAD's diff"
+        assert bench_matrix.passed(result)
+        assert not result["unfinished"]
+        assert (
+            result["tokens"]["input_tokens"],
+            result["tokens"]["output_tokens"],
+        ) == (
+            3000,
+            300,
+        )
+        assert result["items"]["command_execution"] == 6, "two files, three writers"
+        assert not list((pathlib.Path(result["worktree"])).glob("tests/test_hidden*"))
+
+    @pytest.mark.asyncio
+    async def test_a_shared_worktree_team_needs_no_merge(self, tmp_path, monkeypatch):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        result = await bench_team.attempt(task, cfg, tmp_path / "runs", 0, 30)
+        assert result["patch"] and bench_matrix.passed(result)
+        assert "merge" not in result["workers"][0]
+
+    @pytest.mark.asyncio
+    async def test_a_single_agent_is_judged_on_its_working_tree(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "shared-init")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        result = await bench_single.attempt(task, cfg, tmp_path / "runs", 30)
+        assert bench_matrix.passed(result) and not result["unfinished"]
+        assert (
+            result["tokens"]["input_tokens"],
+            result["items"]["command_execution"],
+        ) == (
+            1000,
+            7,
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_shared_file_conflicts_until_it_is_resolved(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "shared-init")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        plain = await bench_team.attempt(
+            task, cfg, tmp_path / "plain", 0, 30, isolate=True, scope=True
+        )
+        assert plain["conflicts"] == ["synthlib/__init__.py"]
+        assert "synthlib/__init__.py" in plain["unresolved"]
+        assert not bench_matrix.passed(plain), "the markers are left for the merger"
+
+        resolved = await bench_team.attempt(
+            task, cfg, tmp_path / "union", 0, 30, isolate=True, scope=True, union=True
+        )
+        assert resolved["conflicts"] == ["synthlib/__init__.py"]
+        assert resolved["unresolved"] == []
+        assert bench_matrix.passed(resolved)

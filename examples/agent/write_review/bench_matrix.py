@@ -1,0 +1,354 @@
+"""Run one task under several conditions and tabulate the result.
+
+    python bench_matrix.py --task <task> --config <team.toml> --out <runs> \\
+        --jobs single:8,team:4,team-iso:4,team-iso-scope:4 --concurrency 8
+
+A job is ``<kind>:<repeats>``. ``single`` is one agent on the whole task. ``team`` is
+the decomposing team with one shared worktree; ``-iso`` gives each writer a worktree of
+its own and merges the branches; ``-scope`` gives each writer only its own part of the
+specification; ``-merger`` adds a merger session, ``-conflict`` only when files
+conflicted; ``-union`` resolves conflicting hunks without a model, both sides kept.
+With ``--jobs ""`` nothing runs and the table of an earlier run is printed
+again.
+
+The table gives, for each kind, the pass rate with its Wilson interval, the
+agent-seconds per attempt, the wall-clock seconds, the tokens and the tool calls per
+attempt, and for ``single`` the pass rate of the best of k samples, over all k-subsets
+of the samples. The same numbers go to ``summary.json``.
+
+Two things keep an outage of the model gateway from becoming a result. A job waits
+while the gateway is down, and an attempt whose sessions lost a turn to it is repeated;
+those attempts stay on disk and are only counted (the ``lost`` column).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import itertools
+import json
+import math
+import pathlib
+import statistics
+import time
+import urllib.error
+import urllib.request
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10
+    import tomli as tomllib
+
+import bench_single
+import bench_team
+from write_review import config
+
+PROBE_EVERY = 60  # seconds between two probes of a gateway that is down
+BACKOFF = (20, 40, 80, 160, 300)
+_down_until = 0.0  # on the monotonic clock, until when the gateway is known to be down
+
+
+def parse_job(job):
+    kind, _, repeats = job.partition(":")
+    parts = kind.split("-")
+    if parts[0] not in ("single", "team"):
+        raise SystemExit(f"unknown job {job!r}: it starts with single or team")
+    if not (repeats or "1").isdigit() or int(repeats or 1) < 1:
+        raise SystemExit(f"unknown job {job!r}: the repeat count must be at least 1")
+    flags = set(parts[1:])
+    unknown = flags - {"iso", "scope", "merger", "conflict", "union"}
+    if unknown:
+        raise SystemExit(f"unknown flags in {job!r}: {sorted(unknown)}")
+    merger = (
+        "always"
+        if "merger" in flags
+        else "conflict"
+        if "conflict" in flags
+        else "never"
+    )
+    return {
+        "kind": kind,
+        "single": parts[0] == "single",
+        "isolate": "iso" in flags,
+        "scope": "scope" in flags,
+        "merger": merger,
+        "union": "union" in flags,
+        "repeats": int(repeats or 1),
+    }
+
+
+def model_url(cfg):
+    """The Responses endpoint the sessions talk to, read from the Codex home they get."""
+    home = (cfg.get("codex_home_template") or "").strip()
+    path = pathlib.Path(home) / "config.toml" if home else None
+    if path is None or not path.is_file():
+        return None
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    provider = data.get("model_providers", {}).get(data.get("model_provider"), {})
+    return provider.get("base_url") or None
+
+
+def _probe(url, model):
+    """The HTTP status of one tiny request to the model; None when none was answered."""
+    body = json.dumps({"model": model, "input": "ping", "max_output_tokens": 1})
+    request = urllib.request.Request(
+        f"{url.rstrip('/')}/responses",
+        data=body.encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except (urllib.error.URLError, OSError, TimeoutError):
+        return None
+
+
+async def _sleep(seconds):
+    await asyncio.sleep(seconds)
+
+
+_probe_locks = {}  # per event loop: one probe serves every job waiting on it
+
+
+def _probe_lock():
+    loop = asyncio.get_running_loop()
+    if loop not in _probe_locks:
+        _probe_locks[loop] = asyncio.Lock()
+    return _probe_locks[loop]
+
+
+async def wait_for_model(cfg):
+    """Hold a job while the model gateway is down. It goes away for tens of minutes at
+    a time, and that has to cost waiting, not samples. One probe serves every waiting
+    job."""
+    global _down_until
+    url = model_url(cfg)
+    if not url:
+        return
+    while True:
+        async with _probe_lock():
+            pause = _down_until - time.monotonic()
+            if pause > 0:
+                await _sleep(pause)
+            status = await asyncio.to_thread(_probe, url, cfg.get("model", ""))
+            if status is not None and status < 500 and status != 429:
+                return
+            _down_until = time.monotonic() + PROBE_EVERY
+            print(
+                f"    the model gateway answers {status}; waiting {PROBE_EVERY}s",
+                flush=True,
+            )
+
+
+async def _attempt(job, task_dir, cfg, out, timeout):
+    if job["single"]:
+        return await bench_single.attempt(task_dir, cfg, out / job["kind"], timeout)
+    return await bench_team.attempt(
+        task_dir,
+        cfg,
+        out / job["kind"],
+        0,
+        timeout,
+        merger=job["merger"],
+        isolate=job["isolate"],
+        scope=job["scope"],
+        union=job["union"],
+    )
+
+
+async def run_job(job, task_dir, cfg, out, timeout, gate):
+    """One sample: an attempt that reached the model. An attempt whose sessions lost a
+    turn stays on disk; it is repeated until one is whole."""
+    async with gate:
+        for tries in itertools.count():
+            await wait_for_model(cfg)
+            result = await _attempt(job, task_dir, cfg, out, timeout)
+            if not result.get("unfinished"):
+                result["retries"] = tries
+                return result
+            pause = BACKOFF[min(tries, len(BACKOFF) - 1)]
+            print(
+                f"    {job['kind']}: a session lost a turn, retry {tries + 1} in {pause}s",
+                flush=True,
+            )
+            await asyncio.sleep(pause)
+
+
+def passed(result):
+    """The acceptance is the verdict: exit code 0 and nothing failed or errored."""
+    acceptance = result.get("acceptance") or {}
+    return bool(
+        result.get("acceptance")
+        and acceptance.get("exit_code") == 0
+        and not acceptance.get("failed")
+        and not acceptance.get("errors")
+    )
+
+
+def wilson(passes, total, z=1.96):
+    """The Wilson score interval of a proportion: honest with small samples."""
+    if not total:
+        return (0.0, 0.0)
+    share = passes / total
+    adjust = 1 + z * z / total
+    half = z * math.sqrt(share * (1 - share) / total + z * z / (4 * total * total))
+    middle = (share + z * z / (2 * total)) / adjust
+    width = half / adjust
+    return (
+        round(max(0.0, middle - width), 3),
+        round(min(1.0, middle + width), 3),
+    )
+
+
+def best_of(results, k):
+    """The pass rate of "k independent samples, any one passes", over every k-subset."""
+    samples = [passed(result) for result in results]
+    if len(samples) < k:
+        return None
+    subsets = list(itertools.combinations(samples, k))
+    return round(sum(any(subset) for subset in subsets) / len(subsets), 3)
+
+
+def cost(results):
+    """Agent-seconds, wall-clock seconds, tokens and tool calls per attempt, as means
+    over the attempts."""
+
+    def seconds(result):
+        return result.get("agent_seconds", result.get("session_seconds")) or 0.0
+
+    def wall(result):
+        return result.get("wall_seconds", result.get("session_seconds")) or 0.0
+
+    def per_attempt(key, field="tokens"):
+        return sum((result.get(field) or {}).get(key, 0) for result in results) / max(
+            len(results), 1
+        )
+
+    tools = sum(
+        per_attempt(kind, "items")
+        for kind in ("command_execution", "file_change", "mcp_tool_call")
+    )
+    return {
+        "agent_seconds": round(statistics.mean(map(seconds, results)), 1)
+        if results
+        else 0.0,
+        "wall_seconds": round(statistics.mean(map(wall, results)), 1)
+        if results
+        else 0.0,
+        "input_tokens": round(per_attempt("input_tokens")),
+        "cached_input_tokens": round(per_attempt("cached_input_tokens")),
+        "output_tokens": round(per_attempt("output_tokens")),
+        "tool_calls": round(tools, 1),
+    }
+
+
+def summarize(results, single=False):
+    passes = sum(map(passed, results))
+    row = {
+        "n": len(results),
+        "passes": passes,
+        "pass_rate": round(passes / len(results), 3) if results else 0.0,
+        "pass_ci": list(wilson(passes, len(results))),
+        "passed": [passed(result) for result in results],
+        **cost(results),
+    }
+    if single:
+        row["best_of_2"] = best_of(results, 2)
+        row["best_of_4"] = best_of(results, 4)
+    return row
+
+
+def load(out):
+    """The results of an earlier run: one directory per kind, one per attempt below.
+    The attempts that lost a turn to an unreachable model are only counted."""
+    table = {}
+    root = pathlib.Path(out)
+    for kind_dir in sorted(root.iterdir()) if root.is_dir() else []:
+        results, unfinished = [], 0
+        for path in sorted(kind_dir.glob("*/result.json")):
+            result = json.loads(path.read_text(encoding="utf-8"))
+            if result.get("unfinished"):
+                unfinished += 1
+            else:
+                results.append(result)
+        if results or unfinished:
+            row = summarize(results, single=kind_dir.name.startswith("single"))
+            row["unfinished"] = unfinished
+            table[kind_dir.name] = row
+    return table
+
+
+def show(table):
+    head = (
+        f"{'kind':20s} {'pass':>7s} {'95% ci':>13s} {'agent-s':>8s} {'wall':>7s} "
+        f"{'in-tok':>9s} {'cached':>9s} {'out-tok':>8s} {'tools':>6s} {'best2':>6s} "
+        f"{'best4':>6s} {'lost':>4s}"
+    )
+    print(head)
+    print("-" * len(head))
+    for kind, row in table.items():
+        ci = row["pass_ci"]
+        print(
+            f"{kind:20s} {row['passes']:>3d}/{row['n']:<3d} [{ci[0]:.2f},{ci[1]:.2f}] "
+            f"{row['agent_seconds']:>8.1f} {row['wall_seconds']:>7.1f} "
+            f"{row['input_tokens']:>9.0f} {row['cached_input_tokens']:>9.0f} "
+            f"{row['output_tokens']:>8.0f} {row['tool_calls']:>6.1f} "
+            f"{str(row.get('best_of_2', '-')):>6s} {str(row.get('best_of_4', '-')):>6s} "
+            f"{row.get('unfinished', 0):>4d}"
+        )
+
+
+async def main_async(args):
+    cfg = config.load(args.config)
+    out = pathlib.Path(args.out)
+    jobs = []
+    for job in filter(None, args.jobs.split(",")):
+        parsed = parse_job(job)
+        jobs.extend(dict(parsed) for _ in range(parsed["repeats"]))
+    gate = asyncio.Semaphore(args.concurrency)
+    done = 0
+
+    async def one(job):
+        nonlocal done
+        try:
+            result = await run_job(job, args.task, cfg, out, args.timeout, gate)
+            mark = "PASS" if passed(result) else "FAIL"
+            print(
+                f"[{done + 1}/{len(jobs)}] {job['kind']:20s} {mark} "
+                f"agent-s={result.get('agent_seconds', result.get('session_seconds'))} "
+                f"wall={result.get('wall_seconds', result.get('session_seconds'))} "
+                f"retries={result.get('retries', 0)}",
+                flush=True,
+            )
+        except Exception as error:  # one failed attempt must not end the matrix
+            print(f"[{done + 1}/{len(jobs)}] {job['kind']} ERROR {error!r}", flush=True)
+        done += 1
+
+    await asyncio.gather(*(one(job) for job in jobs))
+    table = load(out)
+    (out / "summary.json").write_text(json.dumps(table, indent=1), encoding="utf-8")
+    show(table)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--jobs", default="")
+    parser.add_argument("--concurrency", type=int, default=4)
+    parser.add_argument("--timeout", type=float, default=900)
+    args = parser.parse_args()
+    if args.jobs:
+        asyncio.run(main_async(args))
+    else:
+        show(load(args.out))
+
+
+if __name__ == "__main__":
+    main()

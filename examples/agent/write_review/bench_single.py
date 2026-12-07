@@ -19,7 +19,7 @@ import time
 
 from write_review import acceptance, config
 from write_review import worktree as worktree_mod
-from write_review.sessions import CodexSessions
+from write_review.sessions import CodexSessions, unfinished
 
 
 def _diff(worktree):
@@ -28,9 +28,7 @@ def _diff(worktree):
 
 async def attempt(task_dir, cfg, out_root, timeout):
     task_dir = pathlib.Path(task_dir)
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    run_dir = pathlib.Path(out_root) / f"{stamp}-{task_dir.name}"
-    run_dir.mkdir(parents=True, exist_ok=True)
+    run_dir = worktree_mod.new_run_dir(out_root, task_dir.name)
     worktree = run_dir / "worktree"
     worktree_mod.prepare(task_dir / "repo", worktree)
     task = (task_dir / "TASK.md").read_text(encoding="utf-8")
@@ -45,9 +43,7 @@ async def attempt(task_dir, cfg, out_root, timeout):
     )
     if test_command:
         prompt += "\n\n# Test command\n```\n" + test_command + "\n```"
-    sessions = CodexSessions(
-        cfg, "127.0.0.1:0", run_dir, worktree, plain=True
-    )
+    sessions = CodexSessions(cfg, "127.0.0.1:0", run_dir, worktree, plain=True)
     started = time.monotonic()
     session = await sessions.start("agent", prompt, read_only=False, tag="agent")
     deadline = started + timeout
@@ -59,6 +55,7 @@ async def attempt(task_dir, cfg, out_root, timeout):
     diff = _diff(worktree)
     patch_bytes = len(diff.encode("utf-8"))
     patch_sha = hashlib.sha256(diff.encode("utf-8")).hexdigest()[:16] if diff else ""
+    usage = session.usage
     result = {
         "task": task_dir.name,
         "run": run_dir.name,
@@ -69,6 +66,10 @@ async def attempt(task_dir, cfg, out_root, timeout):
         "timed_out": timed_out,
         "session_seconds": seconds,
         "session_exit": session.exit_code,
+        "tokens": (usage or {}).get("tokens") or {},
+        "items": (usage or {}).get("items") or {},
+        # the model could not be reached at some point: not a verdict on the agent
+        "unfinished": unfinished([usage]),
         "acceptance": None,
     }
     if result["patch"]:
@@ -78,9 +79,7 @@ async def attempt(task_dir, cfg, out_root, timeout):
             cfg,
             timeout=cfg.get("acceptance_timeout_secs", 900),
         )
-    (run_dir / "result.json").write_text(
-        json.dumps(result, indent=1), encoding="utf-8"
-    )
+    (run_dir / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     return result
 
 
