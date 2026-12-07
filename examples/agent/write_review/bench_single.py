@@ -38,10 +38,10 @@ async def attempt(task_dir, cfg, out_root, timeout):
     prompt = (
         "You are a coding agent. Implement the task in the current repository. "
         "Use apply_patch; if it is not on PATH, rewrite files with a small Python "
-        "script. Do not ask questions. There is no upstream patch or hidden test in "
-        "this environment; work from the task and the repository. Stop when the change "
-        "is complete.\n\n# Task\n"
-        + task
+        "script. Do not ask questions. Stay inside the repository; do not install "
+        "packages; do not edit existing test files. There is no upstream patch or "
+        "hidden test in this environment; work from the task and the repository. Stop "
+        "when the change is complete.\n\n# Task\n" + task
     )
     if test_command:
         prompt += "\n\n# Test command\n```\n" + test_command + "\n```"
