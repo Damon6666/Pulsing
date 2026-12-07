@@ -61,6 +61,9 @@ test_command = ""
 sandbox = "none"
 bwrap = "bwrap"
 sandbox_venv = ""
+# Copy config.toml and installation_id from this home into <run>/codex-home, so each run
+# starts without the memories, skills and shell snapshots of earlier runs.
+codex_home_template = ""
 
 # One reviewer per check. "builtin" is the checklist in write_review/checklist.py; a path
 # to a file of [[items]] name = "...", focus = "..." replaces it.

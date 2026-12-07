@@ -13,7 +13,7 @@ Each time you are started, your mailbox ("writer") holds one letter you have not
 - a new task: implement it in the current directory, a git repository at its base commit;
 - review comments on a change you made earlier: that change is already in the working tree. Address every point and verify again.
 
-Rules: stay inside the repository; do not install packages; do not edit existing test files.
+Rules: stay inside the repository; do not install packages; do not edit existing test files. Edit files with `apply_patch`; if it is not on PATH, rewrite the file with a small Python script. `mx_replace` and `mx_edit` are not tools in this environment; do not look for them.
 
 # Using the mailbox
 1. mail_list, then mail_read on the letter, then mail_claim it. Keep the claim token.

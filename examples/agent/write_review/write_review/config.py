@@ -62,6 +62,10 @@ DEFAULTS = {
     # A read-only task environment mounted at /opt/venv inside the sandbox, so a
     # container test_command can use /opt/venv/bin/python. Empty means not mounted.
     "sandbox_venv": "",
+    # A Codex home to copy config.toml (and installation_id) from into <run>/codex-home.
+    # The sessions then use that fresh home, not the shared one with its memories,
+    # skills and earlier-run state. Empty means use HOME/CODEX_HOME as it is.
+    "codex_home_template": "",
     # A team board beside the mailboxes: workers can open, claim and finish work with
     # evidence. Off by default; needs a pulsing build with pulsing.board.
     "board_tools": False,
@@ -145,6 +149,8 @@ def load(path=None, **overrides):
         raise ValueError("bwrap must be the bubblewrap executable")
     if not isinstance(cfg["sandbox_venv"], str):
         raise ValueError("sandbox_venv must be a path, or empty")
+    if not isinstance(cfg["codex_home_template"], str):
+        raise ValueError("codex_home_template must be a path, or empty")
     if not isinstance(cfg["board_tools"], bool):
         raise ValueError("board_tools must be true or false")
     if not isinstance(cfg["board"], str) or not cfg["board"]:

@@ -91,7 +91,9 @@ worktree at `/repo`, its own mailbox at `/run/mail`, the Codex home and the Pyth
 directories. The task directory with `test.patch`, earlier runs and the other workers'
 mailboxes are not mounted. A reviewer gets the worktree read-only; the writer writable.
 Codex runs with `danger-full-access` because bubblewrap is the sandbox. Acceptance still
-runs on the host, on the same worktree.
+runs on the host, on the same worktree. Each run also gets a fresh Codex home: only
+`config.toml` and `installation_id` are copied into `<run>/codex-home`, so memories,
+skills and shell snapshots from earlier runs are not loaded.
 
 ## Resuming a killed run
 

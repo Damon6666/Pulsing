@@ -157,6 +157,10 @@ still runs on the host after the session stops, on the same worktree. `sandbox_v
 lets a writer run the task's own tests inside the sandbox, with `test_command` written
 against the mounted path, for example `/opt/venv/bin/python -m pytest -q`.
 
+Each run also gets its own Codex home: `codex_home_template` copies only `config.toml`
+and `installation_id` into `<run>/codex-home`, so memories, skills and shell snapshots
+from earlier runs are not loaded into the session.
+
 ## Which model answers
 
 The director never calls a model itself. Every worker is a `codex exec` session, so the
@@ -240,6 +244,7 @@ Every key of `team.toml` is optional.
 | `sandbox` | `"none"` | `none`, or `bwrap` to mount only the worktree, mailbox and imports |
 | `bwrap` | `"bwrap"` | The bubblewrap executable used by `sandbox = "bwrap"` |
 | `sandbox_venv` | `""` | Host task environment mounted read-only at `/opt/venv` |
+| `codex_home_template` | `""` | Copy `config.toml`/`installation_id` into a fresh `<run>/codex-home` |
 | `mode` | `"directed"` | `directed` (letters only) or `hybrid` (letters + board claims and evidence) |
 | `board_tools` | `false` | Deprecated alias that enables hybrid |
 | `board` | `"team"` | The board name used in hybrid mode |

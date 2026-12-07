@@ -559,6 +559,10 @@ class TestUnits:
         assert prompts.classify("review\nNEEDS_FIX") == "unclear"
         assert prompts.classify(None) == "unclear"
 
+    def test_writer_prompt_names_the_edit_tool(self):
+        assert "apply_patch" in prompts.WRITER
+        assert "mx_replace" in prompts.WRITER, "the known non-tool is named as a non-tool"
+
     def test_review_letter_drops_only_the_final_newline(self):
         letter = prompts.review_letter("diff --git a/x b/x\n@@ -1 +1 @@\n-a\n+b\n ", 2)
         assert letter.startswith("Review round 2.")
@@ -749,6 +753,27 @@ class TestUnits:
         assert reviewer[reviewer.index(wt) - 1] == "--ro-bind", (
             "a reviewer's worktree is read-only in the sandbox"
         )
+
+    def test_a_run_gets_its_own_codex_home(self, tmp_path):
+        template = tmp_path / "template"
+        template.mkdir()
+        (template / "config.toml").write_text('model = "m"\n', encoding="utf-8")
+        (template / "installation_id").write_text("id", encoding="utf-8")
+        (template / "skills").mkdir()
+        (template / "skills" / "judge.md").write_text("exit early", encoding="utf-8")
+        run_dir = tmp_path / "run"
+        sessions = CodexSessions(
+            cfg(codex_home_template=str(template)),
+            "127.0.0.1:4100",
+            run_dir,
+            tmp_path / "wt",
+        )
+        home = run_dir / "codex-home"
+        assert (home / "config.toml").read_text(encoding="utf-8") == 'model = "m"\n'
+        assert (home / "installation_id").read_text(encoding="utf-8") == "id"
+        assert not (home / "skills").exists(), "memories and skills are not copied"
+        assert sessions.session_env()["HOME"] == str(home)
+        assert sessions.session_env()["CODEX_HOME"] == str(home)
 
     def test_the_board_server_is_added_only_when_enabled(self, tmp_path):
         plain = CodexSessions(cfg(), "127.0.0.1:4100", tmp_path, tmp_path).command(

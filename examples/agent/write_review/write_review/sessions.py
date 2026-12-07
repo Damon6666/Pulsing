@@ -13,6 +13,7 @@ import inspect
 import json
 import os
 import pathlib
+import shutil
 import sys
 import uuid
 
@@ -225,6 +226,18 @@ class CodexSessions:
             if self.sandbox and os.path.exists("/usr/bin/python3")
             else sys.executable
         )
+        self.codex_home = pathlib.Path(
+            os.environ.get("CODEX_HOME") or os.path.expanduser("~")
+        )
+        template = (cfg.get("codex_home_template") or "").strip()
+        if template:
+            source = pathlib.Path(template)
+            home = pathlib.Path(run_dir) / "codex-home"
+            home.mkdir(parents=True, exist_ok=True)
+            for name in ("config.toml", "installation_id"):
+                if (source / name).is_file() and not (home / name).exists():
+                    shutil.copy2(source / name, home / name)
+            self.codex_home = home
 
     def server_command(self, role):
         runtime = "/run/mail" if self.sandbox else self.runtime / role
@@ -347,7 +360,7 @@ class CodexSessions:
         pythonpath = os.pathsep.join(
             self.sandbox_paths[entry] for entry in self.sandbox_dirs
         )
-        home = os.path.realpath(os.environ.get("HOME") or str(pathlib.Path.home()))
+        home = os.path.realpath(str(self.codex_home))
         args = [
             self.cfg["bwrap"],
             "--unshare-all",
@@ -413,8 +426,11 @@ class CodexSessions:
         return args + ["--"] + command
 
     def session_env(self):
-        """The environment of a session: this process's, with Codex's logging set."""
+        """The environment of a session: this process's, with Codex's logging set and a
+        per-run Codex home when one was prepared."""
         env = dict(os.environ)
+        env["HOME"] = str(self.codex_home)
+        env["CODEX_HOME"] = str(self.codex_home)
         env.setdefault("RUST_LOG", RUST_LOG)
         return env
 
