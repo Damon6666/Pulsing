@@ -11,6 +11,11 @@ other's. With ``--union`` the conflicting hunks are resolved there and then, bot
 sides kept, which is what a list of imports needs and nothing more. The union is the
 submission; acceptance is the verdict.
 
+With ``--planner`` the split is not the one the task directory holds: one session
+reads the task and the repository and writes the plan (the files of every writer and
+its brief), which is what a team has to do when nobody prepared the decomposition in
+advance. Its cost is the team's.
+
     python bench_team.py --task <task> --config <team.toml> --out <runs> --isolate --scope
 """
 
@@ -39,8 +44,112 @@ HEAD = (
 )
 
 
+PLAN = "plan/split.json"
+PLANNER = (
+    "You are the planner of a decomposing team. Read the task and the layout of the "
+    "repository (list the files and read what the task refers to), then split the "
+    "work into at most {workers} parts that can be written in parallel, one writer "
+    "per part, each writer seeing only its own part. Give every file that has to "
+    "change to the writer of its part, and a file that two writers both have to "
+    "change to both. Write the plan to the file `{plan}` and to nothing else, as "
+    "JSON:\n\n"
+    '{{"subtasks": [{{"name": "w0", "files": ["path/inside/the/repository"], '
+    '"brief": "what this writer has to know, and only that"}}, ...]}}\n\n'
+    "The brief carries the part of the task this writer owns, in its own words, with "
+    "the names and interfaces it shares with the other parts. Do not edit any other "
+    "file. Use apply_patch; if it is not on PATH, write the file with a small Python "
+    "script. Do not ask questions. Stop when the plan is written.\n\n# Task\n{task}"
+)
+
+
 def _diff(worktree, against="HEAD"):
     return worktree_mod.export_diff(worktree, against) or ""
+
+
+async def _run_to_end(sessions, role, prompt, read_only, tag, timeout):
+    """Start one session and wait for its end or for `timeout`; the session is stopped
+    either way. What comes back is its record, without what it wrote."""
+    started = time.monotonic()
+    session = await sessions.start(role, prompt, read_only=read_only, tag=tag)
+    while session.running and time.monotonic() < started + timeout:
+        await asyncio.sleep(1)
+    timed_out = session.running
+    await session.stop()
+    return {
+        "timed_out": timed_out,
+        "seconds": session.seconds,
+        "exit_code": session.exit_code,
+        "usage": session.usage,
+    }
+
+
+def _check_plan(plan, repo, limit):
+    """The plan as the writers need it, or a ValueError that says what is wrong with
+    it. Every part has a name of its own and files of the repository (a new file is
+    allowed where its directory exists), and there are at most `limit` parts."""
+    if not isinstance(plan, dict) or not isinstance(plan.get("subtasks"), list):
+        raise ValueError("the plan has no list of subtasks")
+    parts = plan["subtasks"]
+    if not 1 <= len(parts) <= (limit or len(parts)):
+        raise ValueError(f"the plan has {len(parts)} parts, not 1 to {limit}")
+    root = pathlib.Path(repo)
+    names, checked = set(), []
+    for part in parts:
+        if not isinstance(part, dict):
+            raise ValueError("a part of the plan is not an object")
+        name, files = part.get("name"), part.get("files")
+        if not isinstance(name, str) or not name or name in names:
+            raise ValueError("a part of the plan has no name of its own")
+        if not isinstance(files, list) or not files:
+            raise ValueError(f"part {name} has no files")
+        for path in files:
+            pure = pathlib.PurePosixPath(path) if isinstance(path, str) else None
+            inside = (
+                pure is not None and not pure.is_absolute() and ".." not in pure.parts
+            )
+            if not inside or not (
+                (root / path).is_file() or (root / path).parent.is_dir()
+            ):
+                raise ValueError(
+                    f"part {name} names {path!r}, which is not in the repository"
+                )
+        if not isinstance(part.get("brief", ""), str):
+            raise ValueError(f"the brief of part {name} is not text")
+        names.add(name)
+        checked.append(
+            {"name": name, "files": list(files), "brief": part.get("brief", "")}
+        )
+    return checked
+
+
+async def _run_planner(cfg, run_dir, repo, task, limit, timeout):
+    """One session that reads the task and the repository and writes the split: the
+    files of every writer and its brief. The record holds the plan when there is one,
+    and `error` when there is not."""
+    worktree = pathlib.Path(run_dir) / "plan"
+    worktree_mod.prepare(repo, worktree)
+    sessions = CodexSessions(
+        cfg,
+        "127.0.0.1:0",
+        pathlib.Path(run_dir) / "agents" / "planner",
+        worktree,
+        plain=True,
+    )
+    record = await _run_to_end(
+        sessions,
+        "planner",
+        PLANNER.format(workers=limit, plan=PLAN, task=task),
+        read_only=False,
+        tag="planner",
+        timeout=timeout,
+    )
+    path = worktree / PLAN
+    try:
+        plan = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        record["subtasks"] = _check_plan(plan, repo, limit)
+    except (ValueError, OSError) as error:
+        record["error"] = str(error)
+    return record
 
 
 def _subtasks(task_dir):
@@ -71,21 +180,14 @@ async def _run_writer(cfg, run_dir, worktree, task, subtask, timeout, scope):
     prompt = _writer_prompt(task, subtask, scope, cfg)
     agent_dir = pathlib.Path(run_dir) / "agents" / name
     sessions = CodexSessions(cfg, "127.0.0.1:0", agent_dir, worktree, plain=True)
-    started = time.monotonic()
-    session = await sessions.start(name, prompt, read_only=False, tag=name)
-    deadline = started + timeout
-    while session.running and time.monotonic() < deadline:
-        await asyncio.sleep(1)
-    timed_out = session.running
-    await session.stop()
+    record = await _run_to_end(
+        sessions, name, prompt, read_only=False, tag=name, timeout=timeout
+    )
     return {
         "name": name,
         "files": subtask["files"],
         "scoped": bool(scope and subtask.get("brief")),
-        "timed_out": timed_out,
-        "seconds": session.seconds,
-        "exit_code": session.exit_code,
-        "usage": session.usage,
+        **record,
         "patch": _diff(worktree),
         "worktree": str(worktree),
     }
@@ -210,19 +312,9 @@ async def _run_merger(cfg, run_dir, worktree, task, timeout, conflicts):
     )
     agent_dir = pathlib.Path(run_dir) / "agents" / "merger"
     sessions = CodexSessions(cfg, "127.0.0.1:0", agent_dir, worktree, plain=True)
-    started = time.monotonic()
-    session = await sessions.start("merger", prompt, read_only=False, tag="merger")
-    deadline = started + timeout
-    while session.running and time.monotonic() < deadline:
-        await asyncio.sleep(1)
-    timed_out = session.running
-    await session.stop()
-    return {
-        "timed_out": timed_out,
-        "seconds": session.seconds,
-        "exit_code": session.exit_code,
-        "usage": session.usage,
-    }
+    return await _run_to_end(
+        sessions, "merger", prompt, read_only=False, tag="merger", timeout=timeout
+    )
 
 
 def _totals(sessions):
@@ -253,6 +345,7 @@ async def attempt(
     isolate=False,
     scope=False,
     union=False,
+    planner=False,
 ):
     task_dir = pathlib.Path(task_dir)
     run_dir = worktree_mod.new_run_dir(out_root, task_dir.name)
@@ -261,6 +354,14 @@ async def attempt(
     if workers:
         subtasks = subtasks[:workers]
     started = time.monotonic()
+    planner_result = None
+    if planner:
+        # the split comes from a session that read the task and the repository; the
+        # prepared split of the task directory only says how many writers there are
+        planner_result = await _run_planner(
+            cfg, run_dir, task_dir / "repo", task, len(subtasks), timeout
+        )
+        subtasks = planner_result.get("subtasks") or []
     conflicts, unresolved = [], []
     if isolate:
         # Each writer sees only its own worktree; the coordinator merges the branches.
@@ -319,7 +420,7 @@ async def attempt(
             cfg, run_dir, worktree, task, timeout, sorted(set(unresolved))
         )
     diff = _diff(worktree, base)
-    sessions = list(results) + ([merger_result] if merger_result else [])
+    sessions = list(results) + [s for s in (merger_result, planner_result) if s]
     result = {
         "task": task_dir.name,
         "run": run_dir.name,
@@ -327,6 +428,8 @@ async def attempt(
         "isolate": isolate,
         "scoped": scope,
         "union": union,
+        "planned": planner,
+        "planner": planner_result,
         "workers": results,
         "merger": merger_result,
         "conflicts": sorted(set(conflicts)),
@@ -371,6 +474,11 @@ def main():
         action="store_true",
         help="resolve conflicting hunks without a model, keeping both sides",
     )
+    parser.add_argument(
+        "--planner",
+        action="store_true",
+        help="let a session read the task and write the split, instead of split.json",
+    )
     args = parser.parse_args()
     cfg = config.load(args.config)
     result = asyncio.run(
@@ -384,6 +492,7 @@ def main():
             isolate=args.isolate,
             scope=args.scope,
             union=args.union,
+            planner=args.planner,
         )
     )
     print(json.dumps(result, indent=1))

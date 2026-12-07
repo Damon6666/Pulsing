@@ -7,7 +7,8 @@ A job is ``<kind>:<repeats>``. ``single`` is one agent on the whole task. ``team
 the decomposing team with one shared worktree; ``-iso`` gives each writer a worktree of
 its own and merges the branches; ``-scope`` gives each writer only its own part of the
 specification; ``-merger`` adds a merger session, ``-conflict`` only when files
-conflicted; ``-union`` resolves conflicting hunks without a model, both sides kept.
+conflicted; ``-union`` resolves conflicting hunks without a model, both sides kept;
+``-planner`` has a session write the split instead of taking it from the task.
 With ``--jobs ""`` nothing runs and the table of an earlier run is printed
 again.
 
@@ -56,7 +57,7 @@ def parse_job(job):
     if not (repeats or "1").isdigit() or int(repeats or 1) < 1:
         raise SystemExit(f"unknown job {job!r}: the repeat count must be at least 1")
     flags = set(parts[1:])
-    unknown = flags - {"iso", "scope", "merger", "conflict", "union"}
+    unknown = flags - {"iso", "scope", "merger", "conflict", "union", "planner"}
     if unknown:
         raise SystemExit(f"unknown flags in {job!r}: {sorted(unknown)}")
     merger = (
@@ -73,6 +74,7 @@ def parse_job(job):
         "scope": "scope" in flags,
         "merger": merger,
         "union": "union" in flags,
+        "planner": "planner" in flags,
         "repeats": int(repeats or 1),
     }
 
@@ -156,6 +158,7 @@ async def _attempt(job, task_dir, cfg, out, timeout):
         isolate=job["isolate"],
         scope=job["scope"],
         union=job["union"],
+        planner=job["planner"],
     )
 
 

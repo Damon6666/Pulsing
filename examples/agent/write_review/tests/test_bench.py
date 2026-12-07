@@ -586,6 +586,15 @@ if listed:  # a writer of a team: the files it owns
     files = [line[2:].strip() for line in listed.group(1).splitlines() if line.startswith("- ")]
 elif "You are the merger" in prompt:  # a merger that leaves the tree as it is
     files = []
+elif "You are the planner" in prompt:  # a planner that deals the modules out
+    limit = int(re.search(r"at most (\d+) parts", prompt).group(1))
+    modules = sorted(str(p) for p in pathlib.Path("synthlib").glob("*.py") if p.name != "__init__.py")
+    init = pathlib.Path("synthlib/__init__.py").read_text(encoding="utf-8")
+    shared = ["synthlib/__init__.py"] if not re.search(r"^from \.\w+ import ", init, re.M) else []
+    parts = [{"name": "w%d" % index, "files": modules[index::limit] + shared, "brief": "Implement " + ", ".join(modules[index::limit]) + " as their docstrings say."} for index in range(limit)]
+    pathlib.Path("plan").mkdir(exist_ok=True)
+    pathlib.Path("plan/split.json").write_text(json.dumps({"subtasks": parts}))
+    files = []
 else:  # a single agent: every module
     files = [str(path.relative_to(gold)) for path in sorted((gold / "synthlib").glob("*.py"))]
 print(json.dumps({"type": "thread.started", "thread_id": "fake"}), flush=True)
@@ -631,6 +640,74 @@ def _task(tmp_path, coupling):
     return task, cfg
 
 
+def _plannerless(tmp_path):
+    """A stand-in that answers every session and writes nothing: a planner with no plan."""
+    path = tmp_path / "codex-empty"
+    path.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json\n"
+        "print(json.dumps({'type': 'turn.completed', "
+        "'usage': {'input_tokens': 10, 'output_tokens': 1}}))\n",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+    return path
+
+
+class TestPlan:
+    def _repo(self, tmp_path):
+        (tmp_path / "pkg").mkdir()
+        (tmp_path / "pkg" / "a.py").write_text("", encoding="utf-8")
+        return tmp_path
+
+    def test_a_plan_gives_every_writer_its_own_files(self, tmp_path):
+        repo = self._repo(tmp_path)
+        plan = {
+            "subtasks": [
+                {"name": "w0", "files": ["pkg/a.py"]},
+                {"name": "w1", "files": ["pkg/new.py"], "brief": "the new module"},
+            ]
+        }
+        checked = bench_team._check_plan(plan, repo, 2)
+        assert [part["files"] for part in checked] == [["pkg/a.py"], ["pkg/new.py"]]
+        assert [part["brief"] for part in checked] == ["", "the new module"]
+
+    @pytest.mark.parametrize(
+        "plan, reason",
+        [
+            (None, "no list of subtasks"),
+            ({"subtasks": []}, "0 parts"),
+            ({"subtasks": [{"name": "w0", "files": ["pkg/a.py"]}] * 3}, "3 parts"),
+            (
+                {
+                    "subtasks": [
+                        {"name": "w0", "files": ["pkg/a.py"]},
+                        {"name": "w0", "files": []},
+                    ]
+                },
+                "no name of its own",
+            ),
+            ({"subtasks": [{"name": "w0", "files": []}]}, "no files"),
+            (
+                {"subtasks": [{"name": "w0", "files": ["../elsewhere/a.py"]}]},
+                "not in the repository",
+            ),
+            (
+                {"subtasks": [{"name": "w0", "files": ["/etc/passwd"]}]},
+                "not in the repository",
+            ),
+            (
+                {"subtasks": [{"name": "w0", "files": ["pkg/nowhere/a.py"]}]},
+                "not in the repository",
+            ),
+            ({"subtasks": [{"name": "w0", "files": [3]}]}, "not in the repository"),
+        ],
+    )
+    def test_what_is_wrong_with_a_plan_is_said(self, tmp_path, plan, reason):
+        with pytest.raises(ValueError, match=reason):
+            bench_team._check_plan(plan, self._repo(tmp_path), 2)
+
+
 class TestAttempt:
     """A whole attempt with the stand-in for Codex: every writer writes the reference
     implementation, so that what is under test is the runner and not the model."""
@@ -666,6 +743,72 @@ class TestAttempt:
         result = await bench_team.attempt(task, cfg, tmp_path / "runs", 0, 30)
         assert result["patch"] and bench_matrix.passed(result)
         assert "merge" not in result["workers"][0]
+
+    @pytest.mark.asyncio
+    async def test_a_planner_session_decides_what_the_writers_get(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        result = await bench_team.attempt(
+            task, cfg, tmp_path / "runs", 0, 30, isolate=True, scope=True, planner=True
+        )
+        plan = result["planner"]
+        assert "error" not in plan and [part["name"] for part in plan["subtasks"]] == [
+            "w0",
+            "w1",
+            "w2",
+        ]
+        owned = sorted(path for part in plan["subtasks"] for path in part["files"])
+        modules = sorted(
+            path.name
+            for path in (task / "repo" / "synthlib").glob("*.py")
+            if path.name != "__init__.py"
+        )
+        assert owned == sorted(f"synthlib/{name}" for name in modules)
+        assert all(
+            writer["scoped"] and writer["merge"] == "clean"
+            for writer in result["workers"]
+        )
+        assert bench_matrix.passed(result) and result["planned"]
+        assert (
+            result["tokens"]["input_tokens"] == 4000
+        ), "the planner's cost is the team's"
+
+    @pytest.mark.asyncio
+    async def test_without_a_usable_plan_no_writer_starts(self, tmp_path, monkeypatch):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        # a stand-in that plans nothing: every session is told to write files it does not have
+        cfg = dict(cfg, codex=str(_plannerless(tmp_path)))
+        result = await bench_team.attempt(
+            task, cfg, tmp_path / "runs", 0, 30, isolate=True, planner=True
+        )
+        assert "no list of subtasks" in result["planner"]["error"]
+        assert result["workers"] == [] and not result["patch"]
+
+    @pytest.mark.asyncio
+    async def test_a_planner_can_hand_a_shared_file_to_every_writer(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "shared-init")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        result = await bench_team.attempt(
+            task,
+            cfg,
+            tmp_path / "runs",
+            0,
+            30,
+            isolate=True,
+            scope=True,
+            planner=True,
+            union=True,
+        )
+        plan = result["planner"]
+        assert "error" not in plan
+        assert all("synthlib/__init__.py" in part["files"] for part in plan["subtasks"])
+        assert result["conflicts"] == ["synthlib/__init__.py"]
+        assert result["unresolved"] == [] and bench_matrix.passed(result)
 
     @pytest.mark.asyncio
     async def test_a_single_agent_is_judged_on_its_working_tree(
