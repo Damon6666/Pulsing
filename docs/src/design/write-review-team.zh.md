@@ -29,7 +29,7 @@ Codex CLI 能连上的模型都可以用。
 
 ## 是门，不是建议
 
-有三件事由代码执行，而不是写在提示词里请求模型配合。
+有四件事由代码执行，而不是写在提示词里请求模型配合。
 
 **规划门。** `plan_required` 打开时，调度程序先建一个 `planner` 信箱，在 writer 存在之前把
 任务寄给它。planner 只读，回一份计划；调度程序裁剪正文，短于 `plan_min_chars` 的拒收，把
@@ -45,6 +45,12 @@ Codex CLI 能连上的模型都可以用。
 打回给 writer，在 `max_rounds` 内重来，最后一轮仍失败就是 `acceptance_failed`。
 `acceptance_required` 会让没有验收检查的任务以 `acceptance_missing` 失败。轮次记录、
 `result.json` 和账本里都有退出码、耗时和输出的哈希。
+
+**看板门。** `mode = "hybrid"` 时，每个 worker 除信箱外还拿到一个 `pulsing-board` MCP
+server。调度程序在发信之前按角色和轮次各开一个看板任务，信里写明该领哪个。只有信箱回信不算
+完成：角色必须带证据 `board_finish` 那个任务。writer 没有完成就是 `board_missing`，整次
+运行停止。reviewer 没有完成则是掉队者：它的回信被丢弃，其余审查继续裁决，运行把它记进
+`board_missing` / `no_reply`。谁领了什么、留下了什么证据，看板 journal 是记录。
 
 一次运行留下三件工件，账本里按哈希记名：补丁（`git diff HEAD` 的 `sha256[:16]`）、计划
 （`plan.md` 的 `sha256[:16]`）和验收输出。审查员从不读 writer 对自己改动的描述；结论也从不

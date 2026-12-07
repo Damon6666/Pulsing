@@ -34,7 +34,7 @@ ended or timed out; every session is stopped before the run returns.
 
 ## Gates, not suggestions
 
-Three things are enforced by code rather than asked for in a prompt.
+Four things are enforced by code rather than asked for in a prompt.
 
 **The plan gate.** With `plan_required`, the director creates a `planner` mailbox and
 sends it the task before the writer exists. The planner is read-only and answers with a
@@ -56,6 +56,15 @@ output tail, within `max_rounds`, and after the last round it is `acceptance_fai
 `acceptance_required` makes a task with no acceptance check fail as
 `acceptance_missing`. The round entry, `result.json` and the ledger all carry the exit
 code, the duration and the hash of the output.
+
+**The board gate.** With `mode = "hybrid"`, every worker gets a `pulsing-board` MCP
+server beside its mailbox. Before sending a letter, the director opens one board task per
+role and round; the letter names the task to claim. A mailbox reply alone is not enough:
+the role must `board_finish` that task with evidence. A writer that does not finish stops
+the run with `board_missing`. A reviewer that does not finish is a straggler: its reply
+is dropped, the other reviews decide, and the run records it under `board_missing` /
+`no_reply`. The board journal is the record of who claimed what and what evidence they
+left.
 
 The three artifacts a run leaves are named by hash in the ledger: the patch
 (`sha256[:16]` of `git diff HEAD`), the plan (`sha256[:16]` of `plan.md`) and the
