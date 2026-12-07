@@ -15,6 +15,7 @@ import asyncio
 import hashlib
 import json
 import pathlib
+import subprocess
 import time
 
 from write_review import acceptance, config
@@ -64,6 +65,7 @@ async def _run_writer(cfg, run_dir, worktree, task, subtask, timeout):
         "timed_out": timed_out,
         "seconds": round(time.monotonic() - started, 1),
         "exit_code": session.exit_code,
+        "patch": _diff(worktree),
     }
 
 
@@ -91,24 +93,65 @@ async def _run_merger(cfg, run_dir, worktree, task, timeout):
     }
 
 
-async def attempt(task_dir, cfg, out_root, workers, timeout, merger):
+async def attempt(task_dir, cfg, out_root, workers, timeout, merger, isolate=False):
     task_dir = pathlib.Path(task_dir)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     run_dir = pathlib.Path(out_root) / f"{stamp}-{task_dir.name}"
     run_dir.mkdir(parents=True, exist_ok=True)
-    worktree = run_dir / "worktree"
-    worktree_mod.prepare(task_dir / "repo", worktree)
     task = (task_dir / "TASK.md").read_text(encoding="utf-8")
     subtasks = _subtasks(task_dir)
     if workers:
         subtasks = subtasks[:workers]
     started = time.monotonic()
-    results = await asyncio.gather(
-        *(
-            _run_writer(cfg, run_dir, worktree, task, subtask, timeout)
-            for subtask in subtasks
+    if isolate:
+        # Each writer sees only its own worktree; the coordinator merges the patches.
+        for subtask in subtasks:
+            worktree_mod.prepare(
+                task_dir / "repo", run_dir / "worktrees" / subtask["name"]
+            )
+        results = await asyncio.gather(
+            *(
+                _run_writer(
+                    cfg,
+                    run_dir,
+                    run_dir / "worktrees" / subtask["name"],
+                    task,
+                    subtask,
+                    timeout,
+                )
+                for subtask in subtasks
+            )
         )
-    )
+        worktree = run_dir / "worktree"
+        worktree_mod.prepare(task_dir / "repo", worktree)
+        patches = run_dir / "patches"
+        patches.mkdir()
+        for result in results:
+            patch = result.pop("patch", "")
+            result["patch_bytes"] = len(patch.encode("utf-8"))
+            if not patch.strip():
+                result["applied"] = False
+                continue
+            patch_path = patches / f"{result['name']}.diff"
+            patch_path.write_text(patch, encoding="utf-8")
+            applied = subprocess.run(
+                ["git", "-C", str(worktree), "apply", str(patch_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            result["applied"] = applied.returncode == 0
+            if applied.returncode != 0:
+                result["apply_error"] = applied.stderr[-500:]
+    else:
+        worktree = run_dir / "worktree"
+        worktree_mod.prepare(task_dir / "repo", worktree)
+        results = await asyncio.gather(
+            *(
+                _run_writer(cfg, run_dir, worktree, task, subtask, timeout)
+                for subtask in subtasks
+            )
+        )
     merger_result = None
     if merger:
         merger_result = await _run_merger(cfg, run_dir, worktree, task, timeout)
@@ -118,6 +161,7 @@ async def attempt(task_dir, cfg, out_root, workers, timeout, merger):
         "task": task_dir.name,
         "run": run_dir.name,
         "worktree": str(worktree),
+        "isolate": isolate,
         "workers": results,
         "merger": merger_result,
         "patch": bool(diff.strip()),
@@ -149,10 +193,19 @@ def main():
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--timeout", type=float, default=600)
     parser.add_argument("--merger", action="store_true")
+    parser.add_argument("--isolate", action="store_true")
     args = parser.parse_args()
     cfg = config.load(args.config)
     result = asyncio.run(
-        attempt(args.task, cfg, args.out, args.workers, args.timeout, args.merger)
+        attempt(
+            args.task,
+            cfg,
+            args.out,
+            args.workers,
+            args.timeout,
+            args.merger,
+            isolate=args.isolate,
+        )
     )
     print(json.dumps(result, indent=1))
 
