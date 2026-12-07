@@ -49,6 +49,71 @@ def _revert_test_patch(worktree, patch_path):
     _git(worktree, "apply", "--reverse", str(patch_path))
 
 
+def _system_binds():
+    """The read-only system directories the acceptance sandbox needs."""
+    args = []
+    if os.path.isdir("/usr"):
+        args += ["--ro-bind", "/usr", "/usr"]
+    if os.path.isdir("/etc"):
+        args += ["--ro-bind", "/etc", "/etc"]
+    for link in ("/bin", "/sbin", "/lib", "/lib64"):
+        if os.path.islink(link):
+            args += ["--symlink", os.readlink(link), link]
+        elif os.path.isdir(link):
+            args += ["--ro-bind", link, link]
+    return args
+
+
+def _sandbox_argv(cfg, root, argv, tests=None):
+    """Run the acceptance command in a network-less bubblewrap namespace.
+
+    The worktree is the only writable mount; the task venv is read-only at /opt/venv;
+    the acceptance tests, if they are a directory, are read-only at /acceptance. The
+    host's task directory is never mounted, and --unshare-net keeps the code from
+    reaching the network."""
+    args = [
+        (cfg.get("bwrap") or "bwrap"),
+        "--unshare-all",
+        "--unshare-net",
+        "--die-with-parent",
+        "--clearenv",
+        "--proc",
+        "/proc",
+        "--dev",
+        "/dev",
+        "--tmpfs",
+        "/tmp",
+    ]
+    args += _system_binds()
+    args += ["--bind", str(pathlib.Path(root).resolve()), "/repo"]
+    venv = (cfg.get("sandbox_venv") or "").strip()
+    if venv:
+        args += ["--ro-bind", venv, "/opt/venv"]
+    if tests is not None and pathlib.Path(tests).is_dir():
+        args += ["--ro-bind", str(pathlib.Path(tests).resolve()), "/acceptance"]
+    args += [
+        "--chdir",
+        "/repo",
+        "--setenv",
+        "HOME",
+        "/tmp",
+        "--setenv",
+        "PATH",
+        "/usr/local/bin:/usr/bin:/bin",
+        "--setenv",
+        "PYTHONPATH",
+        "/repo",
+        "--setenv",
+        "TMPDIR",
+        "/tmp",
+        "--setenv",
+        "PYTHONDONTWRITEBYTECODE",
+        "1",
+        "--",
+    ]
+    return args + argv
+
+
 async def run(task_dir, worktree, cfg, timeout=None):
     """Run the task's acceptance tests, or `acceptance_command`, on a working tree.
 
@@ -57,7 +122,17 @@ async def run(task_dir, worktree, cfg, timeout=None):
     of its output.
     """
     root = pathlib.Path(worktree)
+    sandbox = cfg.get("acceptance_sandbox") == "bwrap"
     command = (cfg.get("acceptance_command") or "").strip()
+    if sandbox:
+        sandboxed = (cfg.get("acceptance_command_sandbox") or "").strip()
+        if sandboxed:
+            command = sandboxed
+        else:
+            # The same command with the task venv at its sandbox mount.
+            venv = (cfg.get("sandbox_venv") or "").strip()
+            if venv and command.startswith(venv):
+                command = "/opt/venv" + command[len(venv) :]
     tests = pathlib.Path(task_dir) / "acceptance" if task_dir is not None else None
     patch_path = pathlib.Path(task_dir) / "test.patch" if task_dir is not None else None
     has_patch = patch_path is not None and patch_path.is_file()
@@ -73,13 +148,16 @@ async def run(task_dir, worktree, cfg, timeout=None):
             "pytest",
             "-c",
             os.devnull,  # never a pytest configuration from a directory above the task
-            str(tests),
+            "/acceptance" if sandbox else str(tests),
             "-q",
             "-p",
             "no:cacheprovider",
         ]
     else:
         return None
+    command_text = " ".join(argv)
+    if sandbox:
+        argv = _sandbox_argv(cfg, root, argv, tests=tests)
 
     # Apply the hidden test patch so the fail-to-pass tests are in place.
     patched = False
@@ -87,7 +165,7 @@ async def run(task_dir, worktree, cfg, timeout=None):
         patched = _apply_test_patch(root, patch_path)
         if not patched:
             return {
-                "command": " ".join(argv),
+                "command": command_text,
                 "passed": 0,
                 "failed": 0,
                 "errors": 0,
@@ -129,7 +207,7 @@ async def run(task_dir, worktree, cfg, timeout=None):
         return int(found.group(1)) if found else 0
 
     return {
-        "command": " ".join(argv),
+        "command": command_text,
         "passed": count("passed"),
         "failed": count("failed"),
         "errors": count("errors?"),

@@ -51,6 +51,18 @@ def board_task(round_no, role):
     return f"round{round_no}-{role}"
 
 
+BOARD_BRIEF_LIMIT = 4000  # the board's MAX_BRIEF, in bytes
+
+
+def _brief(text):
+    """The board's copy of a task: a bounded summary. The full task stays in the letter;
+    a long problem statement must not make the board reject the open."""
+    raw = text.encode("utf-8")
+    if len(raw) <= BOARD_BRIEF_LIMIT:
+        return text
+    return raw[:BOARD_BRIEF_LIMIT].decode("utf-8", "ignore")
+
+
 def _write_plan(root, text):
     """Write the plan the gate accepted. The file, not the reply, is the artifact: its
     hash goes into the checkpoint and the ledger."""
@@ -517,7 +529,7 @@ async def run_team(
                 body = task + _test_command_note(cfg)
                 if mail.board:
                     name = board_task(round_no, WRITER)
-                    await mail.board.open(name, task)
+                    await mail.board.open(name, _brief(task))
                     body = prompts.board_note(name) + "\n\n" + body
                 letter = ["task", body]
                 phase = "writer"
@@ -531,7 +543,7 @@ async def run_team(
                     ) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no, WRITER)
-                        await mail.board.open(name, task)
+                        await mail.board.open(name, _brief(task))
                         body = prompts.board_note(name) + "\n\n" + body
                     letter = ["task", body]
                     phase = "writer"
@@ -590,7 +602,7 @@ async def run_team(
                     body = prompts.writer_letter(task, text) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no, WRITER)
-                        await mail.board.open(name, task)
+                        await mail.board.open(name, _brief(task))
                         body = prompts.board_note(name) + "\n\n" + body
                     letter = ["task", body]
                     phase = "writer"
@@ -730,7 +742,7 @@ async def run_team(
                     ) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no + 1, WRITER)
-                        await mail.board.open(name, task)
+                        await mail.board.open(name, _brief(task))
                         body = prompts.board_note(name) + "\n\n" + body
                     letter = [f"acceptance (round {round_no})", body]
                     ledger.op(
@@ -758,7 +770,7 @@ async def run_team(
                     ) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no + 1, WRITER)
-                        await mail.board.open(name, task)
+                        await mail.board.open(name, _brief(task))
                         body = prompts.board_note(name) + "\n\n" + body
                     letter = [f"send-back (round {round_no})", body]
                     ledger.op(

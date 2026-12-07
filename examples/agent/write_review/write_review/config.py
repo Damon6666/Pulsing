@@ -47,8 +47,13 @@ DEFAULTS = {
     # Acceptance is the arbiter: the task's own tests, or a command, run by code on the
     # writer's working tree. An empty command means <task>/acceptance, if it exists.
     "acceptance_command": "",
+    "acceptance_command_sandbox": "",
     "acceptance_timeout_secs": 900.0,
     "acceptance_required": False,
+    # Run the acceptance command inside its own bwrap namespace: the worktree, the task
+    # venv, no network, and the task's acceptance directory if it has one. The test.patch
+    # is applied on the host by code before the sandbox starts and reverted after.
+    "acceptance_sandbox": "none",
     # The project's own test command, given to the writer in every letter. It is not the
     # acceptance command: it runs the visible tests in the writer's environment, while
     # acceptance may apply hidden tests and is the verdict.
@@ -141,6 +146,10 @@ def load(path=None, **overrides):
         raise ValueError("acceptance_timeout_secs must be positive")
     if not isinstance(cfg["acceptance_command"], str):
         raise ValueError("acceptance_command must be a string")
+    if not isinstance(cfg["acceptance_command_sandbox"], str):
+        raise ValueError("acceptance_command_sandbox must be a string")
+    if cfg["acceptance_sandbox"] not in ("none", "bwrap"):
+        raise ValueError("acceptance_sandbox must be none or bwrap")
     if not isinstance(cfg["test_command"], str):
         raise ValueError("test_command must be a string")
     if cfg["sandbox"] not in ("none", "bwrap"):

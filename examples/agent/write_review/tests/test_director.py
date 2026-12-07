@@ -564,6 +564,13 @@ class TestUnits:
         assert "apply_patch" in prompts.WRITER
         assert "mx_replace" in prompts.WRITER, "the known non-tool is named as a non-tool"
 
+    def test_a_long_task_is_bounded_in_the_board_brief(self):
+        assert director._brief("short") == "short"
+        long = "x" * 5000
+        assert len(director._brief(long).encode("utf-8")) == 4000
+        multibyte = "问" * 2000  # 6000 bytes; truncation must not split a character
+        assert len(director._brief(multibyte).encode("utf-8")) <= 4000
+
     def test_review_letter_drops_only_the_final_newline(self):
         letter = prompts.review_letter("diff --git a/x b/x\n@@ -1 +1 @@\n-a\n+b\n ", 2)
         assert letter.startswith("Review round 2.")
@@ -877,6 +884,46 @@ class TestAcceptancePatch:
         assert result["passed"] == 1
         assert seen["env"]["PYTHONPATH"] == str(worktree)
         assert "/harness/testlib" not in seen["env"]["PYTHONPATH"]
+
+    @pytest.mark.asyncio
+    async def test_acceptance_can_run_in_a_networkless_sandbox(
+        self, tmp_path, monkeypatch
+    ):
+        worktree = prepare(source(tmp_path), tmp_path / "worktree")
+        venv = tmp_path / "venv"
+        venv.mkdir()
+        seen = {}
+
+        class Proc:
+            returncode = 0
+
+            async def communicate(self):
+                return b"1 passed in 0.01s", b""
+
+        async def fake_exec(*argv, cwd=None, env=None, **kwargs):
+            seen["argv"] = argv
+            return Proc()
+
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
+        result = await acceptance.run(
+            None,
+            worktree,
+            {
+                "acceptance_command": "python -m pytest",
+                "acceptance_command_sandbox": "/opt/venv/bin/python -m pytest",
+                "acceptance_sandbox": "bwrap",
+                "bwrap": "bwrap",
+                "sandbox_venv": str(venv),
+            },
+            timeout=5,
+        )
+        argv = seen["argv"]
+        assert argv[0] == "bwrap"
+        assert "--unshare-net" in argv
+        assert str(worktree.resolve()) in argv
+        assert "/opt/venv" in argv
+        assert result["command"] == "/opt/venv/bin/python -m pytest"
+        assert result["passed"] == 1
 
 
 class TestBoardTools:

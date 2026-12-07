@@ -132,7 +132,10 @@ and the hash of its output are in the round entry, `result.json` and the ledger.
 task directory has a `test.patch`, acceptance applies it before the command and reverts
 it afterwards, so the hidden tests are not left in the writer's working tree.
 `test_command` is the visible command the writer is told to run (the repository's own
-tests); it is not the arbiter and is not applied to the review verdict.
+tests); it is not the arbiter and is not applied to the review verdict. With
+`acceptance_sandbox = "bwrap"`, the acceptance command runs in a network-less namespace
+that contains the worktree, `/opt/venv` and the task's `acceptance/` directory only; the
+hidden `test.patch` is applied and reverted on the host by code.
 
 **Board gate** (`mode = "hybrid"`, needs a pulsing build with `pulsing.board`). Every
 worker gets a `pulsing-board` MCP server beside its mailbox. The director opens one board
@@ -238,8 +241,10 @@ Every key of `team.toml` is optional.
 | `plan_required` | `false` | A planner must produce `plan.md` before the writer starts |
 | `plan_min_chars` | `200` | Shorter plans do not open the gate |
 | `acceptance_command` | `""` | Empty: run `<task>/acceptance`, if it exists |
+| `acceptance_command_sandbox` | `""` | The same command with the task venv at `/opt/venv`; used by `acceptance_sandbox = "bwrap"` |
 | `acceptance_timeout_secs` | `900` | Hard cap for one acceptance run |
 | `acceptance_required` | `false` | True: a task with no acceptance check fails |
+| `acceptance_sandbox` | `"none"` | `bwrap`: run acceptance with only the worktree, `/opt/venv`, no network |
 | `test_command` | `""` | Visible test command put in every writer letter; not the verdict |
 | `sandbox` | `"none"` | `none`, or `bwrap` to mount only the worktree, mailbox and imports |
 | `bwrap` | `"bwrap"` | The bubblewrap executable used by `sandbox = "bwrap"` |

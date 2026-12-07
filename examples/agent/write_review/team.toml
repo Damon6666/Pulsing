@@ -47,8 +47,12 @@ mode = "directed"
 # writer's working tree after a review round comes back clean. If the task has an
 # acceptance/ directory and no command is set, that directory is used.
 acceptance_command = ""
+acceptance_command_sandbox = ""     # used when acceptance_sandbox = "bwrap"
 acceptance_timeout_secs = 900
 acceptance_required = false         # true: a task with no acceptance check fails
+# Run acceptance in its own bwrap namespace: worktree, /opt/venv, no network. The
+# test.patch is applied and reverted on the host by code.
+acceptance_sandbox = "none"
 
 # The project's visible test command, put in every writer letter. It is not the
 # acceptance check: that one may apply hidden tests and is the verdict.
