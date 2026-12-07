@@ -54,9 +54,10 @@ The first line is exactly CLEAN or NEEDS_FIX. With NEEDS_FIX, name the places in
 """
 
 REMINDER_EMPTY = (
-    "Reminder: your session ended without a reply, so this round is not finished. "
-    "Read the letter in your mailbox again, continue the work, and reply and finish "
-    "when it is done."
+    "Finish now. Read the letter in your mailbox again, apply the smallest fix the "
+    "review asks for, run the test command, then call mail_reply and mail_finish. "
+    "Do not look for a reference patch, do not start a redesign, and do not end the "
+    "session without both calls."
 )
 REMINDER_NO_CHANGE = (
     "Reminder: you replied that the round is finished, but `git diff HEAD` of the "
