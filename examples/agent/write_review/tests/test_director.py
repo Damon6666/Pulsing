@@ -1007,6 +1007,41 @@ class TestBoardTools:
         assert first["no_reply"] == [], "the negative verdict is a reply"
         assert res["verdict"] == "clean"
 
+    @pytest.mark.asyncio
+    async def test_a_reminder_can_reclaim_a_dead_writers_board_task(self, tmp_path):
+        """The first writer claims the board task and ends without a reply. Its token is
+        gone with the session; before the reminder the director must return the task to
+        the open list, or the reminder writer can never finish it."""
+        pytest.importorskip("pulsing.board")
+
+        async def script(handle):
+            if handle.role == "writer":
+                if handle.nth == 1:
+                    await handle.board.claim("round1-writer")
+                    return EMPTY
+                claim = await handle.board.claim("round1-writer")
+                change(handle.worktree, "a = 2\n")
+                await handle.board.finish(
+                    "round1-writer", claim["token"], evidence="done"
+                )
+                return "done"
+            task = f"round1-{handle.role}"
+            claim = await handle.board.claim(task)
+            await handle.board.finish(task, claim["token"], evidence="reviewed")
+            return "CLEAN"
+
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team")
+            state = await mail.board.status("round1-writer")
+        finally:
+            await pul.shutdown()
+        assert res["verdict"] == "clean"
+        assert res["reminders"] == 1
+        assert state["state"] == "completed"
+        assert state["attempt"] == 2
+
 
 class TestDryRun:
     @pytest.mark.asyncio

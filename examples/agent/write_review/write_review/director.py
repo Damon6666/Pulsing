@@ -178,7 +178,7 @@ async def _ensure_letter(mail, role, subject, body, thread_id, previous):
 
 
 async def wait_patch(
-    mail, sessions, cfg, worktree, first, thread_id, res, ledger, tag, budget
+    mail, sessions, cfg, worktree, first, thread_id, res, ledger, tag, round_no, budget
 ):
     """The change of this round, or None (cap reached, or the writer kept ending
     sessions without a change past max_reminders).
@@ -245,6 +245,11 @@ async def wait_patch(
                 return None
         if res["reminders"] >= cfg["max_reminders"]:
             return None
+        if mail.board:
+            # The previous writer session may have died holding the board task. Its
+            # token died with it, so the reminder session could never finish; release
+            # the claim before mailing the reminder.
+            await mail.board.force_release(board_task(round_no, WRITER))
         res["reminders"] += 1
         ledger.op("reminder", to=WRITER, reason=res["writer_state"])
         # The reminder replaces the letter this loop waits on; its number keeps the
@@ -608,6 +613,7 @@ async def run_team(
                     res,
                     ledger,
                     f"r{round_no}",
+                    round_no,
                     budget,
                 )
                 entry["writer"] = res.get("writer_state")
