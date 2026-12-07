@@ -563,6 +563,8 @@ class TestUnits:
     def test_writer_prompt_names_the_edit_tool(self):
         assert "apply_patch" in prompts.WRITER
         assert "mx_replace" in prompts.WRITER, "the known non-tool is named as a non-tool"
+        assert "no upstream patch" in prompts.WRITER
+        assert "mail_finish" in prompts.WRITER
 
     def test_a_long_task_is_bounded_in_the_board_brief(self):
         assert director._brief("short") == "short"
