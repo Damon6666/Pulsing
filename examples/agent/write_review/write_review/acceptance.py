@@ -98,11 +98,11 @@ async def run(task_dir, worktree, cfg, timeout=None):
                 "output_tail": "test.patch apply failed",
             }
 
-    # The working tree is what gets imported; whatever is already on the path stays there.
-    pythonpath = os.pathsep.join(
-        p for p in (str(root), os.environ.get("PYTHONPATH")) if p
-    )
-    env = dict(os.environ, PYTHONPATH=pythonpath, PYTHONDONTWRITEBYTECODE="1")
+    # The working tree is what gets imported. Do not inherit the runner's PYTHONPATH: it
+    # may carry the harness's own pytest plugins, which are not the task's environment.
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(root)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     t0 = time.monotonic()
     proc = await asyncio.create_subprocess_exec(
         *argv,

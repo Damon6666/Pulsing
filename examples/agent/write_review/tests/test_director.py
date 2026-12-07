@@ -773,6 +773,33 @@ class TestAcceptancePatch:
         acceptance._revert_test_patch(worktree, patch)
         assert not (worktree / "hidden_test.py").exists()
 
+    @pytest.mark.asyncio
+    async def test_acceptance_does_not_inherit_the_runner_pythonpath(
+        self, tmp_path, monkeypatch
+    ):
+        """The task venv must see the worktree, not the harness's pytest plugins."""
+        worktree = prepare(source(tmp_path), tmp_path / "worktree")
+        monkeypatch.setenv("PYTHONPATH", "/harness/testlib")
+        seen = {}
+
+        class Proc:
+            returncode = 0
+
+            async def communicate(self):
+                return b"1 passed in 0.01s", b""
+
+        async def fake_exec(*argv, cwd=None, env=None, **kwargs):
+            seen["env"] = env
+            return Proc()
+
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
+        result = await acceptance.run(
+            None, worktree, {"acceptance_command": "true"}, timeout=5
+        )
+        assert result["passed"] == 1
+        assert seen["env"]["PYTHONPATH"] == str(worktree)
+        assert "/harness/testlib" not in seen["env"]["PYTHONPATH"]
+
 
 class TestBoardTools:
     @pytest.mark.asyncio
