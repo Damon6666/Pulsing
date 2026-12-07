@@ -349,7 +349,7 @@ def load(out):
 
 def show(table):
     head = (
-        f"{'kind':20s} {'pass':>7s} {'95% ci':>13s} {'agent-s':>8s} {'wall':>7s} "
+        f"{'kind':32s} {'pass':>7s} {'95% ci':>13s} {'agent-s':>8s} {'wall':>7s} "
         f"{'in-tok':>9s} {'cached':>9s} {'out-tok':>8s} {'tools':>6s} {'best2':>6s} "
         f"{'best4':>6s} {'lost':>4s} {'untallied':>9s}"
     )
@@ -358,7 +358,7 @@ def show(table):
     for kind, row in table.items():
         ci = row["pass_ci"]
         print(
-            f"{kind:20s} {row['passes']:>3d}/{row['n']:<3d} [{ci[0]:.2f},{ci[1]:.2f}] "
+            f"{kind:32s} {row['passes']:>3d}/{row['n']:<3d} [{ci[0]:.2f},{ci[1]:.2f}] "
             f"{row['agent_seconds']:>8.1f} {row['wall_seconds']:>7.1f} "
             f"{row['input_tokens']:>9.0f} {row['cached_input_tokens']:>9.0f} "
             f"{row['output_tokens']:>8.0f} {row['tool_calls']:>6.1f} "
@@ -398,7 +398,7 @@ async def main_async(args):
             result = await run_job(job, args.task, cfg, out, args.timeout, gate)
             mark = "PASS" if passed(result) else "FAIL"
             print(
-                f"{stamp()} [{done + 1}/{len(jobs)}] {job['kind']:24s} {mark} {why(result):16s}"
+                f"{stamp()} [{done + 1}/{len(jobs)}] {job['kind']:32s} {mark} {why(result):16s}"
                 f"agent-s={result.get('agent_seconds', result.get('session_seconds'))} "
                 f"wall={result.get('wall_seconds', result.get('session_seconds'))} "
                 f"stopped={stopped_sessions(result)} retries={result.get('retries', 0)}",

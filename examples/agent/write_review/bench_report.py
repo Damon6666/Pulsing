@@ -238,7 +238,7 @@ def show_limits(table, kinds):
         "an attempt that needed longer fails)"
     )
     head = (
-        f"{'limit':>6s} {'kind':28s} {'pass':>5s} {'agent-s':>8s} {'k':>2s} {'B':>5s} "
+        f"{'limit':>6s} {'kind':32s} {'pass':>5s} {'agent-s':>8s} {'k':>2s} {'B':>5s} "
         f"{'C-B':>6s}"
     )
     print(head)
@@ -248,7 +248,7 @@ def show_limits(table, kinds):
             part = row[kind]
             reach = part["pass"] if kind == "single" else part["B"]
             print(
-                f"{limit:>6d} {kind:28s} {part['pass']:>5.2f} {part['agent_seconds']:>8.1f} "
+                f"{limit:>6d} {kind:32s} {part['pass']:>5.2f} {part['agent_seconds']:>8.1f} "
                 f"{part.get('k', 1):>2d} {reach:>5.2f} {part['pass'] - reach:>+6.2f}"
             )
 
@@ -311,7 +311,7 @@ def report(root, names, draws=2000, singles=None):
         if taken:
             print(f"-- the single agent's samples are those of {taken}, the same task")
         head = (
-            f"{'kind':28s} {'pass':>8s} {'95% ci':>13s} {'agent-s':>8s} {'wall':>7s} "
+            f"{'kind':32s} {'pass':>8s} {'95% ci':>13s} {'agent-s':>8s} {'wall':>7s} "
             f"{'billed':>9s} {'per pass':>9s} {'untallied':>9s}"
         )
         print(head)
@@ -324,7 +324,7 @@ def report(root, names, draws=2000, singles=None):
                 else None
             )
             print(
-                f"{row['kind']:28s} {row['passes']:>3d}/{row['n']:<4d} [{ci[0]:.2f},{ci[1]:.2f}] "
+                f"{row['kind']:32s} {row['passes']:>3d}/{row['n']:<4d} [{ci[0]:.2f},{ci[1]:.2f}] "
                 f"{row['agent_seconds']:>8.1f} {row['wall_seconds']:>7.1f} {row['billed']:>9.0f} "
                 f"{str(per_pass):>9s} {row['untallied']:>9.1f}"
             )
@@ -342,7 +342,7 @@ def report(root, names, draws=2000, singles=None):
         if teams and single:
             print("-- against independent sampling that costs the same")
             head = (
-                f"{'kind':28s} {'same cost as':>12s} {'k':>3s} {'B':>6s} {'C':>6s} "
+                f"{'kind':32s} {'same cost as':>12s} {'k':>3s} {'B':>6s} {'C':>6s} "
                 f"{'C-B [95%]':>22s} {'P(C>B)':>7s} {'Fisher p':>8s}"
             )
             print(head)
@@ -356,7 +356,7 @@ def report(root, names, draws=2000, singles=None):
                     diff = part["diff"] or {"low": 0.0, "high": 0.0, "ahead": 0.0}
                     span = f"{part['C'] - part['B']:+.2f} [{diff['low']:+.2f},{diff['high']:+.2f}]"
                     print(
-                        f"{row['kind']:28s} {label:>12s} {part['k']:>3d} {part['B']:>6.2f} "
+                        f"{row['kind']:32s} {label:>12s} {part['k']:>3d} {part['B']:>6.2f} "
                         f"{part['C']:>6.2f} {span:>22s} {diff['ahead']:>7.2f} "
                         f"{against['fisher_p']:>8.2f}"
                     )
@@ -373,7 +373,7 @@ def report(root, names, draws=2000, singles=None):
 def sweep(root, names, kinds, draws=2000, singles=None):
     """One line per size and kind: the rows a phase diagram is drawn from."""
     print(
-        f"{'size':>5s} {'kind':28s} {'pass':>8s} {'95% ci':>13s} {'agent-s':>8s} "
+        f"{'size':>5s} {'kind':32s} {'pass':>8s} {'95% ci':>13s} {'agent-s':>8s} "
         f"{'wall':>7s} {'billed':>9s} {'B@tok (k)':>10s} {'C-B':>6s} {'P':>5s} "
         f"{'B@sec (k)':>10s} {'C-B':>6s} {'P':>5s}"
     )
@@ -395,7 +395,7 @@ def sweep(root, names, kinds, draws=2000, singles=None):
                     f"{diff['ahead']:>5.2f}",
                 ]
             print(
-                f"{row['size']:>5s} {row['kind']:28s} {row['passes']:>3d}/{row['n']:<4d} "
+                f"{row['size']:>5s} {row['kind']:32s} {row['passes']:>3d}/{row['n']:<4d} "
                 f"[{ci[0]:.2f},{ci[1]:.2f}] {row['agent_seconds']:>8.1f} "
                 f"{row['wall_seconds']:>7.1f} {row['billed']:>9.0f} " + " ".join(cells)
             )
