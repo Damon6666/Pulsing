@@ -437,6 +437,12 @@ class CodexSessions:
         pythonpath = os.pathsep.join(
             self.sandbox_paths[entry] for entry in self.sandbox_dirs
         )
+        # a repository whose package is under src/ imports it from there
+        extra = [f"/repo/{entry}" for entry in self.cfg.get("pythonpath") or []]
+        if extra:
+            pythonpath = os.pathsep.join(
+                [part for part in (pythonpath, *extra) if part]
+            )
         home = os.path.realpath(str(self.codex_home))
         args = [
             self.cfg["bwrap"],

@@ -23,7 +23,7 @@ import bench_synthgen  # noqa: E402
 import bench_team  # noqa: E402
 from bench_synthbank import BANK  # noqa: E402
 from bench_synthgen import _hidden, _split, _write_package  # noqa: E402
-from write_review import config  # noqa: E402
+from write_review import acceptance, config  # noqa: E402
 from write_review import worktree as worktree_mod  # noqa: E402
 from write_review.sessions import log_usage, unfinished  # noqa: E402
 from write_review.worktree import prepare  # noqa: E402
@@ -130,6 +130,34 @@ def test_run_directories_of_one_second_are_told_apart(tmp_path, monkeypatch):
     assert first.name == "20261207-120000-task"
     assert second.name == "20261207-120000-task-2"
     assert first.is_dir() and second.is_dir()
+
+
+class TestImportPath:
+    def test_the_tree_and_then_its_own_directories(self):
+        cfg = config.load(None, pythonpath=["src", "lib"])
+        assert config.import_path(cfg, "/repo/") == "/repo:/repo/src:/repo/lib"
+        assert config.import_path(config.load(None), pathlib.Path("/w")) == "/w"
+
+    @pytest.mark.parametrize("bad", [["/abs"], ["../x"], ["a/../../b"], "src", [1]])
+    def test_only_directories_inside_the_repository(self, bad):
+        with pytest.raises(ValueError):
+            config.load(None, pythonpath=bad)
+
+    @pytest.mark.asyncio
+    async def test_acceptance_imports_a_package_that_lives_under_src(self, tmp_path):
+        repo = tmp_path / "repo"
+        (repo / "src" / "pkg").mkdir(parents=True)
+        (repo / "src" / "pkg" / "__init__.py").write_text(
+            "VALUE = 7\n", encoding="utf-8"
+        )
+        worktree = tmp_path / "wt"
+        prepare(repo, worktree)
+        command = f"{sys.executable} -c 'import pkg, sys; sys.exit(0 if pkg.VALUE == 7 else 3)'"
+        plain = config.load(None, acceptance_command=command)
+        verdict = await acceptance.run(tmp_path, worktree, plain)
+        assert verdict["exit_code"] != 0, "the package is not on the path by default"
+        laid_out = config.load(None, acceptance_command=command, pythonpath=["src"])
+        assert (await acceptance.run(tmp_path, worktree, laid_out))["exit_code"] == 0
 
 
 def _repo(tmp_path):

@@ -20,6 +20,8 @@ import subprocess
 import sys
 import time
 
+from . import config
+
 TAIL = 1500  # characters of output kept in the result and in a send-back
 
 
@@ -102,7 +104,7 @@ def _sandbox_argv(cfg, root, argv, tests=None):
         "/usr/local/bin:/usr/bin:/bin",
         "--setenv",
         "PYTHONPATH",
-        "/repo",
+        config.import_path(cfg, "/repo"),
         "--setenv",
         "TMPDIR",
         "/tmp",
@@ -179,7 +181,7 @@ async def run(task_dir, worktree, cfg, timeout=None):
     # The working tree is what gets imported. Do not inherit the runner's PYTHONPATH: it
     # may carry the harness's own pytest plugins, which are not the task's environment.
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(root)
+    env["PYTHONPATH"] = config.import_path(cfg, root)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     t0 = time.monotonic()
     proc = await asyncio.create_subprocess_exec(

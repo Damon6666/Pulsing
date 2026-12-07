@@ -6,6 +6,7 @@ the numbers (rounds, timeouts) and the workers (which Codex, which model, which 
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 
@@ -67,6 +68,10 @@ DEFAULTS = {
     # A read-only task environment mounted at /opt/venv inside the sandbox, so a
     # container test_command can use /opt/venv/bin/python. Empty means not mounted.
     "sandbox_venv": "",
+    # Directories of the repository, relative to its root, that go on PYTHONPATH after
+    # the root itself. A `src/` layout keeps its package under src/, and a test that
+    # is to import it from the working tree needs that directory on the path.
+    "pythonpath": [],
     # A Codex home to copy config.toml (and installation_id) from into <run>/codex-home.
     # The sessions then use that fresh home, not the shared one with its memories,
     # skills and earlier-run state. Empty means use HOME/CODEX_HOME as it is.
@@ -158,6 +163,14 @@ def load(path=None, **overrides):
         raise ValueError("bwrap must be the bubblewrap executable")
     if not isinstance(cfg["sandbox_venv"], str):
         raise ValueError("sandbox_venv must be a path, or empty")
+    if not isinstance(cfg["pythonpath"], list) or any(
+        not isinstance(entry, str)
+        or not entry
+        or entry.startswith("/")
+        or ".." in pathlib.PurePosixPath(entry).parts
+        for entry in cfg["pythonpath"]
+    ):
+        raise ValueError("pythonpath must be a list of directories inside the repository")
     if not isinstance(cfg["codex_home_template"], str):
         raise ValueError("codex_home_template must be a path, or empty")
     if not isinstance(cfg["board_tools"], bool):
@@ -168,6 +181,15 @@ def load(path=None, **overrides):
         raise ValueError("mode must be directed, hybrid or emergent")
     cfg["_base"] = base
     return cfg
+
+
+def import_path(cfg, root):
+    """PYTHONPATH for a working tree at `root`: the tree, then its `pythonpath`
+    directories."""
+    tree = str(root).rstrip("/")
+    return os.pathsep.join(
+        [tree] + [f"{tree}/{entry}" for entry in cfg.get("pythonpath") or []]
+    )
 
 
 def items_of(cfg):

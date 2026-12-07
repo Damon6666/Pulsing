@@ -65,6 +65,9 @@ test_command = ""
 sandbox = "none"
 bwrap = "bwrap"
 sandbox_venv = ""
+# Directories of the repository, relative to its root, that go on PYTHONPATH after the
+# root itself: a src/ layout keeps its package under src/, which a test must import.
+pythonpath = []
 # Copy config.toml and installation_id from this home into <run>/codex-home, so each run
 # starts without the memories, skills and shell snapshots of earlier runs.
 codex_home_template = ""

@@ -249,6 +249,7 @@ Every key of `team.toml` is optional.
 | `sandbox` | `"none"` | `none`, or `bwrap` to mount only the worktree, mailbox and imports |
 | `bwrap` | `"bwrap"` | The bubblewrap executable used by `sandbox = "bwrap"` |
 | `sandbox_venv` | `""` | Host task environment mounted read-only at `/opt/venv` |
+| `pythonpath` | `[]` | Repository directories (relative to its root) put on `PYTHONPATH` after the root, for a `src/` layout |
 | `codex_home_template` | `""` | Copy `config.toml`/`installation_id` into a fresh `<run>/codex-home` |
 | `mode` | `"directed"` | `directed` (letters only) or `hybrid` (letters + board claims and evidence) |
 | `board_tools` | `false` | Deprecated alias that enables hybrid |
