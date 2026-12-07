@@ -59,7 +59,7 @@ code, the duration and the hash of the output.
 
 **The board gate.** With `mode = "hybrid"`, every worker gets a `pulsing-board` MCP
 server beside its mailbox. Before sending a letter, the director opens one board task per
-role and round; the letter names the task to claim. A mailbox reply alone is not enough:
+writer and reviewer, per round; the letter names the task to claim. A mailbox reply alone is not enough:
 the role must `board_finish` that task with evidence. A writer that does not finish stops
 the run with `board_missing`. A reviewer that does not finish is a straggler: a `CLEAN`
 reply is dropped and the other reviews decide, but a `NEEDS_FIX` reply is kept, so a

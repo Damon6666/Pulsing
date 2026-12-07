@@ -134,7 +134,7 @@ it afterwards, so the hidden tests are not left in the writer's working tree.
 
 **Board gate** (`mode = "hybrid"`, needs a pulsing build with `pulsing.board`). Every
 worker gets a `pulsing-board` MCP server beside its mailbox. The director opens one board
-task per role and round; the writer and each reviewer must `board_finish` it with evidence.
+task per writer and reviewer, per round; each of them must `board_finish` it with evidence.
 A writer that does not finish stops the run with `board_missing`. A reviewer that does not
 finish is a straggler: a `CLEAN` reply is dropped and the other reviews decide the round,
 but a `NEEDS_FIX` reply is kept, because a missing board entry must not hide a defect. The
