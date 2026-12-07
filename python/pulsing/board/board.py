@@ -415,6 +415,27 @@ class Board:
         self._entry("RELEASE", owner, task=record["task"], text="gave it back")
         return self._public(record)
 
+    def force_release(self, task: str) -> dict:
+        """Put a claimed task back on the open list without its token.
+
+        The coordinator uses this when a worker's session ended after claiming a board
+        task: the token died with the session, so no reminder session can finish or
+        release it. This is coordination, not authentication; the board is not a
+        security boundary."""
+        task = _task(task)
+        self._expire(time.time())
+        try:
+            record = self._tasks[task]
+        except KeyError:
+            raise ValueError("task not found") from None
+        if record["state"] != "claimed":
+            return self._public(record)
+        owner = record["owner"]
+        record.update(state="open", owner=None, token_hash=None, lease_until=None)
+        self._save(record)
+        self._entry("RELEASE", owner or "director", task=record["task"], text="forced")
+        return self._public(record)
+
     def finish(
         self,
         task: str,
@@ -578,6 +599,10 @@ class BoardClient:
 
     async def release(self, task: str, token: str) -> dict:
         return await self.board.release(task, token)
+
+    async def force_release(self, task: str) -> dict:
+        """Release a claim whose session is gone, so a reminder worker can claim it."""
+        return await self.board.force_release(task)
 
     async def finish(
         self,

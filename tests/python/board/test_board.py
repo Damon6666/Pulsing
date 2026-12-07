@@ -49,6 +49,28 @@ def test_a_token_is_the_only_way_to_touch_a_claim(tmp_path):
     assert b.claim("t", by="worker2")["attempt"] == 2
 
 
+def test_force_release_recovers_a_claim_whose_session_is_gone(tmp_path):
+    b = board(tmp_path)
+    b.open("t", "do it", by="director")
+    old = b.claim("t", by="writer", ttl_seconds=3600)
+    released = b.force_release("t")
+    assert released["state"] == "open"
+    assert released["owner"] is None
+    with pytest.raises(ValueError, match="task is open"):
+        b.finish("t", old["token"])
+    new = b.claim("t", by="writer", ttl_seconds=60)
+    assert new["attempt"] == 2
+    b.finish("t", new["token"], evidence="done")
+    assert [e["kind"] for e in b.entries()["items"]] == [
+        "OPEN",
+        "CLAIM",
+        "RELEASE",
+        "CLAIM",
+        "FINISH",
+    ]
+    assert b.entries(kinds="RELEASE")["items"][0]["text"] == "forced"
+
+
 def test_an_expired_lease_returns_the_task(tmp_path):
     b = board(tmp_path)
     b.open("t", "do it", by="director")
