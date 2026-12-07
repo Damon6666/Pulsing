@@ -3,6 +3,11 @@
     python bench_report.py --root <runs> matrix_synth16 matrix_synth32 matrix_synth64
     python bench_report.py --root <runs> --sweep matrix_synth16 matrix_synth32 matrix_synth64
     python bench_report.py --root <runs> --json matrix_synth16 > rows.json
+    python bench_report.py --root <runs> --singles matrix_synth32p=matrix_synth32 matrix_synth32p
+
+A matrix of teams only (a split written by a planner; a team on a real issue) has no
+single-agent samples of its own: `--singles MATRIX=OTHER` names the matrix of the same
+task whose samples stand in, and the report says so.
 
 For every matrix: the kinds with their verdict and their cost, and next to every team
 what independent sampling reaches for the same cost. That comes from the single agent's
@@ -258,13 +263,19 @@ def kinds_of(root, name):
     return kinds
 
 
-def matrix_rows(root, name, draws=2000):
+def matrix_rows(root, name, draws=2000, singles=None):
     """One record per kind of a matrix: its verdict, its cost, and for a team what
     independent sampling reaches for the same cost, and under every time limit. What
-    `--json` prints."""
+    `--json` prints. `singles` names, for a matrix without single-agent samples, the
+    matrix of the same task whose samples stand in."""
     kinds = kinds_of(root, name)
     single = next((v for k, v in kinds.items() if k.startswith("single")), [])
     teams = {k: v for k, v in kinds.items() if not k.startswith("single")}
+    taken = ""
+    if not single and singles:
+        other = kinds_of(root, singles)
+        single = next((v for k, v in other.items() if k.startswith("single")), [])
+        taken = singles if single else ""
     limits = under_limits(single, teams) if single else {}
     rows = []
     for kind, attempts in kinds.items():
@@ -278,18 +289,24 @@ def matrix_rows(root, name, draws=2000):
         if kind in teams and single:
             row["against_sampling"] = compare(attempts, single, draws)
             row["under_limits"] = {limit: row_[kind] for limit, row_ in limits.items()}
+            if taken:
+                row["singles_from"] = taken
         rows.append(row)
-    return rows, (single, teams, limits)
+    return rows, (single, teams, limits, taken)
 
 
-def report(root, names, draws=2000):
+def report(root, names, draws=2000, singles=None):
     root = pathlib.Path(root)
     for name in names:
-        rows, (single, teams, limits) = matrix_rows(root, name, draws)
+        rows, (single, teams, limits, taken) = matrix_rows(
+            root, name, draws, (singles or {}).get(name)
+        )
         if not rows:
             print(f"=== {name}: no finished attempt")
             continue
         print(f"=== {name}  ({rows[0]['task']})")
+        if taken:
+            print(f"-- the single agent's samples are those of {taken}, the same task")
         head = (
             f"{'kind':28s} {'pass':>8s} {'95% ci':>13s} {'agent-s':>8s} {'wall':>7s} "
             f"{'billed':>9s} {'per pass':>9s} {'untallied':>9s}"
@@ -339,7 +356,7 @@ def report(root, names, draws=2000):
         print()
 
 
-def sweep(root, names, kinds, draws=2000):
+def sweep(root, names, kinds, draws=2000, singles=None):
     """One line per size and kind: the rows a phase diagram is drawn from."""
     print(
         f"{'size':>5s} {'kind':28s} {'pass':>8s} {'95% ci':>13s} {'agent-s':>8s} "
@@ -347,9 +364,11 @@ def sweep(root, names, kinds, draws=2000):
         f"{'B@sec (k)':>10s} {'C-B':>6s} {'P':>5s}"
     )
     for name in names:
-        rows, _ = matrix_rows(root, name, draws)
+        rows, _ = matrix_rows(root, name, draws, singles.get(name))
         for row in rows:
             if row["kind"].startswith("single") or row["kind"] not in kinds:
+                continue
+            if "against_sampling" not in row:
                 continue
             ci = row["pass_ci"]
             cells = []
@@ -384,20 +403,29 @@ def main():
         action="store_true",
         help="the rows of the matrices as JSON, for plots",
     )
+    parser.add_argument(
+        "--singles",
+        action="append",
+        default=[],
+        metavar="MATRIX=OTHER",
+        help="for a matrix without single-agent samples, the matrix of the same task "
+        "whose samples stand in; repeat it for each such matrix",
+    )
     parser.add_argument("--kinds", default="team-iso-scope,team-iso,team")
     parser.add_argument("--draws", type=int, default=2000, help="bootstrap resamples")
     args = parser.parse_args()
+    singles = dict(item.split("=", 1) for item in args.singles)
     if args.json:
         rows = [
             row
             for name in args.matrices
-            for row in matrix_rows(args.root, name, args.draws)[0]
+            for row in matrix_rows(args.root, name, args.draws, singles.get(name))[0]
         ]
         print(json.dumps(rows, indent=1))
     elif args.sweep:
-        sweep(args.root, args.matrices, set(args.kinds.split(",")), args.draws)
+        sweep(args.root, args.matrices, set(args.kinds.split(",")), args.draws, singles)
     else:
-        report(args.root, args.matrices, args.draws)
+        report(args.root, args.matrices, args.draws, singles)
 
 
 if __name__ == "__main__":

@@ -943,7 +943,10 @@ class TestReport:
                     workers=[{"seconds": 100}, {"seconds": 100}],
                 ),
             )
-        rows, (_, _, limits) = bench_report.matrix_rows(out, "matrix_synth8", draws=200)
+        rows, (*_, limits, taken) = bench_report.matrix_rows(
+            out, "matrix_synth8", draws=200
+        )
+        assert taken == "", "the matrix has its own single agent"
         assert [row["kind"] for row in rows] == ["single", "team-iso"]
         assert (rows[0]["passes"], rows[0]["n"], rows[0]["billed"]) == (2, 4, 1100)
         assert "against_sampling" not in rows[0] and "under_limits" not in rows[0]
@@ -977,6 +980,61 @@ class TestReport:
         assert "against independent sampling that costs the same" in text
         assert "-- under a time limit per agent" in text
         assert "   60 single" in text and "  120 team-iso" in text
+
+    def test_a_matrix_of_teams_only_takes_its_single_agent_from_the_same_task(
+        self, tmp_path, capsys
+    ):
+        out = tmp_path / "runs"
+
+        def put(matrix, kind, index, result):
+            run = out / matrix / kind / f"run-{index}"
+            run.mkdir(parents=True)
+            (run / "result.json").write_text(json.dumps(result), encoding="utf-8")
+
+        team = dict(
+            _result(True, 50),
+            task="an-issue",
+            agent_seconds=200,
+            wall_seconds=60,
+            workers=[{"seconds": 100}, {"seconds": 100}],
+        )
+        for index in range(4):
+            put(
+                "matrix_real_issue",
+                "single",
+                index,
+                dict(_result(index < 2, 100), task="an-issue"),
+            )
+        for index in range(2):
+            put("matrix_real_team_issue", "team-iso", index, team)
+        rows, (*_, taken) = bench_report.matrix_rows(out, "matrix_real_team_issue", 100)
+        assert (
+            taken == "" and "against_sampling" not in rows[0]
+        ), "nothing to compare with"
+        rows, (*_, taken) = bench_report.matrix_rows(
+            out, "matrix_real_team_issue", 100, "matrix_real_issue"
+        )
+        assert taken == "matrix_real_issue"
+        assert rows[0]["singles_from"] == "matrix_real_issue"
+        assert rows[0]["against_sampling"]["agent-s"]["k"] == 2
+        assert list(rows[0]["under_limits"]) == [60, 120]
+        bench_report.report(
+            out,
+            ["matrix_real_team_issue"],
+            draws=100,
+            singles={"matrix_real_team_issue": "matrix_real_issue"},
+        )
+        text = capsys.readouterr().out
+        assert (
+            "-- the single agent's samples are those of matrix_real_issue, the same task"
+            in text
+        )
+        rows, (*_, taken) = bench_report.matrix_rows(
+            out, "matrix_real_team_issue", 100, "matrix_none"
+        )
+        assert (
+            taken == "" and "against_sampling" not in rows[0]
+        ), "a matrix that has no single agent either leaves the team alone"
 
 
 class TestPlan:
