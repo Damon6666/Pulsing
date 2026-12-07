@@ -74,17 +74,6 @@ def fisher(passes_a, total_a, passes_b, total_b):
     )
 
 
-def sessions_of(result):
-    """How long every session of an attempt ran: the one of a single agent, or the
-    planner, the writers and the merger of a team."""
-    if result.get("workers") is None:
-        return [result.get("session_seconds") or 0.0]
-    records = list(result["workers"]) + [
-        record for record in (result.get("merger"), result.get("planner")) if record
-    ]
-    return [record.get("seconds") or 0.0 for record in records]
-
-
 def attempts_of(kind_dir):
     """The finished attempts of one kind, each with its verdict and what it cost."""
     out = []
@@ -97,11 +86,13 @@ def attempts_of(kind_dir):
             {
                 "task": result.get("task", ""),
                 "passed": bench_matrix.passed(result),
+                "why": bench_matrix.why(result),
                 "billed": billed(row),
                 "agent_seconds": row["agent_seconds"],
                 "wall_seconds": row["wall_seconds"],
                 "untallied": row["untallied"],
-                "sessions": sessions_of(result),
+                "stopped": bench_matrix.stopped_sessions(result),
+                "sessions": bench_matrix.sessions_of(result),
             }
         )
     return out
@@ -111,8 +102,18 @@ def mean(samples, key):
     return statistics.fmean(sample[key] for sample in samples) if samples else 0.0
 
 
+def counted(samples, key):
+    """How many attempts fall in each value of `key` ("why" says why one failed)."""
+    counts = {}
+    for sample in samples:
+        if sample[key]:
+            counts[sample[key]] = counts.get(sample[key], 0) + 1
+    return counts
+
+
 def verdict_of(attempts):
-    """The pass rate of a list of attempts with its interval, and what one costs."""
+    """The pass rate of a list of attempts with its interval, what one costs, and
+    what kept the others from passing."""
     passes = sum(sample["passed"] for sample in attempts)
     return {
         "n": len(attempts),
@@ -123,6 +124,8 @@ def verdict_of(attempts):
         "wall_seconds": round(mean(attempts, "wall_seconds"), 1),
         "billed": round(mean(attempts, "billed")),
         "untallied": round(mean(attempts, "untallied"), 1),
+        "stopped": round(mean(attempts, "stopped"), 1),
+        "failed_because": counted(attempts, "why"),
     }
 
 
@@ -325,6 +328,17 @@ def report(root, names, draws=2000, singles=None):
                 f"{row['agent_seconds']:>8.1f} {row['wall_seconds']:>7.1f} {row['billed']:>9.0f} "
                 f"{str(per_pass):>9s} {row['untallied']:>9.1f}"
             )
+        reasons = {
+            row["kind"]: row["failed_because"] for row in rows if row["failed_because"]
+        }
+        if reasons:
+            print(
+                "what kept the attempts from passing: "
+                + "; ".join(f"{kind} {counts}" for kind, counts in reasons.items())
+            )
+        stopped = {row["kind"]: row["stopped"] for row in rows if row["stopped"]}
+        if stopped:
+            print(f"sessions stopped at their time limit, per attempt: {stopped}")
         if teams and single:
             print("-- against independent sampling that costs the same")
             head = (

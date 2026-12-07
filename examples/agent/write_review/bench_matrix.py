@@ -15,11 +15,13 @@ again.
 The table gives, for each kind, the pass rate with its Wilson interval, the
 agent-seconds per attempt, the wall-clock seconds, the tokens and the tool calls per
 attempt, and for ``single`` the pass rate of the best of k samples, over all k-subsets
-of the samples. The same numbers go to ``summary.json``.
+of the samples. The same numbers go to ``summary.json``, with what kept the failed
+attempts from passing. Every line of the log starts with the time of day: a run goes
+on for hours.
 
 Two things keep an outage of the model gateway from becoming a result. A job waits
-while the gateway is down, and an attempt whose sessions lost a turn to it is repeated;
-those attempts stay on disk and are only counted (the ``lost`` column).
+while the gateway is down, and an attempt with a session the model never answered is
+repeated; those attempts stay on disk and are only counted (the ``lost`` column).
 """
 
 from __future__ import annotations
@@ -140,7 +142,7 @@ async def wait_for_model(cfg):
                 return
             _down_until = time.monotonic() + PROBE_EVERY
             print(
-                f"    the model gateway answers {status}; waiting {PROBE_EVERY}s",
+                f"{stamp()} the model gateway answers {status}; waiting {PROBE_EVERY}s",
                 flush=True,
             )
 
@@ -166,9 +168,9 @@ MAX_TRIES = 12  # attempts of one sample before it is given up on
 
 
 async def run_job(job, task_dir, cfg, out, timeout, gate):
-    """One sample: an attempt that reached the model. An attempt whose sessions never
-    reached it stays on disk; it is repeated until one is whole, or `MAX_TRIES` times.
-    A session stopped at its time limit reached the model: that is a sample."""
+    """One sample: an attempt the model answered. An attempt with a session the model
+    never answered stays on disk; it is repeated until one is whole, or `MAX_TRIES`
+    times. A session stopped at its time limit got its answer: that is a sample."""
     async with gate:
         for tries in itertools.count():
             await wait_for_model(cfg)
@@ -178,10 +180,37 @@ async def run_job(job, task_dir, cfg, out, timeout, gate):
                 return result
             pause = BACKOFF[min(tries, len(BACKOFF) - 1)]
             print(
-                f"    {job['kind']}: a session lost a turn, retry {tries + 1} in {pause}s",
+                f"{stamp()} {job['kind']}: a session never got an answer from the "
+                f"model; the attempt is repeated ({tries + 1}) in {pause}s",
                 flush=True,
             )
             await asyncio.sleep(pause)
+
+
+def stamp():
+    """The time of day, to start a line of the log with: a run goes on for hours."""
+    return time.strftime("%H:%M:%S")
+
+
+def sessions_of(result):
+    """How long every session of an attempt ran, in seconds: the one of a single
+    agent, or the planner, the writers and the merger of a team."""
+    if result.get("workers") is None:
+        return [result.get("session_seconds") or 0.0]
+    records = list(result["workers"]) + [
+        record for record in (result.get("merger"), result.get("planner")) if record
+    ]
+    return [record.get("seconds") or 0.0 for record in records]
+
+
+def stopped_sessions(result):
+    """How many sessions of an attempt were stopped at their time limit."""
+    if result.get("workers") is None:
+        return int(bool(result.get("timed_out")))
+    return sum(
+        bool((record or {}).get("timed_out"))
+        for record in [*result["workers"], result.get("merger"), result.get("planner")]
+    )
 
 
 def passed(result):
@@ -193,6 +222,21 @@ def passed(result):
         and not acceptance.get("failed")
         and not acceptance.get("errors")
     )
+
+
+def why(result):
+    """What kept an attempt from passing, in a word."""
+    if passed(result):
+        return ""
+    if result.get("planned") and (result.get("planner") or {}).get("error"):
+        return "no plan"
+    if result.get("unresolved"):
+        return "conflict"
+    if not result.get("patch"):
+        return "nothing written"
+    if (result.get("acceptance") or {}).get("timed_out"):
+        return "tests timed out"
+    return "tests"
 
 
 def wilson(passes, total, z=1.96):
@@ -255,17 +299,26 @@ def cost(results):
         )
         if results
         else 0.0,
+        # sessions stopped at their time limit, per attempt
+        "stopped": round(statistics.mean(map(stopped_sessions, results)), 1)
+        if results
+        else 0.0,
     }
 
 
 def summarize(results, single=False):
     passes = sum(map(passed, results))
+    reasons = {}
+    for result in results:
+        if not passed(result):
+            reasons[why(result)] = reasons.get(why(result), 0) + 1
     row = {
         "n": len(results),
         "passes": passes,
         "pass_rate": round(passes / len(results), 3) if results else 0.0,
         "pass_ci": list(wilson(passes, len(results))),
         "passed": [passed(result) for result in results],
+        "failed_because": reasons,
         **cost(results),
     }
     if single:
@@ -276,7 +329,7 @@ def summarize(results, single=False):
 
 def load(out):
     """The results of an earlier run: one directory per kind, one per attempt below.
-    The attempts that lost a turn to an unreachable model are only counted."""
+    The attempts with a session the model never answered are only counted."""
     table = {}
     root = pathlib.Path(out)
     for kind_dir in sorted(root.iterdir()) if root.is_dir() else []:
@@ -312,6 +365,21 @@ def show(table):
             f"{str(row.get('best_of_2', '-')):>6s} {str(row.get('best_of_4', '-')):>6s} "
             f"{row.get('unfinished', 0):>4d} {row.get('untallied', 0):>9.1f}"
         )
+    reasons = {
+        kind: row["failed_because"]
+        for kind, row in table.items()
+        if row.get("failed_because")
+    }
+    if reasons:
+        print(
+            "what kept the attempts from passing: "
+            + "; ".join(f"{kind} {counts}" for kind, counts in reasons.items())
+        )
+    stopped = {
+        kind: row["stopped"] for kind, row in table.items() if row.get("stopped")
+    }
+    if stopped:
+        print(f"sessions stopped at their time limit, per attempt: {stopped}")
 
 
 async def main_async(args):
@@ -330,14 +398,17 @@ async def main_async(args):
             result = await run_job(job, args.task, cfg, out, args.timeout, gate)
             mark = "PASS" if passed(result) else "FAIL"
             print(
-                f"[{done + 1}/{len(jobs)}] {job['kind']:20s} {mark} "
+                f"{stamp()} [{done + 1}/{len(jobs)}] {job['kind']:24s} {mark} {why(result):16s}"
                 f"agent-s={result.get('agent_seconds', result.get('session_seconds'))} "
                 f"wall={result.get('wall_seconds', result.get('session_seconds'))} "
-                f"retries={result.get('retries', 0)}",
+                f"stopped={stopped_sessions(result)} retries={result.get('retries', 0)}",
                 flush=True,
             )
         except Exception as error:  # one failed attempt must not end the matrix
-            print(f"[{done + 1}/{len(jobs)}] {job['kind']} ERROR {error!r}", flush=True)
+            print(
+                f"{stamp()} [{done + 1}/{len(jobs)}] {job['kind']} ERROR {error!r}",
+                flush=True,
+            )
         done += 1
 
     await asyncio.gather(*(one(job) for job in jobs))

@@ -642,6 +642,57 @@ class TestPerFunction:
         assert team["most_wrong"] == [("g", 1)]
         assert (summary["single"]["runs"], summary["single"]["errors"]) == (1, 1)
 
+    def test_a_planned_team_is_read_by_the_files_its_plan_gave_the_writers(
+        self, tmp_path
+    ):
+        task, _ = _task(tmp_path, "none")
+        gold, stub = task / "gold" / "synthlib", task / "repo" / "synthlib"
+        names = sorted(
+            path.stem for path in gold.glob("*.py") if path.stem != "__init__"
+        )
+        plan = [("w0", names[:2]), ("w1", names[2:])]
+        run = tmp_path / "run"
+
+        def write(root, wrong):
+            for name in names:
+                (root / "synthlib").mkdir(parents=True, exist_ok=True)
+                source = stub if name in wrong else gold
+                (root / "synthlib" / f"{name}.py").write_bytes(
+                    (source / f"{name}.py").read_bytes()
+                )
+
+        write(run / "worktree", {names[0]})
+        write(run / "worktrees" / "w0", {names[0]})
+        write(run / "worktrees" / "w1", set())
+        (run / "result.json").write_text(
+            json.dumps(
+                {
+                    "run": "r",
+                    "worktree": str(run / "worktree"),
+                    "isolate": True,
+                    "planned": True,
+                    "workers": [
+                        {
+                            "name": writer,
+                            "files": [f"synthlib/{name}.py" for name in files],
+                        }
+                        for writer, files in plan
+                    ],
+                    "acceptance": {"exit_code": 0, "failed": 0, "errors": 0},
+                }
+            ),
+            encoding="utf-8",
+        )
+        record = bench_perfunction.evaluate(run / "result.json", task)
+        assert set(record["merged"]) == set(
+            names
+        ), "every function of the task is judged"
+        assert [record["merged"][name] for name in names] == [False] + [True] * 5
+        assert record["local"] == {
+            "w0": {names[0]: False, names[1]: True},
+            "w1": {name: True for name in names[2:]},
+        }, "each writer's own worktree, for the files its part of the plan gave it"
+
 
 class TestBank:
     def test_every_entry_is_a_module_with_one_public_function_and_its_tests(self):
@@ -876,17 +927,57 @@ class TestReport:
         def record(seconds):
             return {"seconds": seconds}
 
-        assert bench_report.sessions_of({"session_seconds": 12.0}) == [12.0]
-        assert bench_report.sessions_of({"workers": None, "planner": record(3)}) == [
+        assert bench_matrix.sessions_of({"session_seconds": 12.0}) == [12.0]
+        assert bench_matrix.sessions_of({"workers": None, "planner": record(3)}) == [
             0.0
         ]
         team = {"workers": [record(5), record(7)], "planner": record(2), "merger": None}
-        assert bench_report.sessions_of(team) == [5.0, 7.0, 2.0]
-        assert bench_report.sessions_of(dict(team, merger=record(4), planner=None)) == [
+        assert bench_matrix.sessions_of(team) == [5.0, 7.0, 2.0]
+        assert bench_matrix.sessions_of(dict(team, merger=record(4), planner=None)) == [
             5.0,
             7.0,
             4.0,
         ]
+        assert bench_matrix.stopped_sessions({"session_seconds": 12.0}) == 0
+        assert bench_matrix.stopped_sessions({"timed_out": True}) == 1
+        stopped = dict(team, workers=[record(5), {"seconds": 60, "timed_out": True}])
+        assert bench_matrix.stopped_sessions(stopped) == 1
+        assert (
+            bench_matrix.stopped_sessions(dict(stopped, merger={"timed_out": True}))
+            == 2
+        )
+
+    def test_what_kept_an_attempt_from_passing_is_named(self):
+        ok = {"acceptance": {"exit_code": 0, "failed": 0, "errors": 0}, "patch": True}
+        assert bench_matrix.why(ok) == ""
+        assert bench_matrix.why({"acceptance": None}) == "nothing written"
+        failing = {"acceptance": {"exit_code": 1, "failed": 3, "errors": 0}}
+        assert bench_matrix.why(dict(failing, patch=True)) == "tests"
+        assert (
+            bench_matrix.why(dict(failing, patch=True, unresolved=["pkg/a.py"]))
+            == "conflict"
+        )
+        assert (
+            bench_matrix.why(
+                dict(failing, patch=False, planned=True, planner={"error": "no plan"})
+            )
+            == "no plan"
+        )
+        slow = {"acceptance": {"exit_code": None, "timed_out": True}}
+        assert bench_matrix.why(dict(slow, patch=True)) == "tests timed out"
+        row = bench_matrix.summarize(
+            [
+                ok,
+                dict(failing, patch=True),
+                {"acceptance": None},
+                dict(slow, patch=True),
+            ]
+        )
+        assert row["failed_because"] == {
+            "tests": 1,
+            "nothing written": 1,
+            "tests timed out": 1,
+        }
 
     def test_independent_sampling_buys_whole_samples(self):
         single = [
