@@ -737,6 +737,14 @@ class TestUnits:
         assert "-m" not in plain, "no model named: whatever Codex is configured with"
         assert plain[-1] == "PROMPT"
 
+    def test_a_plain_session_has_no_mcp_servers(self, tmp_path):
+        sessions = CodexSessions(
+            cfg(), "127.0.0.1:4100", tmp_path, tmp_path / "wt", plain=True
+        )
+        cmd = sessions.command("agent", "PROMPT", read_only=False)
+        assert "mcp_servers" not in " ".join(cmd)
+        assert cmd[-1] == "PROMPT"
+
     def test_sandbox_mounts_only_the_worktree_and_this_mailbox(self, tmp_path):
         sessions = CodexSessions(
             cfg(sandbox="bwrap", bwrap="/usr/bin/bwrap"),

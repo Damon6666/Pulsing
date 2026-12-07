@@ -219,10 +219,11 @@ class CodexSessions:
     team configuration names one.
     """
 
-    def __init__(self, cfg, seed, run_dir, worktree, board=None):
+    def __init__(self, cfg, seed, run_dir, worktree, board=None, plain=False):
         self.cfg = cfg
         self.seed = str(seed)
         self.board = board
+        self.plain = plain
         self.worktree = pathlib.Path(worktree)
         self.runtime = pathlib.Path(run_dir) / "mail"
         self.logs = pathlib.Path(run_dir) / "logs"
@@ -286,6 +287,27 @@ class CodexSessions:
 
     def command(self, role, prompt, *, read_only):
         """The command line of one session."""
+        if self.plain:
+            cmd = [
+                "/opt/codex" if self.sandbox else self.cfg["codex"],
+                "exec",
+                "--json",
+                "--ephemeral",
+                "--sandbox",
+                (
+                    "danger-full-access"
+                    if self.sandbox
+                    else ("read-only" if read_only else "workspace-write")
+                ),
+            ]
+            if self.cfg["model"]:
+                cmd += ["-m", self.cfg["model"]]
+            inner = cmd + [prompt]
+            return (
+                self._sandbox_wrap(role, inner, read_only=read_only)
+                if self.sandbox
+                else inner
+            )
         server = self.server_command(role)
         cmd = [
             "/opt/codex" if self.sandbox else self.cfg["codex"],
