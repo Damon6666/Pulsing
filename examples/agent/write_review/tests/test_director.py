@@ -827,6 +827,39 @@ class TestBoardTools:
             "review_edge": "completed",
         }
 
+    @pytest.mark.asyncio
+    async def test_a_reviewer_that_does_not_finish_is_a_straggler(self, tmp_path):
+        pytest.importorskip("pulsing.board")
+
+        async def script(handle):
+            if handle.role == "writer":
+                change(handle.worktree, "a = 2\n")
+                claim = await handle.board.claim("round1-writer")
+                await handle.board.finish(
+                    "round1-writer", claim["token"], evidence="pytest -q: 7 passed"
+                )
+                return "done"
+            task = f"round1-{handle.role}"
+            claim = await handle.board.claim(task)
+            if handle.role == "review_edge":
+                return "CLEAN"  # replies, but never finishes the board task
+            await handle.board.finish(task, claim["token"], evidence="reviewed")
+            return "CLEAN"
+
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team")
+        finally:
+            await pul.shutdown()
+        assert (
+            res["verdict"] == "clean"
+        ), "one straggler does not throw away the reviews"
+        entry = res["round_log"][0]
+        assert entry["board_missing"] == ["review_edge"]
+        assert entry["verdicts"] == {"review_logic": "CLEAN"}
+        assert entry["no_reply"] == ["review_edge"]
+
 
 class TestDryRun:
     @pytest.mark.asyncio

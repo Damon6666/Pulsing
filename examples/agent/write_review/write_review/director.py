@@ -343,16 +343,7 @@ async def review_round(
     for role in roles:
         found = await mail.replies_to(role, letters[role], thread_id)
         replies[role] = found[-1]["body"] if found else None
-    verdicts = {
-        role: prompts.classify(body)
-        for role, body in replies.items()
-        if isinstance(body, str)
-    }
-    missing = [role for role, body in replies.items() if not isinstance(body, str)]
-    res["stragglers"] += missing
     record = {
-        "verdicts": verdicts,
-        "no_reply": missing,
         "review_s": round(time.monotonic() - t_round, 1),
         "patch_sha": hashlib.sha256(diff.encode()).hexdigest()[:16],
         "letters": letters,
@@ -370,6 +361,26 @@ async def review_round(
             }
             if state["state"] != "completed":
                 record["board_missing"].append(role)
+        if record["board_missing"]:
+            # A reviewer that did not finish its board task has no verdict, even if its
+            # mailbox holds a reply. The writer gate failed earlier; a missing reviewer
+            # is a straggler, not a reason to throw away the other reviews.
+            replies = {
+                role: body
+                for role, body in replies.items()
+                if role not in record["board_missing"]
+            }
+    verdicts = {
+        role: prompts.classify(body)
+        for role, body in replies.items()
+        if isinstance(body, str)
+    }
+    missing = [role for role, body in replies.items() if not isinstance(body, str)]
+    if mail.board:
+        missing += [role for role in record["board_missing"] if role not in missing]
+    res["stragglers"] += missing
+    record["verdicts"] = verdicts
+    record["no_reply"] = missing
     return replies, record
 
 
@@ -631,14 +642,6 @@ async def run_team(
                 verdicts = entry.get("verdicts", {})
                 if len(verdicts) < cfg["min_reviews"]:
                     res["verdict"] = "no_reviews"
-                    phase = "done"
-                    save()
-                    break
-                if entry.get("board_missing"):
-                    res["verdict"] = "board_missing"
-                    res["error"] = "these board tasks were not finished: " + ", ".join(
-                        entry["board_missing"]
-                    )
                     phase = "done"
                     save()
                     break
