@@ -68,8 +68,8 @@ async def attempt(task_dir, cfg, out_root, timeout):
         "session_exit": session.exit_code,
         "tokens": (usage or {}).get("tokens") or {},
         "items": (usage or {}).get("items") or {},
-        # the model could not be reached at some point: not a verdict on the agent
-        "unfinished": unfinished([usage]),
+        # a session that never reached the model: not a verdict on the agent
+        "unfinished": unfinished([{"usage": usage, "timed_out": timed_out}]),
         "acceptance": None,
     }
     if result["patch"]:

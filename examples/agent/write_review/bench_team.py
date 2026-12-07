@@ -330,8 +330,8 @@ def _totals(sessions):
         "agent_seconds": round(sum(s["seconds"] for s in sessions), 1),
         "tokens": tokens,
         "items": items,
-        # the model could not be reached at some point: not a verdict on the team
-        "unfinished": unfinished(s["usage"] for s in sessions),
+        # a session that never reached the model: not a verdict on the team
+        "unfinished": unfinished(sessions),
     }
 
 

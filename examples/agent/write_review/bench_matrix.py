@@ -162,14 +162,18 @@ async def _attempt(job, task_dir, cfg, out, timeout):
     )
 
 
+MAX_TRIES = 12  # attempts of one sample before it is given up on
+
+
 async def run_job(job, task_dir, cfg, out, timeout, gate):
-    """One sample: an attempt that reached the model. An attempt whose sessions lost a
-    turn stays on disk; it is repeated until one is whole."""
+    """One sample: an attempt that reached the model. An attempt whose sessions never
+    reached it stays on disk; it is repeated until one is whole, or `MAX_TRIES` times.
+    A session stopped at its time limit reached the model: that is a sample."""
     async with gate:
         for tries in itertools.count():
             await wait_for_model(cfg)
             result = await _attempt(job, task_dir, cfg, out, timeout)
-            if not result.get("unfinished"):
+            if not result.get("unfinished") or tries + 1 >= MAX_TRIES:
                 result["retries"] = tries
                 return result
             pause = BACKOFF[min(tries, len(BACKOFF) - 1)]

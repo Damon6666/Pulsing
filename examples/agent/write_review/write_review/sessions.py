@@ -160,10 +160,18 @@ def log_usage(path):
     return {"tokens": totals, "items": items, "failed_turns": failed} if found else None
 
 
-def unfinished(usages):
-    """True when one of the sessions never completed a turn or had a turn that failed:
-    the model could not be reached, so the attempt says nothing about the model."""
-    return any(usage is None or usage.get("failed_turns") for usage in usages)
+def unfinished(sessions):
+    """True when one of the sessions never really reached the model: it ended by
+    itself without a turn ending, or a turn of it failed. A session stopped at its
+    time limit is not that one: the model answered, and the agent used its budget.
+    Each argument is a session record (its `usage`, and whether it `timed_out`)."""
+    for session in sessions:
+        usage = session.get("usage")
+        if usage is not None and usage.get("failed_turns"):
+            return True
+        if usage is None and not session.get("timed_out"):
+            return True
+    return False
 
 
 class ProcessSession(Session):

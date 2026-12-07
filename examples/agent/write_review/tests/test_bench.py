@@ -6,6 +6,7 @@ From the repository root: ``python -m pytest examples/agent/write_review -q``
 from __future__ import annotations
 
 import ast
+import asyncio
 import json
 import os
 import pathlib
@@ -113,15 +114,24 @@ class TestUsage:
         }
         assert usage["items"] == {"command_execution": 1, "agent_message": 1}
         assert usage["failed_turns"] == 1
-        assert unfinished([usage])
+        assert unfinished([{"usage": usage, "timed_out": False}])
 
     def test_a_session_without_an_ended_turn_is_unfinished(self, tmp_path):
         log = tmp_path / "agent.log"
         log.write_text(_event("thread.started", thread_id="t") + "\n", encoding="utf-8")
         assert log_usage(log) is None
         assert log_usage(tmp_path / "missing.log") is None
-        assert unfinished([None, {"tokens": {}, "items": {}, "failed_turns": 0}])
-        assert not unfinished([{"tokens": {}, "items": {}, "failed_turns": 0}])
+        assert unfinished(
+            [{"usage": None, "timed_out": False}]
+        ), "ended by itself, no turn"
+        assert not unfinished(
+            [{"usage": None, "timed_out": True}]
+        ), "stopped at its limit"
+        whole = {"tokens": {}, "items": {}, "failed_turns": 0}
+        assert not unfinished([{"usage": whole, "timed_out": True}])
+        assert unfinished(
+            [{"usage": whole, "timed_out": False}, {"usage": None, "timed_out": False}]
+        )
 
 
 def test_run_directories_of_one_second_are_told_apart(tmp_path, monkeypatch):
@@ -578,7 +588,7 @@ class TestBank:
 FAKE_CODEX = r'''#!/usr/bin/env python3
 """A stand-in for `codex exec`: the reference implementation of the files the prompt
 names, written into the current directory, and the events a session log is read from."""
-import json, os, pathlib, re, sys
+import json, os, pathlib, re, sys, time
 
 prompt = sys.argv[-1]
 gold = pathlib.Path(os.environ["FAKE_GOLD"])
@@ -615,6 +625,8 @@ for name in files:
         target.write_text((gold / name).read_text(encoding="utf-8"), encoding="utf-8")
     print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "command_execution", "command": "write " + name, "exit_code": 0}}), flush=True)
 print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "agent_message", "text": "done"}}), flush=True)
+if os.environ.get("FAKE_HANG"):  # an agent that goes on until its time limit
+    time.sleep(float(os.environ["FAKE_HANG"]))
 print(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 1000, "cached_input_tokens": 800, "output_tokens": 100}}), flush=True)
 '''
 
@@ -865,3 +877,105 @@ class TestAttempt:
         assert resolved["conflicts"] == ["synthlib/__init__.py"]
         assert resolved["unresolved"] == []
         assert bench_matrix.passed(resolved)
+
+
+class TestSample:
+    """What counts as a sample of the matrix. A session stopped at its time limit got
+    its answer from the model and used its budget: a sample, and a failed one unless
+    what it wrote by then passes. A session that never reached the model is no verdict
+    on anything: it is repeated."""
+
+    @pytest.mark.asyncio
+    async def test_a_single_agent_stopped_at_its_time_limit_is_a_sample(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        monkeypatch.setenv("FAKE_HANG", "30")
+        result = await bench_matrix.run_job(
+            bench_matrix.parse_job("single:1"),
+            task,
+            cfg,
+            tmp_path / "runs",
+            2.0,
+            asyncio.Semaphore(1),
+        )
+        assert result["timed_out"] and not result["unfinished"]
+        assert result["retries"] == 0, "it is not repeated"
+        assert result["tokens"] == {}, "a turn that did not end has no usage to read"
+        assert bench_matrix.passed(result), "what it wrote by then is judged"
+        assert 2.0 <= result["session_seconds"] < 5.0
+        row = bench_matrix.load(tmp_path / "runs")["single"]
+        assert (row["n"], row["passes"], row["unfinished"]) == (1, 1, 0)
+
+    @pytest.mark.asyncio
+    async def test_a_team_whose_writers_used_their_time_limit_is_a_sample(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        monkeypatch.setenv("FAKE_HANG", "30")
+        result = await bench_matrix.run_job(
+            bench_matrix.parse_job("team-iso-scope:1"),
+            task,
+            cfg,
+            tmp_path / "runs",
+            2.0,
+            asyncio.Semaphore(1),
+        )
+        assert all(writer["timed_out"] for writer in result["workers"])
+        assert not result["unfinished"] and result["retries"] == 0
+        assert [writer["merge"] for writer in result["workers"]] == ["clean"] * 3
+        assert bench_matrix.passed(result)
+
+    @pytest.mark.asyncio
+    async def test_a_single_agent_that_wrote_nothing_in_time_is_a_failed_sample(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        # a stand-in that answers nothing until it is stopped
+        slow = tmp_path / "codex-slow"
+        slow.write_text(
+            "#!/usr/bin/env python3\nimport time\n"
+            'print(\'{"type": "thread.started", "thread_id": "fake"}\', flush=True)\n'
+            "time.sleep(30)\n",
+            encoding="utf-8",
+        )
+        slow.chmod(0o755)
+        result = await bench_matrix.run_job(
+            bench_matrix.parse_job("single:1"),
+            task,
+            dict(cfg, codex=str(slow)),
+            tmp_path / "runs",
+            2.0,
+            asyncio.Semaphore(1),
+        )
+        assert result["timed_out"] and not result["unfinished"]
+        assert not result["patch"] and not bench_matrix.passed(result)
+
+    @pytest.mark.asyncio
+    async def test_an_agent_that_never_reached_the_model_is_repeated(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        # a stand-in that ends at once without a turn: what a session looks like
+        # when the model gateway is not behind it
+        dead = tmp_path / "codex-dead"
+        dead.write_text("#!/usr/bin/env python3\nimport sys\nsys.exit(1)\n")
+        dead.chmod(0o755)
+        monkeypatch.setattr(bench_matrix, "MAX_TRIES", 3)
+        monkeypatch.setattr(bench_matrix, "BACKOFF", (0,))
+        result = await bench_matrix.run_job(
+            bench_matrix.parse_job("single:1"),
+            task,
+            dict(cfg, codex=str(dead)),
+            tmp_path / "runs",
+            2.0,
+            asyncio.Semaphore(1),
+        )
+        assert result["unfinished"] and result["retries"] == 2
+        attempts = list((tmp_path / "runs" / "single").glob("*/result.json"))
+        assert len(attempts) == 3, "every attempt stays on disk"
+        row = bench_matrix.load(tmp_path / "runs")["single"]
+        assert (row["n"], row["passes"], row["unfinished"]) == (0, 0, 3)
