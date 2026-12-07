@@ -539,8 +539,13 @@ class TestUnits:
 
     def test_classify(self):
         assert prompts.classify("CLEAN") == "CLEAN"
-        assert prompts.classify("CLEAN\nNEEDS_FIX x") == "NEEDS_FIX"
+        assert prompts.classify("CLEAN\nthis is not NEEDS_FIX") == "CLEAN", (
+            "the verdict is the first line, not a substring of the explanation"
+        )
+        assert prompts.classify("NEEDS_FIX: x is wrong") == "NEEDS_FIX"
+        assert prompts.classify("**CLEAN**\nreviewed") == "CLEAN"
         assert prompts.classify("looks good") == "unclear"
+        assert prompts.classify("review\nNEEDS_FIX") == "unclear"
         assert prompts.classify(None) == "unclear"
 
     def test_review_letter_drops_only_the_final_newline(self):
@@ -859,6 +864,43 @@ class TestBoardTools:
         assert entry["board_missing"] == ["review_edge"]
         assert entry["verdicts"] == {"review_logic": "CLEAN"}
         assert entry["no_reply"] == ["review_edge"]
+
+    @pytest.mark.asyncio
+    async def test_a_straggler_that_found_a_defect_still_blocks(self, tmp_path):
+        """A reviewer that did not finish its board task and sent CLEAN is dropped. The
+        same reviewer sending NEEDS_FIX is kept: a missing board entry must not hide a
+        defect and turn the round clean."""
+        pytest.importorskip("pulsing.board")
+
+        async def script(handle):
+            if handle.role == "writer":
+                change(handle.worktree, f"a = {handle.nth + 1}\n")
+                task = f"round{handle.nth}-writer"
+                claim = await handle.board.claim(task)
+                await handle.board.finish(task, claim["token"], evidence="changed")
+                return "done"
+            task = f"round{handle.nth}-{handle.role}"
+            claim = await handle.board.claim(task)
+            if handle.role == "review_edge" and handle.nth == 1:
+                return "NEEDS_FIX: a is wrong"  # no board_finish on purpose
+            await handle.board.finish(task, claim["token"], evidence="reviewed")
+            return "CLEAN"
+
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team")
+        finally:
+            await pul.shutdown()
+        assert res["rounds"] == 2, "the unrecorded NEEDS_FIX sends the change back"
+        first = res["round_log"][0]
+        assert first["board_missing"] == ["review_edge"]
+        assert first["verdicts"] == {
+            "review_logic": "CLEAN",
+            "review_edge": "NEEDS_FIX",
+        }
+        assert first["no_reply"] == [], "the negative verdict is a reply"
+        assert res["verdict"] == "clean"
 
 
 class TestDryRun:

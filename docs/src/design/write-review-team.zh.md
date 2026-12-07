@@ -49,7 +49,8 @@ Codex CLI 能连上的模型都可以用。
 **看板门。** `mode = "hybrid"` 时，每个 worker 除信箱外还拿到一个 `pulsing-board` MCP
 server。调度程序在发信之前按角色和轮次各开一个看板任务，信里写明该领哪个。只有信箱回信不算
 完成：角色必须带证据 `board_finish` 那个任务。writer 没有完成就是 `board_missing`，整次
-运行停止。reviewer 没有完成则是掉队者：它的回信被丢弃，其余审查继续裁决，运行把它记进
+运行停止。reviewer 没有完成则是掉队者：`CLEAN` 回信被丢弃，其余审查继续裁决；`NEEDS_FIX`
+回信则保留，看板缺一条记录不能把缺陷藏掉。运行把缺记录的 reviewer 记进
 `board_missing` / `no_reply`。谁领了什么、留下了什么证据，看板 journal 是记录。
 
 一次运行留下三件工件，账本里按哈希记名：补丁（`git diff HEAD` 的 `sha256[:16]`）、计划

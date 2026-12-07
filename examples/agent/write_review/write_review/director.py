@@ -364,11 +364,13 @@ async def review_round(
         if record["board_missing"]:
             # A reviewer that did not finish its board task has no verdict, even if its
             # mailbox holds a reply. The writer gate failed earlier; a missing reviewer
-            # is a straggler, not a reason to throw away the other reviews.
+            # is a straggler, not a reason to throw away the other reviews. A negative
+            # verdict is kept: dropping it would let an unrecorded defect pass as clean.
             replies = {
                 role: body
                 for role, body in replies.items()
                 if role not in record["board_missing"]
+                or prompts.classify(body) == "NEEDS_FIX"
             }
     verdicts = {
         role: prompts.classify(body)
@@ -377,7 +379,11 @@ async def review_round(
     }
     missing = [role for role, body in replies.items() if not isinstance(body, str)]
     if mail.board:
-        missing += [role for role in record["board_missing"] if role not in missing]
+        missing += [
+            role
+            for role in record["board_missing"]
+            if role not in verdicts and role not in missing
+        ]
     res["stragglers"] += missing
     record["verdicts"] = verdicts
     record["no_reply"] = missing

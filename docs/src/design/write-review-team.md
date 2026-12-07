@@ -61,10 +61,11 @@ code, the duration and the hash of the output.
 server beside its mailbox. Before sending a letter, the director opens one board task per
 role and round; the letter names the task to claim. A mailbox reply alone is not enough:
 the role must `board_finish` that task with evidence. A writer that does not finish stops
-the run with `board_missing`. A reviewer that does not finish is a straggler: its reply
-is dropped, the other reviews decide, and the run records it under `board_missing` /
-`no_reply`. The board journal is the record of who claimed what and what evidence they
-left.
+the run with `board_missing`. A reviewer that does not finish is a straggler: a `CLEAN`
+reply is dropped and the other reviews decide, but a `NEEDS_FIX` reply is kept, so a
+missing board entry cannot hide a defect. The run records the missing reviewer under
+`board_missing` / `no_reply`; the board journal is the record of who claimed what and what
+evidence they left.
 
 The three artifacts a run leaves are named by hash in the ledger: the patch
 (`sha256[:16]` of `git diff HEAD`), the plan (`sha256[:16]` of `plan.md`) and the

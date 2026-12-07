@@ -139,10 +139,18 @@ def sendback_letter(round_no, replies):
 
 
 def classify(body):
-    """A review reply as the director reads it: NEEDS_FIX wins over CLEAN."""
-    text = body or ""
-    if "NEEDS_FIX" in text:
+    """A review reply as the director reads it: the first non-empty line is the verdict.
+
+    The prompt asks for exactly `CLEAN` or `NEEDS_FIX` on that line. Reading the first
+    line, not the whole body, matters: an explanation may say "not NEEDS_FIX" while the
+    verdict is CLEAN, and a substring rule would turn that into a send-back. A reply that
+    does not start with a verdict is `unclear`, not guessed.
+    """
+    text = (body or "").strip()
+    first = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    first = first.lstrip("*`_# ").upper()
+    if first.startswith("NEEDS_FIX"):
         return "NEEDS_FIX"
-    if "CLEAN" in text:
+    if first.startswith("CLEAN"):
         return "CLEAN"
     return "unclear"

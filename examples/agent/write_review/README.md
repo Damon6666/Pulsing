@@ -130,14 +130,15 @@ verdict is `acceptance_failed`. `acceptance_required = true` makes a task withou
 acceptance check fail as `acceptance_missing`. The result, its exit code, its duration
 and the hash of its output are in the round entry, `result.json` and the ledger. If the
 task directory has a `test.patch`, acceptance applies it before the command and reverts
-it afterwards, so hidden tests never reach the writer's working tree.
+it afterwards, so the hidden tests are not left in the writer's working tree.
 
 **Board gate** (`mode = "hybrid"`, needs a pulsing build with `pulsing.board`). Every
 worker gets a `pulsing-board` MCP server beside its mailbox. The director opens one board
 task per role and round; the writer and each reviewer must `board_finish` it with evidence.
 A writer that does not finish stops the run with `board_missing`. A reviewer that does not
-finish is a straggler: its reply is dropped, the other reviews decide the round. The tasks
-and their evidence are in `<run>/board/<board>.jsonl`.
+finish is a straggler: a `CLEAN` reply is dropped and the other reviews decide the round,
+but a `NEEDS_FIX` reply is kept, because a missing board entry must not hide a defect. The
+tasks and their evidence are in `<run>/board/<board>.jsonl`.
 
 ## Which model answers
 
