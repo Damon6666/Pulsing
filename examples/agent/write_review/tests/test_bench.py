@@ -839,26 +839,54 @@ class TestReport:
         row = {"input_tokens": 1000, "cached_input_tokens": 800, "output_tokens": 100}
         assert bench_report.billed(row) == 300
 
-    def test_under_a_time_limit_a_sample_that_needed_longer_fails(self):
+    def test_under_a_time_limit_an_attempt_that_needed_longer_fails(self):
         def sample(seconds, passed):
-            return {"seconds": seconds, "passed": passed}
+            return {"sessions": [seconds], "passed": passed}
 
-        samples = [
+        single = [
             sample(10, True),
             sample(20, False),
             sample(30, True),
             sample(40, True),
         ]
-        limits = bench_report.under_time_limits(samples, (25, 40, 60))
-        assert limits == {
-            25: 0.25,
-            40: 0.75,
-        }, "at 25 the three that needed longer would have been stopped there: they fail"
-        assert bench_report.under_time_limits([], (25, 40)) == {}
-        assert bench_report.under_time_limits([sample(40, True)], (25, 40, 60)) == {
-            25: 0.0,
-            40: 1.0,
-        }, "stopped at the limit, and what it wrote passed"
+        teams = {"team": [sample(40, True), sample(50, True)]}
+        limits = bench_report.under_limits(single, teams, (25, 40, 60))
+        assert list(limits) == [
+            25,
+            40,
+            60,
+        ], "up to the longest session of them all, and the first limit past it"
+        assert (
+            limits[25]["single"]["pass"] == 0.25
+        ), "at 25 the three that needed longer would have been stopped there: they fail"
+        assert limits[40]["single"] == {"pass": 0.75, "agent_seconds": 25.0}
+        assert limits[25]["team"]["pass"] == 0.0 and limits[40]["team"]["pass"] == 0.5
+        # at 25 a single sample costs 20 seconds on average and the team 25: one sample
+        assert (limits[25]["team"]["k"], limits[25]["team"]["B"]) == (1, 0.25)
+        # at 60 nobody is stopped: the team passes both, and costs 45 seconds, which
+        # is one whole single sample of 25 seconds, and a fraction of another
+        assert (limits[60]["team"]["pass"], limits[60]["team"]["k"]) == (1.0, 1)
+        assert bench_report.under_limits([], {}, (25, 40)) == {}
+        alone = bench_report.under_limits([sample(40, True)], {}, (25, 40, 60))
+        assert (
+            alone[40]["single"]["pass"] == 1.0
+        ), "stopped at the limit, and what it wrote passed"
+
+    def test_the_sessions_of_an_attempt(self):
+        def record(seconds):
+            return {"seconds": seconds}
+
+        assert bench_report.sessions_of({"session_seconds": 12.0}) == [12.0]
+        assert bench_report.sessions_of({"workers": None, "planner": record(3)}) == [
+            0.0
+        ]
+        team = {"workers": [record(5), record(7)], "planner": record(2), "merger": None}
+        assert bench_report.sessions_of(team) == [5.0, 7.0, 2.0]
+        assert bench_report.sessions_of(dict(team, merger=record(4), planner=None)) == [
+            5.0,
+            7.0,
+            4.0,
+        ]
 
     def test_independent_sampling_buys_whole_samples(self):
         single = [
@@ -912,27 +940,43 @@ class TestReport:
                     task="tasks_synth8",
                     agent_seconds=200,
                     wall_seconds=60,
+                    workers=[{"seconds": 100}, {"seconds": 100}],
                 ),
             )
-        rows, single = bench_report.matrix_rows(out, "matrix_synth8", draws=200)
+        rows, (_, _, limits) = bench_report.matrix_rows(out, "matrix_synth8", draws=200)
         assert [row["kind"] for row in rows] == ["single", "team-iso"]
         assert (rows[0]["passes"], rows[0]["n"], rows[0]["billed"]) == (2, 4, 1100)
-        assert "against_sampling" not in rows[0]
+        assert "against_sampling" not in rows[0] and "under_limits" not in rows[0]
         team = rows[1]["against_sampling"]
         assert (team["tokens"]["k"], team["agent-s"]["k"]) == (1, 2)
         assert (team["tokens"]["B"], team["tokens"]["C"]) == (0.5, 1.0)
         assert team["fisher_p"] == pytest.approx(6 / 14, abs=0.01)
         assert team["agent-s"]["diff"]["ahead"] > 0.9
-        assert bench_report.under_time_limits(single) == {
-            60: 0.0,
-            120: 0.5,
-        }, "every sample took 100 seconds: under a limit of 60 none of them finishes"
+        assert list(limits) == [
+            60,
+            120,
+        ], "up to the longest session, and the first limit past it"
+        assert (
+            limits[60]["single"]["pass"] == 0.0
+        ), "every sample took 100 seconds: under a limit of 60 none of them finishes"
+        assert limits[120]["single"] == {"pass": 0.5, "agent_seconds": 100.0}
+        assert limits[120]["team-iso"] == {
+            "pass": 1.0,
+            "agent_seconds": 200.0,
+            "k": 2,
+            "B": 0.75,
+        }, "two writers of 100 seconds cost two single samples"
+        assert limits[60]["team-iso"]["pass"] == 0.0, "its writers needed 100 seconds"
+        assert (
+            rows[1]["under_limits"][120]["k"] == 2
+        ), "a team row carries its own line of the table"
         bench_report.report(out, ["matrix_synth8", "matrix_none"], draws=100)
         text = capsys.readouterr().out
         assert "=== matrix_synth8  (tasks_synth8)" in text
         assert "=== matrix_none: no finished attempt" in text
         assert "against independent sampling that costs the same" in text
-        assert "single under a time limit (a sample that needed longer fails)" in text
+        assert "-- under a time limit per agent" in text
+        assert "   60 single" in text and "  120 team-iso" in text
 
 
 class TestPlan:

@@ -17,9 +17,12 @@ resamples in which the team is ahead. Few attempts make both wide: that is what 
 data says. `Fisher p` is the two-sided test of the team's passes against the single
 agent's: how much the two verdicts could be the same coin, cost aside.
 
-For the single agent, the pass rate under tighter and tighter time limits: a sample
-that needed longer than the limit counts as a failure, since it would have been
-stopped there. That is the curve a per-agent budget moves along.
+Then the same under tighter and tighter time limits per agent. Every session is taken
+to be stopped at the limit, and an attempt that needed longer than that fails, since
+it would have been cut off there: for the single agent that gives its pass rate under
+a budget, and for a team what it still passes. With what each costs under the limit,
+independent sampling is put next to it again. That is the curve a per-agent budget
+moves along, and where a team has the better of it.
 """
 
 from __future__ import annotations
@@ -66,6 +69,17 @@ def fisher(passes_a, total_a, passes_b, total_b):
     )
 
 
+def sessions_of(result):
+    """How long every session of an attempt ran: the one of a single agent, or the
+    planner, the writers and the merger of a team."""
+    if result.get("workers") is None:
+        return [result.get("session_seconds") or 0.0]
+    records = list(result["workers"]) + [
+        record for record in (result.get("merger"), result.get("planner")) if record
+    ]
+    return [record.get("seconds") or 0.0 for record in records]
+
+
 def attempts_of(kind_dir):
     """The finished attempts of one kind, each with its verdict and what it cost."""
     out = []
@@ -82,8 +96,7 @@ def attempts_of(kind_dir):
                 "agent_seconds": row["agent_seconds"],
                 "wall_seconds": row["wall_seconds"],
                 "untallied": row["untallied"],
-                # how long the one session ran; a team has no such number
-                "seconds": result.get("session_seconds") or 0.0,
+                "sessions": sessions_of(result),
             }
         )
     return out
@@ -144,21 +157,13 @@ def ahead(team, single, cost, draws, seed=0):
     }
 
 
-def under_time_limits(samples, limits=LIMITS):
-    """The single agent's pass rate under each time limit: a sample that needed longer
-    than the limit counts as a failure, since it would have been stopped there. The
-    limits end with the first one no sample ran past."""
-    if not samples:
-        return {}
-    longest = max(sample["seconds"] for sample in samples)
-    kept = [limit for limit in limits if limit < longest]
-    return {
-        limit: round(
-            sum(s["passed"] and s["seconds"] <= limit for s in samples) / len(samples),
-            2,
-        )
-        for limit in kept + [next((x for x in limits if x >= longest), limits[-1])]
-    }
+def fisher_team(team, single):
+    return fisher(
+        sum(s["passed"] for s in team),
+        len(team),
+        sum(s["passed"] for s in single),
+        len(single),
+    )
 
 
 def compare(team, single, draws):
@@ -176,13 +181,68 @@ def compare(team, single, draws):
     return out
 
 
-def fisher_team(team, single):
-    return fisher(
-        sum(s["passed"] for s in team),
-        len(team),
-        sum(s["passed"] for s in single),
-        len(single),
+def under_limit(samples, limit):
+    """Under a time limit for every agent: the pass rate and the agent-seconds per
+    attempt. Every session is taken to be stopped at the limit, and an attempt that
+    needed longer than that fails, since it would have been cut off there."""
+    if not samples:
+        return 0.0, 0.0
+    passed = sum(
+        sample["passed"] and max(sample["sessions"]) <= limit for sample in samples
     )
+    spent = statistics.fmean(
+        sum(min(seconds, limit) for seconds in sample["sessions"]) for sample in samples
+    )
+    return round(passed / len(samples), 3), round(spent, 1)
+
+
+def under_limits(single, teams, limits=LIMITS):
+    """For every time limit per agent, up to the longest session: the single agent's
+    pass rate and cost, and for each team kind its pass rate, and the samples that
+    cost the same and what they reach."""
+    every = single + [sample for team in teams.values() for sample in team]
+    if not every:
+        return {}
+    longest = max(max(sample["sessions"]) for sample in every)
+    kept = [limit for limit in limits if limit < longest]
+    table = {}
+    for limit in kept + [next((x for x in limits if x >= longest), limits[-1])]:
+        reach, unit = under_limit(single, limit)
+        row = {"single": {"pass": reach, "agent_seconds": unit}}
+        for kind, team in teams.items():
+            passed, spent = under_limit(team, limit)
+            count = int(spent // unit) if unit > 0 else 0
+            row[kind] = {
+                "pass": passed,
+                "agent_seconds": spent,
+                "k": count,
+                "B": round(1 - (1 - reach) ** count, 3),
+            }
+        table[limit] = row
+    return table
+
+
+def show_limits(table, kinds):
+    """The limits table, one line per limit and kind. For the single agent the line is
+    its own pass rate under the limit; `k` is then 1 and B the same rate."""
+    print(
+        "-- under a time limit per agent (every session is stopped there; "
+        "an attempt that needed longer fails)"
+    )
+    head = (
+        f"{'limit':>6s} {'kind':28s} {'pass':>5s} {'agent-s':>8s} {'k':>2s} {'B':>5s} "
+        f"{'C-B':>6s}"
+    )
+    print(head)
+    print("-" * len(head))
+    for limit, row in table.items():
+        for kind in ["single"] + list(kinds):
+            part = row[kind]
+            reach = part["pass"] if kind == "single" else part["B"]
+            print(
+                f"{limit:>6d} {kind:28s} {part['pass']:>5.2f} {part['agent_seconds']:>8.1f} "
+                f"{part.get('k', 1):>2d} {reach:>5.2f} {part['pass'] - reach:>+6.2f}"
+            )
 
 
 def kinds_of(root, name):
@@ -200,9 +260,12 @@ def kinds_of(root, name):
 
 def matrix_rows(root, name, draws=2000):
     """One record per kind of a matrix: its verdict, its cost, and for a team what
-    independent sampling reaches for the same cost. What `--json` prints."""
+    independent sampling reaches for the same cost, and under every time limit. What
+    `--json` prints."""
     kinds = kinds_of(root, name)
     single = next((v for k, v in kinds.items() if k.startswith("single")), [])
+    teams = {k: v for k, v in kinds.items() if not k.startswith("single")}
+    limits = under_limits(single, teams) if single else {}
     rows = []
     for kind, attempts in kinds.items():
         row = {
@@ -212,16 +275,17 @@ def matrix_rows(root, name, draws=2000):
             "task": attempts[0]["task"],
             **verdict_of(attempts),
         }
-        if not kind.startswith("single") and single:
+        if kind in teams and single:
             row["against_sampling"] = compare(attempts, single, draws)
+            row["under_limits"] = {limit: row_[kind] for limit, row_ in limits.items()}
         rows.append(row)
-    return rows, single
+    return rows, (single, teams, limits)
 
 
 def report(root, names, draws=2000):
     root = pathlib.Path(root)
     for name in names:
-        rows, single = matrix_rows(root, name, draws)
+        rows, (single, teams, limits) = matrix_rows(root, name, draws)
         if not rows:
             print(f"=== {name}: no finished attempt")
             continue
@@ -244,8 +308,7 @@ def report(root, names, draws=2000):
                 f"{row['agent_seconds']:>8.1f} {row['wall_seconds']:>7.1f} {row['billed']:>9.0f} "
                 f"{str(per_pass):>9s} {row['untallied']:>9.1f}"
             )
-        teams = [row for row in rows if "against_sampling" in row]
-        if teams:
+        if teams and single:
             print("-- against independent sampling that costs the same")
             head = (
                 f"{'kind':28s} {'same cost as':>12s} {'k':>3s} {'B':>6s} {'C':>6s} "
@@ -253,8 +316,10 @@ def report(root, names, draws=2000):
             )
             print(head)
             print("-" * len(head))
-            for row in teams:
-                against = row["against_sampling"]
+            for row in rows:
+                against = row.get("against_sampling")
+                if not against:
+                    continue
                 for label, _ in COSTS:
                     part = against[label]
                     diff = part["diff"] or {"low": 0.0, "high": 0.0, "ahead": 0.0}
@@ -264,12 +329,9 @@ def report(root, names, draws=2000):
                         f"{part['C']:>6.2f} {span:>22s} {diff['ahead']:>7.2f} "
                         f"{against['fisher_p']:>8.2f}"
                     )
+            show_limits(limits, list(teams))
         if single:
-            times = sorted(sample["seconds"] for sample in single)
-            print(
-                "single under a time limit (a sample that needed longer fails): "
-                f"{under_time_limits(single)}"
-            )
+            times = sorted(max(sample["sessions"]) for sample in single)
             print(
                 f"single session seconds: min {times[0]:.0f}, median "
                 f"{times[len(times) // 2]:.0f}, max {times[-1]:.0f}"
