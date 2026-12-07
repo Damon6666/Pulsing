@@ -1,7 +1,5 @@
 """Optional MCP adapter for the team board. It runs no agent loop."""
 
-from __future__ import annotations
-
 import os
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
