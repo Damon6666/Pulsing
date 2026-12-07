@@ -1,7 +1,5 @@
 """Optional MCP adapter. It runs no agent loop and never accepts a sender identity."""
 
-from __future__ import annotations
-
 import os
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
