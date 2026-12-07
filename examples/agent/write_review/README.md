@@ -3,7 +3,7 @@
 One writer implements a change request. One reviewer per check of a checklist reviews
 the change. A coordinator decides when to review, when to send the change back and when
 to stop. **The coordinator is a program, not a model**, and the agents talk to it through
-Pulsing actor mailboxes. Three gates are code, not suggestions: an optional plan before
+Pulsing actor mailboxes. The gates are code, not suggestions: an optional plan before
 the writer starts, a whole-run budget, and an acceptance command whose exit code is the
 final verdict.
 
@@ -65,6 +65,7 @@ A run writes `runs/<time>-<repo>/`:
 | `mail/director/mail-events.jsonl` | The mailboxes' own event log |
 | `state.json` | The director's checkpoint: phase, round, letters, verdicts so far |
 | `mailboxes/*.jsonl` | One journal per mailbox: its letters, states, leases and claim tokens |
+| `board/<board>.jsonl` | Hybrid mode: the board tasks, claims, evidence and typed notes |
 
 The mailboxes' log reads back as one document with the mailbox replay tool:
 
@@ -127,7 +128,16 @@ the writer's working tree after a review round is all CLEAN, and its exit code d
 sent back to the writer like a review, within `max_rounds`; after the last round the
 verdict is `acceptance_failed`. `acceptance_required = true` makes a task without any
 acceptance check fail as `acceptance_missing`. The result, its exit code, its duration
-and the hash of its output are in the round entry, `result.json` and the ledger.
+and the hash of its output are in the round entry, `result.json` and the ledger. If the
+task directory has a `test.patch`, acceptance applies it before the command and reverts
+it afterwards, so hidden tests never reach the writer's working tree.
+
+**Board gate** (`mode = "hybrid"`, needs a pulsing build with `pulsing.board`). Every
+worker gets a `pulsing-board` MCP server beside its mailbox. The director opens one board
+task per role and round; the writer and each reviewer must `board_finish` it with evidence.
+A writer that does not finish stops the run with `board_missing`. A reviewer that does not
+finish is a straggler: its reply is dropped, the other reviews decide the round. The tasks
+and their evidence are in `<run>/board/<board>.jsonl`.
 
 ## Which model answers
 
@@ -208,6 +218,9 @@ Every key of `team.toml` is optional.
 | `acceptance_command` | `""` | Empty: run `<task>/acceptance`, if it exists |
 | `acceptance_timeout_secs` | `900` | Hard cap for one acceptance run |
 | `acceptance_required` | `false` | True: a task with no acceptance check fails |
+| `mode` | `"directed"` | `directed` (letters only) or `hybrid` (letters + board claims and evidence) |
+| `board_tools` | `false` | Deprecated alias that enables hybrid |
+| `board` | `"team"` | The board name used in hybrid mode |
 
 The built-in checklist has eight checks, one reviewer each: `relevance`, `tests`,
 `scope`, `logic`, `edge`, `api`, `deps`, `regression` (see
@@ -281,6 +294,6 @@ No model and no Codex needed; the workers follow scripts on real Pulsing mailbox
 python -m pytest examples/agent/write_review -q
 ```
 
-On the published `pulsing` 0.1.7 this is 42 passed, 1 skipped: the resume test needs a
-build with durable mailboxes (`mailbox_state_dir`). On this branch's mailbox build it is
-43 passed.
+On the published `pulsing` 0.1.7 this is 45 passed, 5 skipped: the resume test needs a
+build with durable mailboxes (`mailbox_state_dir`) and the board tests need
+`pulsing.board`. With this branch's mailbox build and the board build it is 50 passed.
