@@ -18,6 +18,7 @@ pytest.importorskip("pulsing.mailbox")
 
 import bench_matrix  # noqa: E402
 import bench_perfunction  # noqa: E402
+import bench_report  # noqa: E402
 import bench_single  # noqa: E402
 import bench_synthgen  # noqa: E402
 import bench_team  # noqa: E402
@@ -652,6 +653,25 @@ def _plannerless(tmp_path):
     )
     path.chmod(0o755)
     return path
+
+
+class TestReport:
+    def test_the_fisher_test_of_two_pass_counts(self):
+        assert (
+            bench_report.fisher(4, 4, 0, 8) < 0.01
+        ), "four of four against none of eight"
+        assert bench_report.fisher(2, 4, 4, 8) == pytest.approx(1.0, abs=0.01)
+        assert bench_report.fisher(0, 0, 0, 5) == 1.0
+
+    def test_billed_tokens_leave_the_cached_ones_out(self):
+        row = {"input_tokens": 1000, "cached_input_tokens": 800, "output_tokens": 100}
+        assert bench_report.billed(row) == 300
+
+    def test_under_a_time_limit_only_the_samples_within_it_count(self):
+        samples = [(10, True, 0), (20, False, 0), (30, True, 0), (40, True, 0)]
+        limits = bench_report.under_time_limits(samples, (25, 40, 60))
+        assert limits == {25: 0.5, 40: 0.75, 60: 0.75}
+        assert bench_report.under_time_limits([], (25, 40)) == {25: 0.0, 40: 0.0}
 
 
 class TestPlan:
