@@ -60,13 +60,36 @@ def right(path, name):
         return False
 
 
+def owned_by(result, split):
+    """The functions every writer owned, by writer name. The split prepared with the
+    task says so, unless a session planned this attempt: then its plan does, by the
+    files it gave each writer."""
+    task_split = {
+        subtask["name"]: subtask["functions"] for subtask in split["subtasks"]
+    }
+    if not result.get("planned"):
+        return task_split
+    module_of = {
+        f"synthlib/{name}.py": name for names in task_split.values() for name in names
+    }
+    return {
+        writer["name"]: [
+            module_of[path] for path in writer.get("files") or [] if path in module_of
+        ]
+        for writer in result.get("workers") or []
+    }
+
+
 def evaluate(result_path, task_dir):
     """The per-function record of one attempt, read from its result.json."""
     result = json.loads(pathlib.Path(result_path).read_text(encoding="utf-8"))
     split = json.loads(
         (pathlib.Path(task_dir) / "split.json").read_text(encoding="utf-8")
     )
-    owned = {subtask["name"]: subtask["functions"] for subtask in split["subtasks"]}
+    owned = owned_by(result, split)
+    every = sorted(
+        {name for subtask in split["subtasks"] for name in subtask["functions"]}
+    )
     worktree = pathlib.Path(result["worktree"])
     record = {
         "run": result["run"],
@@ -76,9 +99,7 @@ def evaluate(result_path, task_dir):
             and not (result.get("acceptance") or {}).get("errors")
         ),
         "merged": {
-            name: right(worktree / "synthlib" / f"{name}.py", name)
-            for names in owned.values()
-            for name in names
+            name: right(worktree / "synthlib" / f"{name}.py", name) for name in every
         },
         "local": {},
     }
