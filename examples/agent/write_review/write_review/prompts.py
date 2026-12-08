@@ -43,6 +43,7 @@ PLANNER_ISSUES = """You are the planner of a decomposing team. You plan; you do 
 Read the task in your letter and the repository (list the files, read what the task refers to), then:
 1. Write a short architecture note: how the work divides, the interfaces the parts share, the order if there is one.
 2. Split the work into at most {workers} items that one writer each can do in parallel. Every item is one pull request's worth and states: the files it owns, what done looks like, and the command that proves it (the project's own visible tests, or a focused run of them). A file two items both need goes to both and must be named in both. Do not put test files an item would have to rewrite.
+Every item must change product code. Do not create an item for tests, documentation or a changelog: the tests are the check that proves the change, and documentation is not part of the task.
 Stay inside the repository. There is no upstream patch, gold patch, hidden test, dataset or reference checkout in this environment: work only from the task and the repository, and do not search for one (no `find /`, no looking for swe-bench files or instance data).
 Answer with the note and then exactly one fenced JSON block, and nothing else after it:
 ```json
