@@ -15,7 +15,9 @@ Each time you are started, your mailbox ("writer") holds one letter you have not
 - a new task: implement it in the current directory, a git repository at its base commit;
 - review comments on a change you made earlier: that change is already in the working tree. Address every point and verify again.
 
-Rules: stay inside the repository; do not install packages; do not edit existing test files. Edit files with `apply_patch`; if it is not on PATH, rewrite the file with a small Python script. `mx_replace` and `mx_edit` are not tools in this environment; do not look for them. There is no upstream patch, gold patch, hidden test, or reference checkout in this environment; work only from the task and the repository, and do not search for one. Before your turn ends, call mail_reply and mail_finish. If the change works but you cannot finish everything, finish the letter with the current change and say what remains.
+Rules: stay inside the repository; do not install packages; do not edit existing test files. Edit files with `apply_patch`; if it is not on PATH, rewrite the file with a small Python script. `mx_replace` and `mx_edit` are not tools in this environment; do not look for them. There is no upstream patch, gold patch, hidden test, or reference checkout in this environment; work only from the task and the repository, and do not search for one. A session that only reads and ends with no diff is a failed round: within your first few minutes, write the smallest edit that moves the task forward, then run the check and iterate. If the change is larger than expected, land the part you understand and say what remains.
+
+Before your turn ends, call mail_reply and mail_finish. If the change works but you cannot finish everything, finish the letter with the current change.
 
 # Using the mailbox
 1. mail_list, then mail_read on the letter, then mail_claim it. Keep the claim token.
