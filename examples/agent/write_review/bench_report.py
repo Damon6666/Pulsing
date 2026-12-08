@@ -43,6 +43,9 @@ import statistics
 import bench_matrix
 
 LIMITS = (60, 120, 180, 240, 300, 420, 600, 900, 1200, 1800)
+# A session stopped at its limit is stopped a moment after it: the wait polls once a
+# second. That moment is not work that a limit of the matrix's own timeout would forbid.
+LIMIT_SLACK = 2.0
 COSTS = (("tokens", "billed"), ("agent-s", "agent_seconds"))
 
 
@@ -196,7 +199,8 @@ def under_limit(samples, limit):
     if not samples:
         return 0.0, 0.0
     passed = sum(
-        sample["passed"] and max(sample["sessions"]) <= limit for sample in samples
+        sample["passed"] and max(sample["sessions"]) <= limit + LIMIT_SLACK
+        for sample in samples
     )
     spent = statistics.fmean(
         sum(min(seconds, limit) for seconds in sample["sessions"]) for sample in samples
