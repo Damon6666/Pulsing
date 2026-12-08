@@ -8,9 +8,10 @@ this is the vertical team (verification and repair), not the decomposing one.
 
     python bench_pulsing.py --task <task> --config <team.toml> --out <runs>
 
-The attempt is judged and costed like the others: the acceptance is the verdict, and
-the cost is every session the team ran -- writer, reviewers, planner -- with their
-tokens, read the same way as a single agent's.
+An attempt runs in a process of its own, the way the example is deployed: the Pulsing
+runtime of one team holds its mailboxes under fixed names, so two teams cannot share
+one runtime. The matrix calls `attempt` with the config path and gets the child's
+result back; `sessions=` runs the team here instead (the scripted tests do that).
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ import asyncio
 import hashlib
 import json
 import pathlib
+import subprocess
+import sys
 import time
 
 import pulsing as pul
@@ -35,7 +38,7 @@ _lock = None
 
 
 async def _start(cfg):
-    """The Pulsing runtime is one per process: a matrix runs several attempts at once."""
+    """The Pulsing runtime is one per process: `_attempt_here` runs one team."""
     global _lock
     if _started["done"]:
         return
@@ -53,9 +56,101 @@ def _usage(session):
     return getattr(session, "usage", None) if hasattr(session, "proc") else None
 
 
-async def attempt(task_dir, cfg, out_root, timeout=None, sessions=None):
+def _cap(cfg, timeout):
+    """How long one attempt may take: the rounds' own timeouts, and some room."""
+    rounds = max(1, cfg.get("max_rounds", 1))
+    sessions = cfg.get("writer_timeout_secs", 900) + cfg.get("reviewer_timeout_secs", 600)
+    return timeout or round(2.2 * rounds * sessions + cfg.get("acceptance_timeout_secs", 900))
+
+
+async def attempt(
+    task_dir, cfg, out_root, timeout=None, sessions=None, config_path=None, run_dir=None
+):
+    """One attempt: in a child process when this is a matrix call with a config path,
+    here when the caller brings its own sessions (scripted) or its own runtime."""
+    if sessions is None and config_path is not None:
+        return await _in_child(task_dir, cfg, out_root, timeout, config_path)
+    return await _attempt_here(task_dir, cfg, out_root, timeout, sessions, run_dir)
+
+
+async def _in_child(task_dir, cfg, out_root, timeout, config_path):
     task_dir = pathlib.Path(task_dir)
+    out_root = pathlib.Path(out_root)
     run_dir = worktree_mod.new_run_dir(out_root, task_dir.name)
+    args = [
+        sys.executable,
+        str(pathlib.Path(__file__).resolve()),
+        "--task",
+        str(task_dir),
+        "--config",
+        str(config_path),
+        "--out",
+        str(out_root),
+        "--run-dir",
+        str(run_dir),
+    ]
+    log_path = run_dir / "team.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    cap = _cap(cfg, timeout)
+    started = time.monotonic()
+    with log_path.open("wb") as log:
+        try:
+            completed = await asyncio.to_thread(
+                subprocess.run, args, stdout=log, stderr=subprocess.STDOUT, timeout=cap
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "task": task_dir.name,
+                "run": run_dir.name,
+                "worktree": str(run_dir / "worktree"),
+                "pulsing": True,
+                "verdict": "timed out",
+                "patch": False,
+                "wall_seconds": round(time.monotonic() - started, 1),
+                "agent_seconds": 0.0,
+                "sessions": [],
+                "tokens": {},
+                "items": {},
+                # the team was cut off from outside: not a verdict on it
+                "unfinished": True,
+                "untallied": 0,
+                "acceptance": None,
+            }
+    result_path = run_dir / "result.json"
+    if completed.returncode != 0 or not result_path.is_file():
+        tail = ""
+        try:
+            tail = log_path.read_text(encoding="utf-8", errors="replace")[-600:]
+        except OSError:
+            pass
+        return {
+            "task": task_dir.name,
+            "run": run_dir.name,
+            "worktree": str(run_dir / "worktree"),
+            "pulsing": True,
+            "verdict": f"the team exited {completed.returncode}",
+            "error": tail,
+            "patch": False,
+            "wall_seconds": round(time.monotonic() - started, 1),
+            "agent_seconds": 0.0,
+            "sessions": [],
+            "tokens": {},
+            "items": {},
+            "unfinished": True,
+            "untallied": 0,
+            "acceptance": None,
+        }
+    return json.loads(result_path.read_text(encoding="utf-8"))
+
+
+async def _attempt_here(task_dir, cfg, out_root, timeout=None, sessions=None, run_dir=None):
+    task_dir = pathlib.Path(task_dir)
+    run_dir = (
+        pathlib.Path(run_dir)
+        if run_dir is not None
+        else worktree_mod.new_run_dir(out_root, task_dir.name)
+    )
+    run_dir.mkdir(parents=True, exist_ok=True)
     worktree = run_dir / "worktree"
     worktree_mod.prepare(task_dir / "repo", worktree)
     task = (task_dir / "TASK.md").read_text(encoding="utf-8")
@@ -158,9 +253,14 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--timeout", type=float, default=None)
+    parser.add_argument(
+        "--run-dir", default=None, help="the directory of this attempt, made by the caller"
+    )
     args = parser.parse_args()
     cfg = config.load(args.config)
-    result = asyncio.run(attempt(args.task, cfg, args.out, args.timeout))
+    result = asyncio.run(
+        _attempt_here(args.task, cfg, args.out, args.timeout, run_dir=args.run_dir)
+    )
     print(json.dumps(result, indent=1))
 
 

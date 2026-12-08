@@ -163,13 +163,16 @@ async def wait_for_model(cfg):
             )
 
 
-async def _attempt(job, task_dir, cfg, out, timeout):
+async def _attempt(job, task_dir, cfg, out, timeout, config_path=None):
     if job["single"]:
         return await bench_single.attempt(
             task_dir, cfg, out / job["kind"], timeout, job.get("rounds", 1)
         )
     if job.get("pulsing"):
-        return await bench_pulsing.attempt(task_dir, cfg, out / job["kind"], timeout)
+        # one process per team: its Pulsing runtime holds the mailboxes by name
+        return await bench_pulsing.attempt(
+            task_dir, cfg, out / job["kind"], timeout, config_path=config_path
+        )
     return await bench_team.attempt(
         task_dir,
         cfg,
@@ -187,14 +190,14 @@ async def _attempt(job, task_dir, cfg, out, timeout):
 MAX_TRIES = 12  # attempts of one sample before it is given up on
 
 
-async def run_job(job, task_dir, cfg, out, timeout, gate):
+async def run_job(job, task_dir, cfg, out, timeout, gate, config_path=None):
     """One sample: an attempt the model answered. An attempt with a session the model
     never answered stays on disk; it is repeated until one is whole, or `MAX_TRIES`
     times. A session stopped at its time limit got its answer: that is a sample."""
     async with gate:
         for tries in itertools.count():
             await wait_for_model(cfg)
-            result = await _attempt(job, task_dir, cfg, out, timeout)
+            result = await _attempt(job, task_dir, cfg, out, timeout, config_path)
             if not result.get("unfinished") or tries + 1 >= MAX_TRIES:
                 result["retries"] = tries
                 return result
@@ -436,7 +439,9 @@ async def main_async(args):
     async def one(job):
         nonlocal done
         try:
-            result = await run_job(job, args.task, cfg, out, args.timeout, gate)
+            result = await run_job(
+                job, args.task, cfg, out, args.timeout, gate, args.config
+            )
             mark = "PASS" if passed(result) else "FAIL"
             print(
                 f"{stamp()} [{done + 1}/{len(jobs)}] {job['kind']:32s} {mark} {why(result):16s}"
