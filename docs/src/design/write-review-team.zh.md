@@ -49,12 +49,12 @@ Codex CLI 能连上的模型都可以用。
 `acceptance_required` 会让没有验收检查的任务以 `acceptance_missing` 失败。轮次记录、
 `result.json` 和账本里都有退出码、耗时和输出的哈希。
 
-**看板门。** `mode = "hybrid"` 时，每个 worker 除信箱外还拿到一个 `pulsing-board` MCP
-server。调度程序在发信之前按 writer 和 reviewer、按轮次各开一个看板任务，信里写明该领哪个。只有信箱回信不算
-完成：角色必须带证据 `board_finish` 那个任务。writer 没有完成就是 `board_missing`，整次
-运行停止。reviewer 没有完成则是掉队者：`CLEAN` 回信被丢弃，其余审查继续裁决；`NEEDS_FIX`
-回信则保留，看板缺一条记录不能把缺陷藏掉。运行把缺记录的 reviewer 记进
-`board_missing` / `no_reply`。谁领了什么、留下了什么证据，看板 journal 是记录。
+**看板记录。** `mode = "hybrid"` 时，每个 worker 除信箱外还拿到一个 `pulsing-board` MCP
+server。调度程序在发信之前按 writer 和 reviewer、按轮次各开一个看板任务，信里写明该领哪个。
+看板是记录不是裁决者：补丁、回信、可见检查和验收运行决定轮次，没完成看板任务的角色只被记进
+`board_missing`（带状态与证据），不丢工作。`board_required = true` 时才变回门：writer 没有
+完成就是 `board_missing`，整次运行停止；reviewer 的 `CLEAN` 回信被丢弃，`NEEDS_FIX` 回信
+保留，看板缺一条记录不能把缺陷藏掉。谁领了什么、留下了什么证据，看板 journal 是记录。
 
 一次运行留下三件工件，账本里按哈希记名：补丁（`git diff HEAD` 的 `sha256[:16]`）、计划
 （`plan.md` 的 `sha256[:16]`）和验收输出。审查员从不读 writer 对自己改动的描述；结论也从不

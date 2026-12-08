@@ -62,15 +62,16 @@ output tail, within `max_rounds`, and after the last round it is `acceptance_fai
 `acceptance_missing`. The round entry, `result.json` and the ledger all carry the exit
 code, the duration and the hash of the output.
 
-**The board gate.** With `mode = "hybrid"`, every worker gets a `pulsing-board` MCP
+**The board record.** With `mode = "hybrid"`, every worker gets a `pulsing-board` MCP
 server beside its mailbox. Before sending a letter, the director opens one board task per
-writer and reviewer, per round; the letter names the task to claim. A mailbox reply alone is not enough:
-the role must `board_finish` that task with evidence. A writer that does not finish stops
-the run with `board_missing`. A reviewer that does not finish is a straggler: a `CLEAN`
-reply is dropped and the other reviews decide, but a `NEEDS_FIX` reply is kept, so a
-missing board entry cannot hide a defect. The run records the missing reviewer under
-`board_missing` / `no_reply`; the board journal is the record of who claimed what and what
-evidence they left.
+writer and reviewer, per round; the letter names the task to claim. The board is a record,
+not the arbiter: the diff, the replies, the visible checks and the acceptance run decide,
+and a role that leaves its task open is logged (`board_missing`, with the state and
+evidence) without losing its work. With `board_required = true` it becomes a gate: a
+writer that does not finish stops the run with `board_missing`, and a reviewer's `CLEAN`
+reply is dropped (a `NEEDS_FIX` reply is still kept, so a missing board entry cannot hide
+a defect). The board journal is the record of who claimed what and what evidence they
+left.
 
 The three artifacts a run leaves are named by hash in the ledger: the patch
 (`sha256[:16]` of `git diff HEAD`), the plan (`sha256[:16]` of `plan.md`) and the
