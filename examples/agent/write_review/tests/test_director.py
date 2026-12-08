@@ -1863,6 +1863,43 @@ class TestPlannerIssues:
         assert any(e.get("op") == "plan" for e in events(ledger))
 
     @pytest.mark.asyncio
+    async def test_an_empty_planner_gets_one_reminder_session(self, team, tmp_path):
+        """A planner that ends without a reply is started once more with the task and a
+        reminder in its letter; the second answer is the plan."""
+
+        def script(handle):
+            if handle.role == "planner":
+                return EMPTY if handle.nth == 1 else PLANNED
+            if handle.role == "left":
+                change(handle.worktree, "a = 2\n")
+                return "done"
+            if handle.role == "right":
+                return "done"
+            return "CLEAN"
+
+        res, _, _ = await drive(
+            team, tmp_path, script, plan_required=True, decompose="plan", writers=2
+        )
+        assert res["verdict"] == "clean"
+        assert [item["name"] for item in res["issues"]] == ["left", "right"]
+        planner = await letters_to("planner")
+        assert len(planner) == 2
+        assert "ended without a reply" in planner[1]
+        assert "TASK" in planner[1], "the reminder carries the task it must plan"
+
+    @pytest.mark.asyncio
+    async def test_two_empty_planners_are_plan_missing(self, team, tmp_path):
+        def script(handle):
+            return EMPTY if handle.role == "planner" else "CLEAN"
+
+        res, _, _ = await drive(
+            team, tmp_path, script, plan_required=True, decompose="plan", writers=2
+        )
+        assert res["verdict"] == "plan_missing"
+        assert "returned nothing" in res["error"]
+        assert len(await letters_to("planner")) == 2
+
+    @pytest.mark.asyncio
     async def test_a_refused_plan_starts_no_writer(self, team, tmp_path):
         res, _, _ = await drive(
             team,

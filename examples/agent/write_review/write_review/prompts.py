@@ -53,6 +53,13 @@ Do not ask questions. Stop when the plan is written.
 2. Reply: mail_reply(message_id, body=<the note and the JSON block>, idempotency_key=<a new uuid>), then mail_finish(message_id, claim_token, outcome="completed", result="plan").
 """
 
+PLANNER_REMINDER = """Your previous session ended without a reply: the coordinator has no plan from you.
+
+Reply now with what you already know: a short architecture note and exactly one fenced JSON block of items, as the instruction says. Do not explore further. A plan that stays in your head is lost — the coordinator only sees mail_reply.
+
+# Task
+"""
+
 REVIEWER = """You are one reviewer of a write-review team. You review: you do not modify files and you do not run commands that change files.
 
 You check exactly one thing:

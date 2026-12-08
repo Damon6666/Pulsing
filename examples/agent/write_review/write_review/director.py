@@ -742,6 +742,50 @@ async def run_team(
                         res["sessions"].append(session.record())
                         if outcome == "timeout" and _budget_spent(budget):
                             raise BudgetExhausted("wall-clock budget is spent")
+                        if outcome == "empty" and not res.get("plan_reminder"):
+                            # The planner read for its whole session and then ended
+                            # without the reply (a turn that fails, or a model that
+                            # answers in text). One fresh session, with the task and a
+                            # reminder in its letter, can still produce the plan.
+                            res["plan_reminder"] = True
+                            letter_id, state_ = await _ensure_letter(
+                                mail,
+                                PLANNER,
+                                "reminder",
+                                prompts.PLANNER_REMINDER + task,
+                                thread_id,
+                                letter_id,
+                            )
+                            if state_ not in DONE:
+                                session = await _start(
+                                    sessions,
+                                    PLANNER,
+                                    (
+                                        prompts.PLANNER_ISSUES.format(
+                                            workers=cfg["writers"]
+                                        )
+                                        if planned
+                                        else prompts.PLANNER
+                                    ),
+                                    True,
+                                    "plan-reminder",
+                                )
+                                outcome = await observe(
+                                    mail,
+                                    session,
+                                    letter_id,
+                                    thread_id,
+                                    budget.timeout(cfg["writer_timeout_secs"]),
+                                    cfg,
+                                    ledger,
+                                    reply_to=letter_id,
+                                )
+                                session.outcome = outcome
+                                res["sessions"].append(session.record())
+                                if outcome == "timeout" and _budget_spent(budget):
+                                    raise BudgetExhausted(
+                                        "wall-clock budget is spent"
+                                    )
                     found = await mail.replies_to(PLANNER, letter_id, thread_id)
                     reply = found[-1]["body"] if found else ""
                     text = (reply or "").strip()
