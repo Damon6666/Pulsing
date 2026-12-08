@@ -958,7 +958,7 @@ class TestBoardTools:
         await pul.init()
         try:
             mail = await TeamMail.start(tmp_path, board="team")
-            res, _, _ = await drive(mail, tmp_path, all_say("CLEAN"))
+            res, _, _ = await drive(mail, tmp_path, all_say("CLEAN"), board_required=True)
         finally:
             await pul.shutdown()
         assert res["verdict"] == "board_missing"
@@ -986,7 +986,7 @@ class TestBoardTools:
         await pul.init()
         try:
             mail = await TeamMail.start(tmp_path, board="team")
-            res, _, _ = await drive(mail, tmp_path, script, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team", board_required=True)
         finally:
             await pul.shutdown()
         assert res["verdict"] == "clean"
@@ -1019,7 +1019,7 @@ class TestBoardTools:
         await pul.init()
         try:
             mail = await TeamMail.start(tmp_path, board="team")
-            res, _, _ = await drive(mail, tmp_path, script, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team", board_required=True)
         finally:
             await pul.shutdown()
         assert (
@@ -1054,7 +1054,7 @@ class TestBoardTools:
         await pul.init()
         try:
             mail = await TeamMail.start(tmp_path, board="team")
-            res, _, _ = await drive(mail, tmp_path, script, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team", board_required=True)
         finally:
             await pul.shutdown()
         assert res["rounds"] == 2, "the unrecorded NEEDS_FIX sends the change back"
@@ -1066,6 +1066,66 @@ class TestBoardTools:
         }
         assert first["no_reply"] == [], "the negative verdict is a reply"
         assert res["verdict"] == "clean"
+
+    @pytest.mark.asyncio
+    async def test_an_open_board_task_is_a_record_not_a_block(self, tmp_path):
+        """By default the board is advisory: a team that never touches it still gets a
+        judged round from its diff, its replies and the checks. The states are kept."""
+        pytest.importorskip("pulsing.board")
+
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            res, _, _ = await drive(mail, tmp_path, all_say("CLEAN"), board="team")
+        finally:
+            await pul.shutdown()
+        assert res["verdict"] == "clean"
+        entry = res["round_log"][0]
+        assert entry["writer_board"]["state"] == "open"
+        assert entry["board_missing"] == ["review_logic", "review_edge"]
+        assert entry["verdicts"] == {
+            "review_logic": "CLEAN",
+            "review_edge": "CLEAN",
+        }, "an open board task does not throw away a reviewer's reply"
+
+    @pytest.mark.asyncio
+    async def test_open_writer_boards_are_logged_for_every_part(self, tmp_path):
+        """The decomposed path records one board state per part and keeps going."""
+        pytest.importorskip("pulsing.board")
+        task = tmp_path / "task"
+        task.mkdir()
+        (task / "split.json").write_text(
+            json.dumps(
+                {
+                    "subtasks": [
+                        {"name": "w0", "files": ["x.py"], "brief": "change x"},
+                        {"name": "w1", "files": ["y.py"], "brief": "nothing"},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        def script(handle):
+            if handle.role == "w0":
+                change(handle.worktree, "a = 2\n")
+            return "done" if handle.role.startswith("w") else "CLEAN"
+
+        await pul.init()
+        try:
+            mail = await TeamMail.start(tmp_path, board="team")
+            res, _, _ = await drive(
+                mail, tmp_path, script, task_dir=task, writers=2, board="team"
+            )
+        finally:
+            await pul.shutdown()
+        assert res["verdict"] == "clean"
+        entry = res["round_log"][0]
+        assert entry["writers_board_open"] == ["w0", "w1"]
+        assert {name: item["state"] for name, item in entry["writers_board"].items()} == {
+            "w0": "open",
+            "w1": "open",
+        }
 
     @pytest.mark.asyncio
     async def test_a_reminder_can_reclaim_a_dead_writers_board_task(self, tmp_path):
@@ -1093,7 +1153,7 @@ class TestBoardTools:
         await pul.init()
         try:
             mail = await TeamMail.start(tmp_path, board="team")
-            res, _, _ = await drive(mail, tmp_path, script, board="team")
+            res, _, _ = await drive(mail, tmp_path, script, board="team", board_required=True)
             state = await mail.board.status("round1-writer")
         finally:
             await pul.shutdown()

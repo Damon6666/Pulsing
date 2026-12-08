@@ -95,6 +95,11 @@ DEFAULTS = {
     # evidence. Off by default; needs a pulsing build with pulsing.board.
     "board_tools": False,
     "board": "team",
+    # Whether an unfinished board task blocks the round. Off by default: the board is
+    # a record, not the arbiter. The pipeline's own artifacts (the diff, the replies,
+    # the visible check, the acceptance run) decide; board states are kept in the round
+    # log either way, so a run can still be audited for who recorded what.
+    "board_required": False,
     # The protocol preset this example implements. directed = letters only;
     # hybrid = letters plus board claims and evidence. emergent is a protocol preset
     # covered by the board tests, not by this fixed write-review pipeline.
@@ -204,6 +209,8 @@ def load(path=None, **overrides):
         raise ValueError("codex_home_template must be a path, or empty")
     if not isinstance(cfg["board_tools"], bool):
         raise ValueError("board_tools must be true or false")
+    if not isinstance(cfg["board_required"], bool):
+        raise ValueError("board_required must be true or false")
     if not isinstance(cfg["board"], str) or not cfg["board"]:
         raise ValueError("board must be a board name")
     if cfg["mode"] not in ("directed", "hybrid", "emergent"):

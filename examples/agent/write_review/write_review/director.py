@@ -283,7 +283,11 @@ async def wait_patch(
             subject, body = "reminder", prompts.REMINDER_NO_CHANGE
         else:
             session = await _start(
-                sessions, WRITER, prompts.WRITER, False, f"{tag}-writer-{n}"
+                sessions,
+                WRITER,
+                prompts.writer_prompt(letter_id=letter_id, body=body),
+                False,
+                f"{tag}-writer-{n}",
             )
             outcome = await observe(
                 mail,
@@ -349,7 +353,11 @@ async def wait_writers(
             states[role] = "answered"
             return
         session = await _start(
-            sessions, role, prompts.writer_prompt(role), False, f"{tag}-{role}"
+            sessions,
+            role,
+            prompts.writer_prompt(role, letter_id=letter_id, body=body),
+            False,
+            f"{tag}-{role}",
         )
         outcome = await observe(
             mail,
@@ -528,7 +536,7 @@ async def review_round(
             }
             if state["state"] != "completed":
                 record["board_missing"].append(role)
-        if record["board_missing"]:
+        if record["board_missing"] and cfg.get("board_required"):
             # A reviewer that did not finish its board task has no verdict, even if its
             # mailbox holds a reply. The writer gate failed earlier; a missing reviewer
             # is a straggler, not a reason to throw away the other reviews. A negative
@@ -881,16 +889,20 @@ async def run_team(
                                 "artifacts": state.get("artifacts", []),
                             }
                         entry["writers_board"] = boards
-                        unfinished = [
+                        open_parts = [
                             name
                             for name, board in boards.items()
                             if board["state"] != "completed"
                         ]
-                        if unfinished:
+                        entry["writers_board_open"] = open_parts
+                        # The board is a record, not the arbiter: a writer that wrote a
+                        # valid change but left its board task open is audited here and
+                        # does not lose the round. Only board_required makes it block.
+                        if open_parts and cfg.get("board_required"):
                             res["verdict"] = "board_missing"
                             res["error"] = (
                                 "writers did not finish their board tasks: "
-                                f"{unfinished}"
+                                f"{open_parts}"
                             )
                             phase = "done"
                             save()
@@ -904,7 +916,7 @@ async def run_team(
                             "evidence": state.get("evidence", ""),
                             "artifacts": state.get("artifacts", []),
                         }
-                        if state["state"] != "completed":
+                        if state["state"] != "completed" and cfg.get("board_required"):
                             res["verdict"] = "board_missing"
                             res["error"] = (
                                 f"the writer did not finish board task {task_name}: "

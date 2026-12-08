@@ -142,11 +142,13 @@ hidden `test.patch` is applied and reverted on the host by code.
 
 **Board gate** (`mode = "hybrid"`, needs a pulsing build with `pulsing.board`). Every
 worker gets a `pulsing-board` MCP server beside its mailbox. The director opens one board
-task per writer and reviewer, per round; each of them must `board_finish` it with evidence.
-A writer that does not finish stops the run with `board_missing`. A reviewer that does not
-finish is a straggler: a `CLEAN` reply is dropped and the other reviews decide the round,
-but a `NEEDS_FIX` reply is kept, because a missing board entry must not hide a defect. The
-tasks and their evidence are in `<run>/board/<board>.jsonl`.
+task per writer and reviewer, per round, and records each task's state and evidence in the
+round log. The board is advisory by default: the diff, the replies, the visible checks and
+the acceptance run decide the round, so a worker that forgets `board_finish` does not lose
+its work. With `board_required = true` it becomes a gate: a writer that does not finish
+stops the run with `board_missing`, and a reviewer's `CLEAN` reply is dropped (a
+`NEEDS_FIX` reply is still kept, because a missing board entry must not hide a defect).
+The tasks and their evidence are in `<run>/board/<board>.jsonl`.
 
 ## Isolation
 

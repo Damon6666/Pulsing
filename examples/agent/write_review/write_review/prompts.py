@@ -129,11 +129,37 @@ def writer_letter(task, plan=None, part=None):
     return head + share + when + proof + "\n\n# Task\n" + body
 
 
-def writer_prompt(role=None):
-    """The writer's instruction, naming the mailbox it will find its letter in."""
-    if not role or role == "writer":
-        return WRITER
-    return WRITER.replace('("writer")', f'("{role}")')
+WRITER_MAILBOX_IN_PROMPT = """# Using the mailbox
+Your letter is already in this prompt: do not mail_list or mail_read it again. Its
+message id is {message_id}; claim it before you work, and finish it when you are done.
+1. mail_claim(message_id="{message_id}"). Keep the claim token.
+2. Do the work. Run the relevant tests with the project's own test command.
+3. Tell the coordinator: mail_reply(message_id="{message_id}", body=<a short summary>, idempotency_key=<a new uuid>) and mail_finish(message_id, claim_token, outcome="completed", result=<the same summary>).
+"""
+
+
+def writer_prompt(role=None, letter_id=None, body=None):
+    """The writer's instruction. With a letter id and body the letter is delivered in the
+    prompt itself: the worker skips the two mailbox round trips (list, read) and claims
+    it directly, which is both cheaper and one less place for a session to stall."""
+    text = WRITER
+    if letter_id:
+        text = text.replace(
+            'your mailbox ("writer") holds one letter you have not finished. '
+            "Read it and do what it asks",
+            "this prompt carries one letter you have not finished. Do what it asks",
+        )
+        cut = text.index("# Using the mailbox")
+        text = (
+            text[:cut]
+            + WRITER_MAILBOX_IN_PROMPT.format(message_id=letter_id)
+            + "\n# Your letter\n\n"
+            + str(body or "").rstrip()
+            + "\n"
+        )
+    if role and role != "writer":
+        text = text.replace('("writer")', f'("{role}")')
+    return text
 
 
 def board_note(task_name):
@@ -145,8 +171,7 @@ def board_note(task_name):
         f"Your work is recorded as `{task_name}` on the team board. Before starting, call "
         "board_tasks and board_claim it; keep the returned token. When finished, call "
         "board_finish with evidence (a command and its result, or an artifact) **before** "
-        "mail_finish. A round is not complete until both your mailbox letter and your "
-        "board task are finished."
+        "mail_finish. Finish both your mailbox letter and your board task."
     )
 
 

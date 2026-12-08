@@ -59,8 +59,8 @@ def _usage(session):
 
 def _cap(cfg, timeout=None):
     """How long one attempt may take: the rounds' own timeouts, with a margin. The
-    matrix's --timeout is a per-session number and does not apply to a team; it is
-    accepted for the shape of the call and not used."""
+    matrix's --timeout is applied as the writer cap before this is called, so the two
+    numbers cannot drift apart."""
     rounds = max(1, cfg.get("max_rounds", 1))
     sessions = cfg.get("writer_timeout_secs", 900) + cfg.get("reviewer_timeout_secs", 600)
     return round(1.2 * rounds * sessions + cfg.get("acceptance_timeout_secs", 900))
@@ -83,6 +83,8 @@ async def attempt(
     `writers` > 1 decomposes the team: the parts come from the task's split.json, or,
     with `plan`, from the planner session's items. `reviewers` caps the review checks
     (and min_reviews with it)."""
+    if timeout:
+        cfg = dict(cfg, writer_timeout_secs=float(timeout))
     if sessions is None and config_path is not None:
         return await _in_child(
             task_dir, cfg, out_root, timeout, config_path, writers, reviewers, plan
@@ -135,6 +137,8 @@ async def _in_child(
         args += ["--reviewers", str(reviewers)]
     if plan:
         args += ["--plan"]
+    if timeout:
+        args += ["--writer-timeout", str(float(timeout))]
     log_path = run_dir / "team.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     cap = _cap(cfg, timeout)
@@ -319,8 +323,16 @@ def main():
     parser.add_argument(
         "--plan", action="store_true", help="the planner session writes the items"
     )
+    parser.add_argument(
+        "--writer-timeout",
+        type=float,
+        default=None,
+        help="the per-writer cap the matrix asked for",
+    )
     args = parser.parse_args()
     cfg = config.load(args.config)
+    if args.writer_timeout:
+        cfg = dict(cfg, writer_timeout_secs=args.writer_timeout)
     if args.writers:
         cfg = dict(cfg, writers=args.writers)
     if args.plan:
