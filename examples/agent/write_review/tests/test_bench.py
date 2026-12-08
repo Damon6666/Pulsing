@@ -946,6 +946,23 @@ class TestReport:
             alone[40]["single"]["pass"] == 1.0
         ), "stopped at the limit, and what it wrote passed"
 
+    def test_passes_by_wall_clock(self):
+        def sample(wall, passed):
+            return {"wall_seconds": wall, "passed": passed}
+
+        samples = [sample(100, True), sample(200, False), sample(500, True)]
+        assert bench_report.latency(samples, (100, 300, 600)) == {
+            100: 0.33,
+            300: 0.33,
+            600: 0.67,
+        }, "a pass counts at the first checkpoint after it finished"
+        assert bench_report.checkpoints(samples, (100, 300, 600, 900)) == [
+            100,
+            300,
+            600,
+        ], "every point below the longest attempt, and the first one past it"
+        assert bench_report.latency([], (100,)) == {}
+
     def test_the_sessions_of_an_attempt(self):
         def record(seconds):
             return {"seconds": seconds}
@@ -1067,6 +1084,10 @@ class TestReport:
         team = rows[1]["against_sampling"]
         assert (team["tokens"]["k"], team["agent-s"]["k"]) == (1, 2)
         assert (team["tokens"]["B"], team["tokens"]["C"]) == (0.5, 1.0)
+        assert (team["wall"]["k"], team["wall"]["B"]) == (
+            0,
+            0.0,
+        ), "the team's wall clock (60s) is shorter than one single sample (100s)"
         assert team["fisher_p"] == pytest.approx(6 / 14, abs=0.01)
         assert team["agent-s"]["diff"]["ahead"] > 0.9
         assert list(limits) == [
@@ -1094,6 +1115,7 @@ class TestReport:
         assert "against independent sampling that costs the same" in text
         assert "-- under a time limit per agent" in text
         assert "   60 single" in text and "  120 team-iso" in text
+        assert "-- passes by wall clock" in text
 
     def test_a_matrix_of_teams_only_takes_its_single_agent_from_the_same_task(
         self, tmp_path, capsys

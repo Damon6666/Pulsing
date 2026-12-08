@@ -46,7 +46,14 @@ LIMITS = (60, 120, 180, 240, 300, 420, 600, 900, 1200, 1800)
 # A session stopped at its limit is stopped a moment after it: the wait polls once a
 # second. That moment is not work that a limit of the matrix's own timeout would forbid.
 LIMIT_SLACK = 2.0
-COSTS = (("tokens", "billed"), ("agent-s", "agent_seconds"))
+COSTS = (
+    ("tokens", "billed"),
+    ("agent-s", "agent_seconds"),
+    # what the same wall clock buys from independent samples, run in parallel: the
+    # budget is compute here, the constraint is the clock (the comparison a fixed-time
+    # budget asks for)
+    ("wall", "wall_seconds"),
+)
 
 
 def billed(row):
@@ -190,6 +197,32 @@ def compare(team, single, draws):
             "diff": ahead(team, single, cost, draws),
         }
     return out
+
+
+def latency(samples, checkpoints):
+    """The share of a kind's attempts that had finished and passed by each checkpoint:
+    whether a pass exists within that much wall clock. For a single agent it is also
+    its pass rate under a per-agent time limit; for a team it is what the team has
+    achieved by then."""
+    if not samples:
+        return {}
+    return {
+        point: round(
+            sum(s["passed"] and s["wall_seconds"] <= point for s in samples)
+            / len(samples),
+            2,
+        )
+        for point in checkpoints
+    }
+
+
+def checkpoints(samples, points=(300, 600, 900, 1200, 1800, 3600)):
+    """The wall-clock points worth a column: up to the longest attempt of them all."""
+    if not samples:
+        return []
+    longest = max(s["wall_seconds"] for s in samples)
+    kept = [point for point in points if point < longest]
+    return kept + [next((p for p in points if p >= longest), points[-1])]
 
 
 def under_limit(samples, limit):
@@ -377,6 +410,20 @@ def report(root, names, draws=2000, singles=None):
                 f"single session seconds: min {times[0]:.0f}, median "
                 f"{times[len(times) // 2]:.0f}, max {times[-1]:.0f}"
             )
+        every = single + [sample for team in teams.values() for sample in team]
+        if every:
+            points = checkpoints(every)
+            print(
+                "-- passes by wall clock (share of the attempts that finished and passed)"
+            )
+            head = f"{'kind':32s}" + "".join(f"{str(p) + 's':>8s}" for p in points)
+            print(head)
+            print("-" * len(head))
+            for kind, samples in [("single", single), *teams.items()]:
+                if not samples:
+                    continue
+                curve = latency(samples, points)
+                print(f"{kind:32s}" + "".join(f"{curve[p]:>8.2f}" for p in points))
         print()
 
 
@@ -396,7 +443,9 @@ def sweep(root, names, kinds, draws=2000, singles=None):
                 continue
             ci = row["pass_ci"]
             cells = []
-            for label, _ in COSTS:
+            for label, _ in COSTS[
+                :2
+            ]:  # tokens and agent-seconds; the report has all three
                 part = row["against_sampling"][label]
                 diff = part["diff"] or {"low": 0.0, "high": 0.0, "ahead": 0.0}
                 cells += [
