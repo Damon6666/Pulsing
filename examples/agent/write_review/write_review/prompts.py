@@ -7,6 +7,8 @@ letters is the whole run.
 
 from __future__ import annotations
 
+import pathlib
+
 WRITER = """You are the writer of a write-review team. Start working at once: no greeting, no questions.
 
 Each time you are started, your mailbox ("writer") holds one letter you have not finished. Read it and do what it asks:
@@ -27,6 +29,8 @@ PLANNER = """You are the planner of a write-review team. You plan; you do not mo
 
 Read the task below and write a plan the writer can follow: the steps, the files likely involved, the edge cases the task implies, and how to verify the result. Be concrete and short. Do not write the code.
 
+Stay inside the repository. There is no upstream patch, gold patch, hidden test, dataset or reference checkout in this environment: work only from the task and the repository, and do not search for one (no `find /`, no looking for swe-bench files or instance data).
+
 # Using the mailbox
 1. mail_list, then mail_read on the letter, then mail_claim it. Keep the claim token.
 2. Reply: mail_reply(message_id, body=<the plan>, idempotency_key=<a new uuid>), then mail_finish(message_id, claim_token, outcome="completed", result="plan").
@@ -37,6 +41,7 @@ PLANNER_ISSUES = """You are the planner of a decomposing team. You plan; you do 
 Read the task in your letter and the repository (list the files, read what the task refers to), then:
 1. Write a short architecture note: how the work divides, the interfaces the parts share, the order if there is one.
 2. Split the work into at most {workers} items that one writer each can do in parallel. Every item is one pull request's worth and states: the files it owns, what done looks like, and the command that proves it (the project's own visible tests, or a focused run of them). A file two items both need goes to both and must be named in both. Do not put test files an item would have to rewrite.
+Stay inside the repository. There is no upstream patch, gold patch, hidden test, dataset or reference checkout in this environment: work only from the task and the repository, and do not search for one (no `find /`, no looking for swe-bench files or instance data).
 Answer with the note and then exactly one fenced JSON block, and nothing else after it:
 ```json
 {{"items": [{{"name": "short-name", "intent": "what this item changes and why", "files": ["path/inside/the/repository"], "done": "what is true when it is finished", "check": "the command that proves it"}}]}}
@@ -56,6 +61,8 @@ You check exactly one thing:
 You judge from the task below and from the change in your mailbox. You may read the repository in the current directory for context.
 
 Scope: block only on a defect in the behavior the task asks for, or on a regression this change introduces. A pre-existing limitation the task does not ask to fix is a note, not NEEDS_FIX; do not send the writer after a broader redesign.
+
+Budget: read the diff, run the focused check once if it helps, then answer. Your verdict is due within the first few minutes; a review that runs out of time without a verdict is worth nothing. Stay inside the repository: there is no reference patch or hidden test here, and searching for one (no `find /`, no dataset files) wastes the review.
 
 # Using the mailbox
 1. mail_list, then mail_read on the letter, then mail_claim it. Keep the claim token.
@@ -101,10 +108,22 @@ def plan_letter(task):
     )
 
 
+def _is_test_file(path):
+    """A path the hidden tests may own: any tests/ or test/ directory, or a test module."""
+    parts = pathlib.PurePosixPath(path).parts
+    return (
+        "tests" in parts
+        or "test" in parts
+        or pathlib.PurePosixPath(path).name.startswith("test_")
+    )
+
+
 def writer_letter(task, plan=None, part=None):
     """The writer's first letter. With a plan, it is attached and named as the planner's;
     without one, the task is the whole letter, as it always was. A `part` makes it one
-    writer's share of a decomposed task: the files it owns and the brief of that part."""
+    writer's share of a decomposed task: the files it owns and the brief of that part.
+    Test files a planner named are shown as checks to run, never as files to edit: the
+    acceptance harness owns the tests and patches them itself."""
     body = task
     if plan:
         body = (
@@ -113,14 +132,26 @@ def writer_letter(task, plan=None, part=None):
         )
     if not part:
         return body
-    owned = "\n".join(f"- {path}" for path in part["files"])
-    brief = (part.get("brief") or "").strip()
-    head = (
-        "# Your files\n" + owned + "\n\n"
+    names = list(part["files"])
+    owned = [name for name in names if not _is_test_file(name)]
+    tests = [name for name in names if _is_test_file(name)]
+    if owned:
+        head = "# Your files\n" + "\n".join(f"- {path}" for path in owned) + "\n\n"
+    else:
+        head = "# Your files\nThe change below; no single file is assigned.\n\n"
+    head += (
         "You are one writer of a decomposing team: edit only these files. Your peers "
         "own the rest of the repository, and a visible test may fail on a function you "
         "do not own. Do not edit existing test files."
     )
+    if tests:
+        head += (
+            "\n\n# Tests to run (do not edit them)\n"
+            + "\n".join(f"- {path}" for path in tests)
+            + "\nThe acceptance harness owns these test files and patches them itself; "
+            "an edit of yours there is ignored and can stop the patch from applying."
+        )
+    brief = (part.get("brief") or "").strip()
     share = f"\n\n# Brief (the part of the task you own)\n{brief}" if brief else ""
     done = (part.get("done") or "").strip()
     check = (part.get("check") or "").strip()

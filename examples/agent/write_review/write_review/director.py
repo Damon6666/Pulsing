@@ -1011,17 +1011,31 @@ async def run_team(
             if phase == "decide":
                 entry = res["round_log"][round_no - 1]
                 verdicts = entry.get("verdicts", {})
+                required = cfg.get("review_required", True)
                 if len(verdicts) < cfg["min_reviews"]:
-                    res["verdict"] = "no_reviews"
-                    phase = "done"
-                    save()
-                    break
-                if not any(v == "NEEDS_FIX" for v in verdicts.values()):
-                    if any(v != "CLEAN" for v in verdicts.values()):
-                        res["verdict"] = "unclear"
+                    entry["review_missing"] = True
+                    ledger.op(
+                        "review_missing",
+                        round=round_no,
+                        got=len(verdicts),
+                        need=cfg["min_reviews"],
+                        required=required,
+                    )
+                    if required:
+                        res["verdict"] = "no_reviews"
                         phase = "done"
                         save()
                         break
+                if not any(v == "NEEDS_FIX" for v in verdicts.values()):
+                    if any(v != "CLEAN" for v in verdicts.values()):
+                        if required:
+                            res["verdict"] = "unclear"
+                            phase = "done"
+                            save()
+                            break
+                        # Advisory review: something came back that is neither CLEAN
+                        # nor NEEDS_FIX. It is recorded and the acceptance run decides.
+                        entry["reviews_unclear"] = True
                     accept = None
                     if acceptance_runner is not None:
                         accept = await acceptance_runner(

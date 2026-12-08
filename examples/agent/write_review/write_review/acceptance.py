@@ -35,8 +35,53 @@ def _git(worktree, *args):
     )
 
 
+_PATCH_FILE = re.compile(r"^diff --git a/(.+?) b/(.+?)$", re.M)
+
+
+def _patched_files(patch_path):
+    """The files a patch touches, in order, as the repository paths it names."""
+    text = pathlib.Path(patch_path).read_text(encoding="utf-8", errors="replace")
+    names = []
+    for left, right in _PATCH_FILE.findall(text):
+        for name in (left, right):
+            if name not in names:
+                names.append(name)
+    return names
+
+
+def _is_test_path(name):
+    """Whether a patch path is a test file (the hidden tests' own domain)."""
+    parts = pathlib.PurePosixPath(name).parts
+    return (
+        "tests" in parts
+        or "test" in parts
+        or pathlib.PurePosixPath(name).name.startswith("test_")
+    )
+
+
+def _restore_patched_files(worktree, patch_path):
+    """The hidden tests own every test file the test patch names.
+
+    A writer that edited one of those files (a test it decided to adjust) must not be
+    able to stop the patch from applying, and must not be judged against tests it
+    changed. Each test file the patch names goes back to HEAD before the apply; a file
+    the patch adds is removed if a writer happened to create one with the same name.
+    Source files are left alone: the patch is expected to touch tests only."""
+    for name in _patched_files(patch_path):
+        if not _is_test_path(name):
+            continue
+        exists = _git(worktree, "cat-file", "-e", f"HEAD:{name}")
+        if exists.returncode == 0:
+            _git(worktree, "checkout", "HEAD", "--", name)
+        else:
+            path = pathlib.Path(worktree) / name
+            if path.is_file():
+                path.unlink()
+
+
 def _apply_test_patch(worktree, patch_path):
     """Apply the hidden test patch. Returns True on success."""
+    _restore_patched_files(worktree, patch_path)
     result = _git(worktree, "apply", str(patch_path))
     if result.returncode != 0:
         # Already applied (e.g. after a resume): an empty apply is fine.

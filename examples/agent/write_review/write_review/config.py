@@ -38,6 +38,10 @@ DEFAULTS = {
     "writer_timeout_secs": 1800,  # hard cap for one writer round, reminders included
     "reviewer_timeout_secs": 600,  # a reviewer silent longer than this is "no reply"
     "min_reviews": 1,  # fewer replies than this and the round cannot be judged
+    # Whether missing reviews block a round. On by default. Off makes the review
+    # advisory: a received NEEDS_FIX still sends the change back, but a silent or
+    # unclear reviewer no longer voids a round the acceptance run can judge.
+    "review_required": True,
     "items": "builtin",  # "builtin", or a path to a file of [[items]] name/focus
     "max_items": 8,
     "max_reminders": 2,  # reminders to the writer per run
@@ -169,6 +173,8 @@ def load(path=None, **overrides):
         raise ValueError("settle_secs must not be negative")
     if not isinstance(cfg["plan_required"], bool):
         raise ValueError("plan_required must be true or false")
+    if not isinstance(cfg["review_required"], bool):
+        raise ValueError("review_required must be true or false")
     if not isinstance(cfg["acceptance_required"], bool):
         raise ValueError("acceptance_required must be true or false")
     if cfg["run_budget_secs"] < 0 or cfg["max_letters"] < 0:

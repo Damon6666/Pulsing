@@ -436,6 +436,32 @@ class TestFlow:
         assert await letters_to("writer") == ["TASK"]
 
     @pytest.mark.asyncio
+    async def test_an_advisory_review_lets_acceptance_decide(self, team, tmp_path):
+        """With review_required = false a silent reviewer does not void the round: the
+        missing review is recorded and the acceptance run is the arbiter."""
+
+        def script(handle):
+            if handle.role == "review_edge":
+                return None
+            if handle.role == "writer":
+                return acting_writer(handle)
+            return "CLEAN"
+
+        runner = acceptance_script(acceptance_result(passed=3))[0]
+        res, _, _ = await drive(
+            team,
+            tmp_path,
+            script,
+            min_reviews=2,
+            review_required=False,
+            acceptance_runner=runner,
+        )
+        assert res["verdict"] == "clean"
+        entry = res["round_log"][0]
+        assert entry["review_missing"] is True
+        assert res["acceptance"]["passed"] == 3
+
+    @pytest.mark.asyncio
     async def test_unclear_verdicts_do_not_trigger_sendback(self, team, tmp_path):
         res, _, _ = await drive(team, tmp_path, all_say("looks good to me"))
         assert res["verdict"] == "unclear"
@@ -870,6 +896,30 @@ class TestAcceptancePatch:
         assert (worktree / "hidden_test.py").exists()
         acceptance._revert_test_patch(worktree, patch)
         assert not (worktree / "hidden_test.py").exists()
+
+    def test_a_writer_edit_to_a_patched_file_does_not_stop_the_patch(self, tmp_path):
+        """The hidden tests own the test files the patch names: an edit a writer made
+        there is discarded before the patch is applied, so the patch always applies and
+        the writer is never judged against tests it rewrote."""
+        src = source(tmp_path)
+        (src / "tests").mkdir()
+        (src / "tests" / "test_x.py").write_text("v = 1\n", encoding="utf-8")
+        worktree = prepare(src, tmp_path / "worktree")
+        (worktree / "tests" / "test_x.py").write_text("v = 999\n", encoding="utf-8")
+        patch = tmp_path / "test.patch"
+        patch.write_text(
+            "diff --git a/tests/test_x.py b/tests/test_x.py\n"
+            "--- a/tests/test_x.py\n"
+            "+++ b/tests/test_x.py\n"
+            "@@ -1 +1 @@\n"
+            "-v = 1\n"
+            "+v = 2\n",
+            encoding="utf-8",
+        )
+        assert acceptance._apply_test_patch(worktree, patch) is True
+        assert (worktree / "tests" / "test_x.py").read_text(encoding="utf-8") == "v = 2\n"
+        acceptance._revert_test_patch(worktree, patch)
+        assert (worktree / "tests" / "test_x.py").read_text(encoding="utf-8") == "v = 1\n"
 
     @pytest.mark.asyncio
     async def test_acceptance_does_not_inherit_the_runner_pythonpath(
@@ -1657,6 +1707,36 @@ class TestDecomposedWriters:
         letters = await letters_to("w0")
         assert len(letters) == 1 and "# Your files" in letters[0]
         assert "- x.py" in letters[0] and "change x" in letters[0]
+
+    @pytest.mark.asyncio
+    async def test_a_test_file_in_a_part_is_a_check_not_an_owned_file(self, team, tmp_path):
+        """A planner may name a test file; the writer is told to run it, never to edit it,
+        because the acceptance harness patches that file itself."""
+        task = self._task(
+            tmp_path,
+            [
+                {
+                    "name": "w0",
+                    "files": ["x.py", "tests/test_x.py"],
+                    "brief": "change x",
+                },
+                {"name": "w1", "files": ["y.py"], "brief": "nothing"},
+            ],
+        )
+
+        def script(handle):
+            if handle.role == "w0":
+                change(handle.worktree, "a = 2\n")
+            return "done" if handle.role.startswith("w") else "CLEAN"
+
+        await drive(team, tmp_path, script, task_dir=task, writers=2)
+        letters = await letters_to("w0")
+        letter = letters[0]
+        assert "# Tests to run (do not edit them)" in letter
+        assert "- tests/test_x.py" in letter
+        owned = letter.split("# Tests to run")[0]
+        assert "- x.py" in owned
+        assert "test_x.py" not in owned
 
     @pytest.mark.asyncio
     async def test_a_decomposed_team_needs_its_split(self, team, tmp_path):
