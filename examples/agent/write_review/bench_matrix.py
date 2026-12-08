@@ -69,15 +69,17 @@ def parse_job(job):
         "planner",
         "repair",
         "split",
+        "r1",
+        "r8",
     }
     if unknown:
         raise SystemExit(f"unknown flags in {job!r}: {sorted(unknown)}")
-    if parts[0] == "pulsing" and flags - {"split"}:
+    if parts[0] == "pulsing" and flags - {"split", "r1", "r8"}:
         raise SystemExit(
-            f"unknown flags in {job!r}: the Pulsing team takes only -split"
+            f"unknown flags in {job!r}: the Pulsing team takes only -split, -r1, -r8"
         )
-    if parts[0] != "pulsing" and "split" in flags:
-        raise SystemExit(f"{job!r}: -split is the Pulsing team's")
+    if parts[0] != "pulsing" and flags & {"split", "r1", "r8"}:
+        raise SystemExit(f"{job!r}: -split and -r1/-r8 are the Pulsing team's")
     if "repair" in flags and parts[0] != "single":
         raise SystemExit(f"unknown job {job!r}: repair rounds are a single agent's")
     merger = (
@@ -100,6 +102,8 @@ def parse_job(job):
         "rounds": 2 if "repair" in flags else 1,
         # the Pulsing team decomposed: one writer per part of the task's split.json
         "split": "split" in flags,
+        # how many review checks the Pulsing team has (1 or 8; None keeps the config's)
+        "reviewers": 1 if "r1" in flags else 8 if "r8" in flags else None,
         "repeats": int(repeats or 1),
     }
 
@@ -184,6 +188,7 @@ async def _attempt(job, task_dir, cfg, out, timeout, config_path=None):
             timeout,
             config_path=config_path,
             writers=4 if job.get("split") else None,
+            reviewers=job.get("reviewers"),
         )
     return await bench_team.attempt(
         task_dir,
@@ -283,6 +288,7 @@ def why(result):
             "plan_missing": "no plan",
             "acceptance_missing": "no acceptance",
             "acceptance_failed": "tests",
+            "check_failed": "visible checks",
         }.get(verdict, verdict)
     if result.get("planned") and (result.get("planner") or {}).get("error"):
         return "no plan"

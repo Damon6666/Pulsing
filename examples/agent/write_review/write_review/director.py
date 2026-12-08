@@ -837,6 +837,63 @@ async def run_team(
                 if res["first_patch_s"] is None:
                     res["first_patch_s"] = round(time.monotonic() - t0, 1)
                 patch_sha = hashlib.sha256(diff.encode()).hexdigest()[:16]
+                # The visible checks run before any reviewer: they are cheap, the writer
+                # could have run them itself, and a failing change should not buy eight
+                # reviewer sessions. The hidden acceptance stays the verdict.
+                check = None
+                visible = _feedback_command(cfg)
+                if cfg.get("check_before_review", True) and visible:
+                    if acceptance_runner is not None:
+                        check = await acceptance_runner(
+                            task_dir,
+                            worktree,
+                            cfg,
+                            timeout=budget.timeout(cfg["acceptance_timeout_secs"]),
+                            command=visible,
+                            command_sandbox=cfg.get("feedback_command_sandbox") or "",
+                        )
+                    if check is not None:
+                        entry["check"] = {
+                            key: check.get(key)
+                            for key in ("exit_code", "timed_out", "seconds", "output_sha")
+                        }
+                        ledger.op(
+                            "check",
+                            round=round_no,
+                            exit_code=check.get("exit_code"),
+                            timed_out=check.get("timed_out"),
+                            seconds=check.get("seconds"),
+                        )
+                        if check.get("timed_out") or check.get("exit_code") != 0:
+                            if round_no == cfg["max_rounds"]:
+                                res["verdict"] = "check_failed"
+                                res["error"] = "the visible checks failed on the change"
+                                phase = "done"
+                                save()
+                                break
+                            body = prompts.acceptance_sendback(
+                                round_no, check, check
+                            ) + _test_command_note(cfg)
+                            if parts:
+                                await _repair_letters(mail, body, parts, round_no + 1, res)
+                                letter = None
+                            else:
+                                if mail.board:
+                                    name = board_task(round_no + 1, WRITER)
+                                    await mail.board.open(name, _brief(task))
+                                    body = prompts.board_note(name) + "\n\n" + body
+                                letter = [f"checks (round {round_no})", body]
+                            ledger.op(
+                                "sendback",
+                                to=WRITER if not parts else writer_roles,
+                                round=round_no,
+                                reason="visible checks",
+                                exit_code=check.get("exit_code"),
+                            )
+                            round_no += 1
+                            phase = "writer"
+                            save()
+                            continue
                 phase = "review"
                 save()
             if phase == "review":

@@ -75,18 +75,39 @@ async def attempt(
     config_path=None,
     run_dir=None,
     writers=None,
+    reviewers=None,
 ):
     """One attempt: in a child process when this is a matrix call with a config path,
     here when the caller brings its own sessions (scripted) or its own runtime.
-    `writers` > 1 decomposes the team: the parts come from the task's split.json."""
+    `writers` > 1 decomposes the team: the parts come from the task's split.json.
+    `reviewers` caps the review checks (and min_reviews with it)."""
     if sessions is None and config_path is not None:
-        return await _in_child(task_dir, cfg, out_root, timeout, config_path, writers)
+        return await _in_child(
+            task_dir, cfg, out_root, timeout, config_path, writers, reviewers
+        )
     if writers:
         cfg = dict(cfg, writers=int(writers))
+    if reviewers:
+        cfg = dict(cfg, **review_limits(cfg, reviewers))
     return await _attempt_here(task_dir, cfg, out_root, timeout, sessions, run_dir)
 
 
-async def _in_child(task_dir, cfg, out_root, timeout, config_path, writers=None):
+def review_limits(cfg, reviewers):
+    """How many review checks a team has, and the least that must answer: a team with
+    one reviewer cannot need six replies. The built-in list is narrowed to the first
+    `reviewers` checks; a task that names its own list keeps it, capped."""
+    from write_review.checklist import BUILTIN_ITEMS
+
+    count = max(1, int(reviewers))
+    spec = cfg.get("items")
+    return {
+        "max_items": count,
+        "min_reviews": min(cfg.get("min_reviews", 1), count),
+        "items": BUILTIN_ITEMS[:count] if spec == "builtin" else spec,
+    }
+
+
+async def _in_child(task_dir, cfg, out_root, timeout, config_path, writers=None, reviewers=None):
     task_dir = pathlib.Path(task_dir)
     out_root = pathlib.Path(out_root)
     run_dir = worktree_mod.new_run_dir(out_root, task_dir.name)
@@ -104,6 +125,8 @@ async def _in_child(task_dir, cfg, out_root, timeout, config_path, writers=None)
     ]
     if writers:
         args += ["--writers", str(writers)]
+    if reviewers:
+        args += ["--reviewers", str(reviewers)]
     log_path = run_dir / "team.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     cap = _cap(cfg, timeout)
@@ -282,10 +305,15 @@ def main():
     parser.add_argument(
         "--writers", type=int, default=None, help="more than one decomposes the team"
     )
+    parser.add_argument(
+        "--reviewers", type=int, default=None, help="how many review checks the team has"
+    )
     args = parser.parse_args()
     cfg = config.load(args.config)
     if args.writers:
         cfg = dict(cfg, writers=args.writers)
+    if args.reviewers:
+        cfg = dict(cfg, **review_limits(cfg, args.reviewers))
     result = asyncio.run(
         _attempt_here(args.task, cfg, args.out, args.timeout, run_dir=args.run_dir)
     )

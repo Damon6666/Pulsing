@@ -69,6 +69,9 @@ DEFAULTS = {
     # failure without any output.
     "feedback_command": "",
     "feedback_command_sandbox": "",
+    # Run the visible checks after a round's change and before the reviewers: a change
+    # that fails them goes back to the writer, without reviewer sessions spent on it.
+    "check_before_review": True,
     # How a worker session is isolated. "none" runs Codex directly in the worktree.
     # "bwrap" runs it in a bubblewrap namespace that mounts only the worktree, the Codex
     # home, this worker's mailbox directory and the import directories below; the rest
@@ -173,6 +176,8 @@ def load(path=None, **overrides):
         raise ValueError("feedback_command must be a string")
     if not isinstance(cfg["feedback_command_sandbox"], str):
         raise ValueError("feedback_command_sandbox must be a string")
+    if not isinstance(cfg["check_before_review"], bool):
+        raise ValueError("check_before_review must be true or false")
     if cfg["sandbox"] not in ("none", "bwrap"):
         raise ValueError("sandbox must be none or bwrap")
     if not isinstance(cfg["bwrap"], str) or not cfg["bwrap"]:
@@ -209,8 +214,11 @@ def import_path(cfg, root):
 
 
 def items_of(cfg):
-    """The review checks of this team: the built-in list, or a file of [[items]]."""
+    """The review checks of this team: the built-in list, a file of [[items]], or the
+    list itself (a team narrowed to some of the built-in checks)."""
     spec = cfg["items"]
+    if isinstance(spec, (list, tuple)):
+        return sanitize_items(list(spec), cfg["max_items"])
     if spec == "builtin":
         return sanitize_items(BUILTIN_ITEMS, cfg["max_items"])
     path = pathlib.Path(spec)

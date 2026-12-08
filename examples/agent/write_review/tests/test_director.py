@@ -1280,15 +1280,19 @@ def acceptance_result(
 def acceptance_script(*results, feedback=None):
     """A fake acceptance runner: each acceptance call takes the next result, the last
     one repeats. A call with a command of the caller's own (the writer's visible checks)
-    gets `feedback` and does not use up a result."""
-    calls = {"n": 0, "feedback": []}
+    takes the next of `feedback` (a result, or a list of them) and does not use up an
+    acceptance result."""
+    calls = {"n": 0, "feedback": 0, "commands": []}
+    sequence = feedback if isinstance(feedback, list) else [feedback]
 
     async def runner(
         task_dir, worktree, cfg, *, timeout=None, command=None, command_sandbox=None
     ):
         if command:
-            calls["feedback"].append(command)
-            return None if feedback is None else dict(feedback)
+            calls["commands"].append(command)
+            result = sequence[min(calls["feedback"], len(sequence) - 1)]
+            calls["feedback"] += 1
+            return None if result is None else dict(result)
         result = results[min(calls["n"], len(results) - 1)]
         calls["n"] += 1
         return None if result is None else dict(result)
@@ -1384,7 +1388,7 @@ class TestAcceptanceGate:
             exit_code=1, passed=6, failed=1, tail="FAILED test_hidden.py::test_secret"
         )
         visible = acceptance_result(
-            exit_code=1, passed=3, failed=1, tail="FAILED tests/test_visible.py::test_a"
+            exit_code=0, passed=3, failed=0, tail="3 passed, 1 skipped"
         )
         runner, calls = acceptance_script(failed, acceptance_result(), feedback=visible)
         res, ledger, _ = await drive(
@@ -1397,11 +1401,11 @@ class TestAcceptanceGate:
         )
         assert (res["verdict"], res["rounds"]) == ("clean", 2)
         assert calls["n"] == 2, "the verdict is taken twice; the feedback is not one"
-        assert calls["feedback"] == ["pytest -q tests"]
+        assert calls["commands"] and set(calls["commands"]) == {"pytest -q tests"}
         writer = await letters_to("writer")
         assert len(writer) == 2
         assert "Acceptance check (round 1) exited 1" in writer[1]
-        assert "FAILED tests/test_visible.py::test_a" in writer[1]
+        assert "3 passed, 1 skipped" in writer[1]
         assert "test_secret" not in writer[1], "the acceptance output stays with the coordinator"
         assert any(e.get("op") == "feedback" for e in events(ledger))
 
@@ -1420,7 +1424,7 @@ class TestAcceptanceGate:
             test_command="pytest -q tests",
             feedback_command="python -m mypy src",
         )
-        assert calls["feedback"] == ["python -m mypy src"]
+        assert calls["commands"] and set(calls["commands"]) == {"python -m mypy src"}
 
     @pytest.mark.asyncio
     async def test_without_a_visible_check_the_failure_is_named_alone(
@@ -1435,10 +1439,72 @@ class TestAcceptanceGate:
             acceptance_runner=runner,
             max_rounds=2,
         )
-        assert calls["feedback"] == [], "no command the writer could run itself"
+        assert calls["commands"] == [], "no command the writer could run itself"
         writer = await letters_to("writer")
         assert "Acceptance check (round 1) exited 1" in writer[1]
         assert "assert 1 == 2" not in writer[1]
+
+    @pytest.mark.asyncio
+    async def test_a_failing_visible_check_goes_back_without_reviewers(
+        self, team, tmp_path
+    ):
+        bad = acceptance_result(
+            exit_code=1, failed=2, tail="FAILED tests/test_visible.py::test_a"
+        )
+        runner, calls = acceptance_script(
+            acceptance_result(), feedback=[bad, acceptance_result()]
+        )
+        res, ledger, _ = await drive(
+            team,
+            tmp_path,
+            all_say("CLEAN"),
+            acceptance_runner=runner,
+            max_rounds=2,
+            test_command="pytest -q tests",
+        )
+        assert (res["verdict"], res["rounds"]) == ("clean", 2)
+        assert res["round_log"][0]["check"]["exit_code"] == 1
+        assert "verdicts" not in res["round_log"][0], "no reviewer saw a failing change"
+        assert res["round_log"][1]["check"]["exit_code"] == 0
+        assert res["round_log"][1]["verdicts"], "the passing change was reviewed"
+        writer = await letters_to("writer")
+        assert "FAILED tests/test_visible.py::test_a" in writer[1]
+        assert any(e.get("op") == "check" for e in events(ledger))
+        assert any(e.get("reason") == "visible checks" for e in events(ledger))
+
+    @pytest.mark.asyncio
+    async def test_a_visible_check_that_keeps_failing_is_the_verdict(
+        self, team, tmp_path
+    ):
+        bad = acceptance_result(exit_code=1, failed=2, tail="FAILED tests/test_visible.py")
+        runner, calls = acceptance_script(acceptance_result(), feedback=bad)
+        res, _, _ = await drive(
+            team,
+            tmp_path,
+            all_say("CLEAN"),
+            acceptance_runner=runner,
+            max_rounds=2,
+            test_command="pytest -q tests",
+        )
+        assert res["verdict"] == "check_failed"
+        assert calls["n"] == 0, "the acceptance check was never the verdict"
+        assert all("verdicts" not in entry for entry in res["round_log"])
+
+    @pytest.mark.asyncio
+    async def test_a_passing_visible_check_lets_the_reviewers_run(self, team, tmp_path):
+        runner, calls = acceptance_script(
+            acceptance_result(), feedback=acceptance_result(exit_code=0)
+        )
+        res, _, _ = await drive(
+            team,
+            tmp_path,
+            all_say("CLEAN"),
+            acceptance_runner=runner,
+            test_command="pytest -q tests",
+        )
+        assert (res["verdict"], res["rounds"]) == ("clean", 1)
+        assert res["round_log"][0]["check"]["exit_code"] == 0
+        assert res["round_log"][0]["verdicts"]
 
     @pytest.mark.asyncio
     async def test_a_failed_acceptance_after_the_last_round_is_the_verdict(

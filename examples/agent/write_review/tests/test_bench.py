@@ -502,6 +502,12 @@ class TestPrompts:
             {"isolate": True, "scope": True, "union": True, "merger": "never"},
         ),
         ("team-merger:1", {"merger": "always", "repeats": 1}),
+        (
+            "pulsing-split-r1:4",
+            {"pulsing": True, "split": True, "reviewers": 1, "repeats": 4},
+        ),
+        ("pulsing-r8:2", {"pulsing": True, "split": False, "reviewers": 8}),
+        ("pulsing:1", {"pulsing": True, "split": False, "reviewers": None}),
     ],
 )
 def test_jobs_are_parsed_into_flags(job, expected):
@@ -1637,3 +1643,40 @@ class TestPulsingTeam:
         assert bench_matrix.sessions_of(result) == [
             record["seconds"] for record in result["sessions"]
         ], "the team's cost is every session it ran"
+
+    @pytest.mark.asyncio
+    async def test_one_reviewer_is_a_team_of_its_own(self, tmp_path):
+        import pulsing as pul
+
+        task, cfg = _task(tmp_path, "none")
+        cfg = dict(cfg, settle_secs=0.05, poll_secs=0.02, board_tools=False)
+        gold = task / "gold" / "synthlib"
+
+        def script(handle):
+            if handle.role == "writer":
+                for path in sorted(gold.glob("*.py")):
+                    (handle.worktree / "synthlib" / path.name).write_bytes(
+                        path.read_bytes()
+                    )
+                return "done"
+            return "CLEAN"
+
+        await pul.init()
+        try:
+            result = await bench_pulsing.attempt(
+                task,
+                cfg,
+                tmp_path / "runs" / "pulsing",
+                sessions=lambda worktree: ScriptedSessions(worktree, script),
+                reviewers=1,
+            )
+        finally:
+            await pul.shutdown()
+            bench_pulsing._started["done"] = False
+        reviews = [
+            record
+            for record in result["sessions"]
+            if record["role"].startswith("review")
+        ]
+        assert len(reviews) == 1, "one review check, and its reply was enough"
+        assert bench_matrix.passed(result)
