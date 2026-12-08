@@ -76,17 +76,21 @@ async def attempt(
     run_dir=None,
     writers=None,
     reviewers=None,
+    plan=False,
 ):
     """One attempt: in a child process when this is a matrix call with a config path,
     here when the caller brings its own sessions (scripted) or its own runtime.
-    `writers` > 1 decomposes the team: the parts come from the task's split.json.
-    `reviewers` caps the review checks (and min_reviews with it)."""
+    `writers` > 1 decomposes the team: the parts come from the task's split.json, or,
+    with `plan`, from the planner session's items. `reviewers` caps the review checks
+    (and min_reviews with it)."""
     if sessions is None and config_path is not None:
         return await _in_child(
-            task_dir, cfg, out_root, timeout, config_path, writers, reviewers
+            task_dir, cfg, out_root, timeout, config_path, writers, reviewers, plan
         )
     if writers:
         cfg = dict(cfg, writers=int(writers))
+    if plan:
+        cfg = dict(cfg, decompose="plan", plan_required=True)
     if reviewers:
         cfg = dict(cfg, **review_limits(cfg, reviewers))
     return await _attempt_here(task_dir, cfg, out_root, timeout, sessions, run_dir)
@@ -107,7 +111,9 @@ def review_limits(cfg, reviewers):
     }
 
 
-async def _in_child(task_dir, cfg, out_root, timeout, config_path, writers=None, reviewers=None):
+async def _in_child(
+    task_dir, cfg, out_root, timeout, config_path, writers=None, reviewers=None, plan=False
+):
     task_dir = pathlib.Path(task_dir)
     out_root = pathlib.Path(out_root)
     run_dir = worktree_mod.new_run_dir(out_root, task_dir.name)
@@ -127,6 +133,8 @@ async def _in_child(task_dir, cfg, out_root, timeout, config_path, writers=None,
         args += ["--writers", str(writers)]
     if reviewers:
         args += ["--reviewers", str(reviewers)]
+    if plan:
+        args += ["--plan"]
     log_path = run_dir / "team.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     cap = _cap(cfg, timeout)
@@ -308,10 +316,15 @@ def main():
     parser.add_argument(
         "--reviewers", type=int, default=None, help="how many review checks the team has"
     )
+    parser.add_argument(
+        "--plan", action="store_true", help="the planner session writes the items"
+    )
     args = parser.parse_args()
     cfg = config.load(args.config)
     if args.writers:
         cfg = dict(cfg, writers=args.writers)
+    if args.plan:
+        cfg = dict(cfg, decompose="plan", plan_required=True)
     if args.reviewers:
         cfg = dict(cfg, **review_limits(cfg, args.reviewers))
     result = asyncio.run(
