@@ -60,7 +60,13 @@ Exit 0 and no timeout is `clean`; anything else is sent back to the writer with 
 output tail, within `max_rounds`, and after the last round it is `acceptance_failed`.
 `acceptance_required` makes a task with no acceptance check fail as
 `acceptance_missing`. The round entry, `result.json` and the ledger all carry the exit
-code, the duration and the hash of the output.
+code, the duration and the hash of the output. A `test.patch` is applied by code before
+the command and reverted after; the test files it names are restored to HEAD first, so a
+writer that edited them cannot stop the patch from applying or be judged against a test
+it rewrote. The review itself can be advisory (`review_required = false`): a `NEEDS_FIX`
+reply still sends the change back, but a silent or unclear reviewer is recorded as
+`review_missing` and the acceptance run decides. That way a reviewer that runs out of
+time cannot void a round the tests can judge.
 
 **The board record.** With `mode = "hybrid"`, every worker gets a `pulsing-board` MCP
 server beside its mailbox. Before sending a letter, the director opens one board task per

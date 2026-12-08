@@ -130,7 +130,9 @@ verdict is `acceptance_failed`. `acceptance_required = true` makes a task withou
 acceptance check fail as `acceptance_missing`. The result, its exit code, its duration
 and the hash of its output are in the round entry, `result.json` and the ledger. If the
 task directory has a `test.patch`, acceptance applies it before the command and reverts
-it afterwards, so the hidden tests are not left in the writer's working tree.
+it afterwards, so the hidden tests are not left in the writer's working tree. The files
+the patch names are restored to HEAD before it is applied: a writer that edited a test
+file cannot stop the patch from applying, and is not judged against a test it rewrote.
 `test_command` is the visible command the writer is told to run (the repository's own
 tests); it is not the arbiter and is not applied to the review verdict. When acceptance
 fails, the send-back shows the writer the output of `feedback_command` (or
@@ -139,6 +141,13 @@ acceptance command's own output, which may name hidden tests. With
 `acceptance_sandbox = "bwrap"`, the acceptance command runs in a network-less namespace
 that contains the worktree, `/opt/venv` and the task's `acceptance/` directory only; the
 hidden `test.patch` is applied and reverted on the host by code.
+
+**Review** (`review_required`, default true). A review round needs `min_reviews` replies
+to be judged; with fewer, the verdict is `no_reviews`. Set `review_required = false` to
+make the review advisory: a `NEEDS_FIX` reply still sends the change back, but a silent
+or unclear reviewer no longer voids the round — the missing review is recorded
+(`review_missing`) and the acceptance run decides. That keeps a slow reviewer from
+throwing away a change the tests could judge.
 
 **Board gate** (`mode = "hybrid"`, needs a pulsing build with `pulsing.board`). Every
 worker gets a `pulsing-board` MCP server beside its mailbox. The director opens one board

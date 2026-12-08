@@ -47,7 +47,11 @@ Codex CLI 能连上的模型都可以用。
 `acceptance_command`）在 writer 的工作副本上跑。退出 0 且未超时才是 `clean`；否则把输出尾部
 打回给 writer，在 `max_rounds` 内重来，最后一轮仍失败就是 `acceptance_failed`。
 `acceptance_required` 会让没有验收检查的任务以 `acceptance_missing` 失败。轮次记录、
-`result.json` 和账本里都有退出码、耗时和输出的哈希。
+`result.json` 和账本里都有退出码、耗时和输出的哈希。`test.patch` 由代码在命令前应用、命令后
+回滚；应用前先把补丁点名的测试文件恢复到 HEAD，writer 改过测试文件既不能挡住补丁，也不能拿
+自己改过的测试来评判。审查本身可以是建议性的（`review_required = false`）：`NEEDS_FIX` 回信
+照样打回，但 reviewer 沉默或含糊只记 `review_missing`，由验收运行裁决——这样跑不完的 reviewer
+就不能作废一轮测试本可裁决的变更。
 
 **看板记录。** `mode = "hybrid"` 时，每个 worker 除信箱外还拿到一个 `pulsing-board` MCP
 server。调度程序在发信之前按 writer 和 reviewer、按轮次各开一个看板任务，信里写明该领哪个。
