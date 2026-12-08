@@ -272,13 +272,19 @@ def matrix_rows(root, name, draws=2000, singles=None):
     `--json` prints. `singles` names, for a matrix without single-agent samples, the
     matrix of the same task whose samples stand in."""
     kinds = kinds_of(root, name)
-    single = next((v for k, v in kinds.items() if k.startswith("single")), [])
-    teams = {k: v for k, v in kinds.items() if not k.startswith("single")}
+    # the one-shot single agent is the baseline every other kind is put next to; a
+    # single agent with repair rounds is a method of its own, and is compared too
+    single = kinds.get("single") or next(
+        (v for k, v in kinds.items() if k.startswith("single") and "repair" not in k),
+        [],
+    )
+    teams = {k: v for k, v in kinds.items() if v is not single}
     taken = ""
     if not single and singles:
         other = kinds_of(root, singles)
         single = next((v for k, v in other.items() if k.startswith("single")), [])
         taken = singles if single else ""
+        teams = {k: v for k, v in kinds.items() if v is not single}
     limits = under_limits(single, teams) if single else {}
     rows = []
     for kind, attempts in kinds.items():

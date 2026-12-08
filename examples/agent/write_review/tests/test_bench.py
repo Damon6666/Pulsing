@@ -1138,6 +1138,39 @@ class TestReport:
             taken == "" and "against_sampling" not in rows[0]
         ), "a matrix that has no single agent either leaves the team alone"
 
+    def test_a_single_agent_with_repair_rounds_is_a_method_of_its_own(self, tmp_path):
+        out = tmp_path / "runs"
+
+        def put(kind, index, result):
+            run = out / "matrix_synth8" / kind / f"run-{index}"
+            run.mkdir(parents=True)
+            (run / "result.json").write_text(json.dumps(result), encoding="utf-8")
+
+        for index in range(4):
+            put("single", index, dict(_result(index < 2, 100), task="t"))
+            put(
+                "single-repair",
+                index,
+                dict(
+                    _result(True, 50),
+                    task="t",
+                    agent_seconds=200,
+                    wall_seconds=60,
+                    rounds=[
+                        {"seconds": 100, "timed_out": True},
+                        {"seconds": 50},
+                    ],
+                ),
+            )
+        rows, (*_, taken) = bench_report.matrix_rows(out, "matrix_synth8", 100)
+        kinds = {row["kind"]: row for row in rows}
+        assert "against_sampling" not in kinds["single"]
+        repair = kinds["single-repair"]["against_sampling"]
+        assert repair["agent-s"]["k"] == 2, "it costs two single samples"
+        assert repair["agent-s"]["C"] == 1.0, "and passes every time here"
+        assert kinds["single-repair"]["stopped"] == 1.0
+        assert taken == "", "the baseline is the matrix's own single agent"
+
 
 class TestPlan:
     def _repo(self, tmp_path):
