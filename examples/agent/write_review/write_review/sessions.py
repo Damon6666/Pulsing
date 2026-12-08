@@ -338,15 +338,8 @@ class CodexSessions:
             entry: f"/opt/pulsing/{index}"
             for index, entry in enumerate(self.sandbox_dirs)
         }
-        # The import directories handed to the MCP servers are this process's, so the
-        # server has to run an interpreter of the same version: the host's
-        # /usr/bin/python3 is older than the task venv, and cannot load its wheels
-        # ("MCP support requires ..."). Inside a sandbox with a task venv, that venv's
-        # interpreter is the one to use; the venv is mounted at /opt/venv there.
         self.sandbox_python = (
-            "/opt/venv/bin/python"
-            if self.sandbox and (cfg.get("sandbox_venv") or "").strip()
-            else "/usr/bin/python3"
+            "/usr/bin/python3"
             if self.sandbox and os.path.exists("/usr/bin/python3")
             else sys.executable
         )
