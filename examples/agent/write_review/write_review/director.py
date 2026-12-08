@@ -28,7 +28,7 @@ import pathlib
 import time
 import uuid
 
-from . import prompts, run_state
+from . import issues, prompts, run_state
 from .budget import Budget, BudgetExhausted
 from .checklist import review_name
 from .mail import DONE, PLANNER, WRITER
@@ -106,6 +106,22 @@ def _write_plan(root, text):
         os.fsync(sink.fileno())
     os.replace(temporary, path)
     return path, hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def _write_issues(root, items):
+    """The plan's items as a file beside the note, so a reader and a resumed run find
+    the very split the gate accepted."""
+    folder = pathlib.Path(root) / "plan"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "issues.json"
+    data = json.dumps({"items": items}, indent=1)
+    temporary = path.with_suffix(".json.tmp")
+    with temporary.open("w", encoding="utf-8") as sink:
+        sink.write(data)
+        sink.flush()
+        os.fsync(sink.fileno())
+    os.replace(temporary, path)
+    return path, hashlib.sha256(data.encode()).hexdigest()[:16]
 
 
 def _plan_text(root, plan):
@@ -583,7 +599,12 @@ async def run_team(
     )
     if cfg.get("plan_required") and root is None:
         raise ValueError("plan_required needs a run directory (run_dir or state_path)")
-    parts = split_parts(task_dir, cfg.get("writers", 1))
+    if cfg.get("decompose") == "plan":
+        # the planner session writes the items; the gate must be on (config checks it).
+        # A resumed run finds them in its checkpoint.
+        parts = (state.get("res") or {}).get("issues") or None
+    else:
+        parts = split_parts(task_dir, cfg.get("writers", 1))
     writer_roles = [part["name"] for part in parts] if parts else [WRITER]
     budget = Budget(
         cfg.get("run_budget_secs", 0),
@@ -665,14 +686,19 @@ async def run_team(
             if phase == "plan":
                 plan = res.get("plan")
                 if plan:
-                    body = prompts.writer_letter(
-                        task, _plan_text(root, plan)
-                    ) + _test_command_note(cfg)
-                    if mail.board:
-                        name = board_task(round_no, WRITER)
-                        await mail.board.open(name, _brief(task))
-                        body = prompts.board_note(name) + "\n\n" + body
-                    letter = ["task", body]
+                    note = _plan_text(root, plan)
+                    if parts:
+                        await _task_letters(mail, task, note, parts, round_no, res, cfg)
+                        letter = None
+                    else:
+                        body = prompts.writer_letter(
+                            task, note
+                        ) + _test_command_note(cfg)
+                        if mail.board:
+                            name = board_task(round_no, WRITER)
+                            await mail.board.open(name, _brief(task))
+                            body = prompts.board_note(name) + "\n\n" + body
+                        letter = ["task", body]
                     phase = "writer"
                     save()
                 else:
@@ -682,8 +708,17 @@ async def run_team(
                         mail, PLANNER, subject, body, thread_id, None
                     )
                     if state_ not in DONE:
+                        planned = cfg.get("decompose") == "plan"
                         session = await _start(
-                            sessions, PLANNER, prompts.PLANNER, True, "plan"
+                            sessions,
+                            PLANNER,
+                            (
+                                prompts.PLANNER_ISSUES.format(workers=cfg["writers"])
+                                if planned
+                                else prompts.PLANNER
+                            ),
+                            True,
+                            "plan",
                         )
                         outcome = await observe(
                             mail,
@@ -702,6 +737,51 @@ async def run_team(
                     found = await mail.replies_to(PLANNER, letter_id, thread_id)
                     reply = found[-1]["body"] if found else ""
                     text = (reply or "").strip()
+                    if cfg.get("decompose") == "plan":
+                        # The planner's reply is the split; code decides whether it can
+                        # be worked. A refusal is the gate's answer, not a fallback.
+                        try:
+                            note, plan_items = issues.parse_issues(
+                                text, worktree, cfg["writers"]
+                            )
+                        except ValueError as error:
+                            res["verdict"] = "plan_missing"
+                            res["error"] = f"the plan was refused: {error}"
+                            ledger.op("plan_refused", role=PLANNER, reason=str(error)[:200])
+                            phase = "done"
+                            save()
+                            break
+                        parts = plan_items
+                        writer_roles = [part["name"] for part in parts]
+                        res["writers"] = writer_roles
+                        res["issues"] = plan_items
+                        # their mailboxes exist from here on: the plan named them
+                        for role in writer_roles:
+                            await mail.client.create_role(role, "worker")
+                        artifact = note + "\n" if note else "\n"
+                        _path, plan_sha = _write_plan(root, artifact)
+                        _write_issues(root, plan_items)
+                        res["plan"] = {
+                            "sha": plan_sha,
+                            "chars": len(note),
+                            "path": "plan.md",
+                            "items": len(plan_items),
+                        }
+                        ledger.op(
+                            "plan",
+                            role=PLANNER,
+                            sha=plan_sha,
+                            chars=len(note),
+                            items=len(items),
+                            seconds=round(time.monotonic() - t_plan, 1),
+                        )
+                        await _task_letters(
+                            mail, task, note, parts, round_no, res, cfg
+                        )
+                        letter = None
+                        phase = "writer"
+                        save()
+                        continue
                     if len(text) < cfg["plan_min_chars"]:
                         res["verdict"] = "plan_missing"
                         res["error"] = (

@@ -27,6 +27,7 @@ from write_review import (
     config,
     director,
     dry_run,
+    issues,
     prompts,
     run_state,
 )
@@ -1616,3 +1617,127 @@ class TestDecomposedWriters:
         )
         with pytest.raises(ValueError, match="3 parts"):
             await drive(team, tmp_path, all_say("CLEAN"), task_dir=task, writers=2)
+
+
+PLANNED = """How it divides: x.py and y.py, one writer each.
+
+```json
+{"items": [
+  {"name": "Left", "intent": "change x", "files": ["x.py"],
+   "done": "x is two", "check": "python -m pytest -q"},
+  {"name": "right", "intent": "leave y alone", "files": ["y.py"],
+   "done": "y is unchanged", "check": "python -m pytest -q"}
+]}
+```
+"""
+
+
+class TestPlannerIssues:
+    """The decomposition the model writes: the planner answers with a note and a JSON
+    block, code validates it, and the writers get one item each."""
+
+    def test_a_valid_plan_becomes_items(self, tmp_path):
+        note, items = issues.parse_issues(PLANNED, tmp_path, 2)
+        assert note.startswith("How it divides") and "json" not in note
+        assert [item["name"] for item in items] == ["left", "right"]
+        assert items[0]["files"] == ["x.py"] and items[0]["done"] == "x is two"
+        assert items[1]["check"] == "python -m pytest -q"
+
+    @pytest.mark.parametrize(
+        "text, reason",
+        [
+            ("", "returned nothing"),
+            ("just prose, no block", "no JSON block"),
+            ('```json\n{"items": []}\n```', "0 items"),
+            (
+                '```json\n{"items": [{"name": "", "files": ["x.py"], '
+                '"done": "d", "check": "c"}]}\n```',
+                "no name of its own",
+            ),
+            (
+                '```json\n{"items": [{"name": "a", "files": [], '
+                '"done": "d", "check": "c"}]}\n```',
+                "names no files",
+            ),
+            (
+                '```json\n{"items": [{"name": "a", "files": ["../outside.py"], '
+                '"done": "d", "check": "c"}]}\n```',
+                "not in the repository",
+            ),
+            (
+                '```json\n{"items": [{"name": "a", "files": ["x.py"], '
+                '"done": "d", "check": "  "}]}\n```',
+                "no visible check",
+            ),
+            (
+                '```json\n{"items": [{"name": "a", "files": ["x.py"], '
+                '"done": "d", "check": "c"}, {"name": "b", "files": ["y.py"], '
+                '"done": "d", "check": "c"}]}\n```',
+                "2 items",
+            ),
+        ],
+    )
+    def test_a_plan_the_code_refuses(self, tmp_path, text, reason):
+        (tmp_path / "x.py").write_text("a = 1\n", encoding="utf-8")
+        with pytest.raises(ValueError, match=reason):
+            issues.parse_issues(text, tmp_path, 1)
+
+    @pytest.mark.asyncio
+    async def test_the_planner_writes_the_write_review_split(self, team, tmp_path):
+        seen = []
+
+        def script(handle):
+            seen.append(handle.role)
+            if handle.role == "planner":
+                return PLANNED
+            if handle.role == "left":
+                change(handle.worktree, "a = 2\n")
+                return "done"
+            if handle.role == "right":
+                return "done"
+            return "CLEAN"
+
+        res, ledger, _ = await drive(
+            team,
+            tmp_path,
+            script,
+            plan_required=True,
+            decompose="plan",
+            writers=2,
+        )
+        assert res["verdict"] == "clean"
+        assert [item["name"] for item in res["issues"]] == ["left", "right"]
+        assert res["plan"]["items"] == 2 and res["writers"] == ["left", "right"]
+        on_disk = json.loads(
+            (tmp_path / "run" / "plan" / "issues.json").read_text(encoding="utf-8")
+        )
+        assert [item["name"] for item in on_disk["items"]] == ["left", "right"]
+        letter = (await letters_to("left"))[0]
+        assert "- x.py" in letter and "# Done when" in letter
+        assert "# The check that proves it" in letter
+        assert "How it divides" in letter, "the note is shared with every writer"
+        assert sorted(role for role in seen if role in ("left", "right")) == [
+            "left",
+            "right",
+        ]
+        assert any(e.get("op") == "plan" for e in events(ledger))
+
+    @pytest.mark.asyncio
+    async def test_a_refused_plan_starts_no_writer(self, team, tmp_path):
+        res, _, _ = await drive(
+            team,
+            tmp_path,
+            all_say("no plan here"),
+            plan_required=True,
+            decompose="plan",
+            writers=2,
+        )
+        assert res["verdict"] == "plan_missing"
+        assert "no JSON block" in res["error"]
+        assert res["round_log"] == [] and res["writers"] == ["writer"]
+
+    def test_the_plan_mode_needs_the_gate_and_more_than_one_writer(self):
+        with pytest.raises(ValueError, match="planning gate"):
+            config.load(None, decompose="plan", writers=2)
+        with pytest.raises(ValueError, match="more than one writer"):
+            config.load(None, decompose="plan", writers=1, plan_required=True)

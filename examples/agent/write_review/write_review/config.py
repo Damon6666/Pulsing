@@ -30,9 +30,11 @@ DEFAULTS = {
     "addr": "127.0.0.1:0",
     "max_rounds": 3,  # review rounds before the director gives up
     # Writers of one round. One is the vertical team: a single writer for the whole
-    # task. More decomposes the team: the parts come from <task>/split.json, one writer
-    # per part, each with its files and its brief; this number is the cap on parts.
+    # task. More decomposes the team; this number is the cap on parts.
     "writers": 1,
+    # Where the decomposition comes from. "split": the task directory's split.json.
+    # "plan": the planner session writes the items (the planning gate must be on).
+    "decompose": "split",
     "writer_timeout_secs": 1800,  # hard cap for one writer round, reminders included
     "reviewer_timeout_secs": 600,  # a reviewer silent longer than this is "no reply"
     "min_reviews": 1,  # fewer replies than this and the round cannot be judged
@@ -143,6 +145,12 @@ def load(path=None, **overrides):
         raise ValueError("max_rounds and max_items must be at least 1")
     if not isinstance(cfg["writers"], int) or not 1 <= cfg["writers"] <= 64:
         raise ValueError("writers must be between 1 and 64")
+    if cfg["decompose"] not in ("split", "plan"):
+        raise ValueError("decompose must be split or plan")
+    if cfg["decompose"] == "plan" and cfg["writers"] < 2:
+        raise ValueError("decompose = plan needs more than one writer")
+    if cfg["decompose"] == "plan" and not cfg["plan_required"]:
+        raise ValueError("decompose = plan needs the planning gate (plan_required)")
     if not 1 <= cfg["min_reviews"] <= cfg["max_items"]:
         raise ValueError("min_reviews must be between 1 and max_items")
     if cfg["max_reminders"] < 0:

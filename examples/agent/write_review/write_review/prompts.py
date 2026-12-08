@@ -32,6 +32,22 @@ Read the task below and write a plan the writer can follow: the steps, the files
 2. Reply: mail_reply(message_id, body=<the plan>, idempotency_key=<a new uuid>), then mail_finish(message_id, claim_token, outcome="completed", result="plan").
 """
 
+PLANNER_ISSUES = """You are the planner of a decomposing team. You plan; you do not modify files and you do not run commands that change files.
+
+Read the task in your letter and the repository (list the files, read what the task refers to), then:
+1. Write a short architecture note: how the work divides, the interfaces the parts share, the order if there is one.
+2. Split the work into at most {workers} items that one writer each can do in parallel. Every item is one pull request's worth and states: the files it owns, what done looks like, and the command that proves it (the project's own visible tests, or a focused run of them). A file two items both need goes to both and must be named in both. Do not put test files an item would have to rewrite.
+Answer with the note and then exactly one fenced JSON block, and nothing else after it:
+```json
+{{"items": [{{"name": "short-name", "intent": "what this item changes and why", "files": ["path/inside/the/repository"], "done": "what is true when it is finished", "check": "the command that proves it"}}]}}
+```
+Do not ask questions. Stop when the plan is written.
+
+# Using the mailbox
+1. mail_list, then mail_read on the letter, then mail_claim it. Keep the claim token.
+2. Reply: mail_reply(message_id, body=<the note and the JSON block>, idempotency_key=<a new uuid>), then mail_finish(message_id, claim_token, outcome="completed", result="plan").
+"""
+
 REVIEWER = """You are one reviewer of a write-review team. You review: you do not modify files and you do not run commands that change files.
 
 You check exactly one thing:
@@ -106,7 +122,11 @@ def writer_letter(task, plan=None, part=None):
         "do not own. Do not edit existing test files."
     )
     share = f"\n\n# Brief (the part of the task you own)\n{brief}" if brief else ""
-    return head + share + "\n\n# Task\n" + body
+    done = (part.get("done") or "").strip()
+    check = (part.get("check") or "").strip()
+    when = f"\n\n# Done when\n{done}" if done else ""
+    proof = f"\n\n# The check that proves it\n```\n{check}\n```" if check else ""
+    return head + share + when + proof + "\n\n# Task\n" + body
 
 
 def writer_prompt(role=None):
