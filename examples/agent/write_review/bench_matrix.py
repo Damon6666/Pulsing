@@ -42,6 +42,7 @@ try:
 except ImportError:  # Python 3.10
     import tomli as tomllib
 
+import bench_pulsing
 import bench_single
 import bench_team
 from write_review import config
@@ -54,8 +55,8 @@ _down_until = 0.0  # on the monotonic clock, until when the gateway is known to 
 def parse_job(job):
     kind, _, repeats = job.partition(":")
     parts = kind.split("-")
-    if parts[0] not in ("single", "team"):
-        raise SystemExit(f"unknown job {job!r}: it starts with single or team")
+    if parts[0] not in ("single", "team", "pulsing"):
+        raise SystemExit(f"unknown job {job!r}: it starts with single, team or pulsing")
     if not (repeats or "1").isdigit() or int(repeats or 1) < 1:
         raise SystemExit(f"unknown job {job!r}: the repeat count must be at least 1")
     flags = set(parts[1:])
@@ -70,6 +71,8 @@ def parse_job(job):
     }
     if unknown:
         raise SystemExit(f"unknown flags in {job!r}: {sorted(unknown)}")
+    if parts[0] == "pulsing" and len(parts) > 1:
+        raise SystemExit(f"unknown job {job!r}: the Pulsing team takes no flags")
     if "repair" in flags and parts[0] != "single":
         raise SystemExit(f"unknown job {job!r}: repair rounds are a single agent's")
     merger = (
@@ -82,6 +85,7 @@ def parse_job(job):
     return {
         "kind": kind,
         "single": parts[0] == "single",
+        "pulsing": parts[0] == "pulsing",
         "isolate": "iso" in flags,
         "scope": "scope" in flags,
         "merger": merger,
@@ -164,6 +168,8 @@ async def _attempt(job, task_dir, cfg, out, timeout):
         return await bench_single.attempt(
             task_dir, cfg, out / job["kind"], timeout, job.get("rounds", 1)
         )
+    if job.get("pulsing"):
+        return await bench_pulsing.attempt(task_dir, cfg, out / job["kind"], timeout)
     return await bench_team.attempt(
         task_dir,
         cfg,
@@ -208,7 +214,10 @@ def stamp():
 
 def sessions_of(result):
     """How long every session of an attempt ran, in seconds: the rounds of a single
-    agent, or the planner, the writers and the merger of a team."""
+    agent, the sessions of the Pulsing team, or the planner, the writers and the
+    merger of the decomposing team."""
+    if result.get("sessions"):
+        return [record.get("seconds") or 0.0 for record in result["sessions"]]
     if result.get("rounds"):
         return [record.get("seconds") or 0.0 for record in result["rounds"]]
     if result.get("workers") is None:
@@ -221,6 +230,8 @@ def sessions_of(result):
 
 def stopped_sessions(result):
     """How many sessions of an attempt were stopped at their time limit."""
+    if result.get("pulsing"):
+        return 0  # the director stops its sessions itself; a stop is not recorded there
     if result.get("rounds"):
         return sum(bool(record.get("timed_out")) for record in result["rounds"])
     if result.get("workers") is None:
@@ -246,6 +257,18 @@ def why(result):
     """What kept an attempt from passing, in a word."""
     if passed(result):
         return ""
+    verdict = result.get("verdict")
+    if verdict:
+        # the write-review team records the coordinator's verdict in a word
+        return {
+            "no_reviews": "no reviews",
+            "needs_fix_unresolved": "needs fix",
+            "unclear": "unclear reviews",
+            "budget_exhausted": "budget",
+            "plan_missing": "no plan",
+            "acceptance_missing": "no acceptance",
+            "acceptance_failed": "tests",
+        }.get(verdict, verdict)
     if result.get("planned") and (result.get("planner") or {}).get("error"):
         return "no plan"
     if result.get("unresolved"):

@@ -18,6 +18,7 @@ import pytest
 pytest.importorskip("pulsing.mailbox")
 
 import bench_matrix  # noqa: E402
+import bench_pulsing  # noqa: E402
 import bench_perfunction  # noqa: E402
 import bench_report  # noqa: E402
 import bench_single  # noqa: E402
@@ -27,7 +28,12 @@ from bench_synthbank import BANK  # noqa: E402
 from bench_synthgen import _hidden, _split, _write_package  # noqa: E402
 from write_review import acceptance, config  # noqa: E402
 from write_review import worktree as worktree_mod  # noqa: E402
-from write_review.sessions import CodexSessions, log_usage, unfinished  # noqa: E402
+from write_review.sessions import (  # noqa: E402
+    CodexSessions,
+    ScriptedSessions,
+    log_usage,
+    unfinished,
+)
 from write_review.worktree import prepare  # noqa: E402
 
 
@@ -1586,3 +1592,48 @@ class TestRepair:
         result = await bench_single.attempt(task, cfg, tmp_path / "runs", 30)
         assert [record["round"] for record in result["rounds"]] == [1]
         assert result["feedback"] is None and bench_matrix.passed(result)
+
+
+class TestPulsingTeam:
+    """The write-review team -- mailboxes, reviewers, acceptance as the verdict -- in
+    the matrix's shape, with scripted sessions: the plumbing, without a model."""
+
+    @pytest.mark.asyncio
+    async def test_the_pulsing_team_is_judged_and_costed(self, tmp_path):
+        import pulsing as pul
+
+        task, cfg = _task(tmp_path, "none")
+        cfg = dict(cfg, settle_secs=0.05, poll_secs=0.02, board_tools=False)
+        gold = task / "gold" / "synthlib"
+
+        def script(handle):
+            if handle.role == "writer":
+                for path in sorted(gold.glob("*.py")):
+                    (handle.worktree / "synthlib" / path.name).write_bytes(
+                        path.read_bytes()
+                    )
+                return "done"
+            return "CLEAN"
+
+        await pul.init()
+        try:
+            result = await bench_pulsing.attempt(
+                task,
+                cfg,
+                tmp_path / "runs" / "pulsing",
+                sessions=lambda worktree: ScriptedSessions(worktree, script),
+            )
+        finally:
+            await pul.shutdown()
+            bench_pulsing._started["done"] = False
+        assert result["pulsing"] and bench_matrix.passed(result), result["verdict"]
+        assert result["verdict"] == "clean"
+        assert not result["unfinished"], "a scripted session is answered by definition"
+        assert [record["role"] for record in result["sessions"]].count("writer") == 1
+        assert len(result["sessions"]) >= 8, "the writer and its reviewers"
+        assert result["agent_seconds"] >= 0 and result["wall_seconds"] >= 0
+        row = bench_matrix.load(tmp_path / "runs")["pulsing"]
+        assert (row["n"], row["passes"], row["unfinished"]) == (1, 1, 0)
+        assert bench_matrix.sessions_of(result) == [
+            record["seconds"] for record in result["sessions"]
+        ], "the team's cost is every session it ran"
