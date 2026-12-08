@@ -68,11 +68,16 @@ def parse_job(job):
         "union",
         "planner",
         "repair",
+        "split",
     }
     if unknown:
         raise SystemExit(f"unknown flags in {job!r}: {sorted(unknown)}")
-    if parts[0] == "pulsing" and len(parts) > 1:
-        raise SystemExit(f"unknown job {job!r}: the Pulsing team takes no flags")
+    if parts[0] == "pulsing" and flags - {"split"}:
+        raise SystemExit(
+            f"unknown flags in {job!r}: the Pulsing team takes only -split"
+        )
+    if parts[0] != "pulsing" and "split" in flags:
+        raise SystemExit(f"{job!r}: -split is the Pulsing team's")
     if "repair" in flags and parts[0] != "single":
         raise SystemExit(f"unknown job {job!r}: repair rounds are a single agent's")
     merger = (
@@ -93,6 +98,8 @@ def parse_job(job):
         "planner": "planner" in flags,
         # a single agent that is shown the project's visible checks and tries again
         "rounds": 2 if "repair" in flags else 1,
+        # the Pulsing team decomposed: one writer per part of the task's split.json
+        "split": "split" in flags,
         "repeats": int(repeats or 1),
     }
 
@@ -171,7 +178,12 @@ async def _attempt(job, task_dir, cfg, out, timeout, config_path=None):
     if job.get("pulsing"):
         # one process per team: its Pulsing runtime holds the mailboxes by name
         return await bench_pulsing.attempt(
-            task_dir, cfg, out / job["kind"], timeout, config_path=config_path
+            task_dir,
+            cfg,
+            out / job["kind"],
+            timeout,
+            config_path=config_path,
+            writers=4 if job.get("split") else None,
         )
     return await bench_team.attempt(
         task_dir,

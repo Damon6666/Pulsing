@@ -82,10 +82,12 @@ class TeamMail:
             mail.board = await _board_client(root, board)
         return mail
 
-    async def create_roles(self, items, plan=False):
-        """A mailbox for the writer, the planner when there is a planning gate, and one
-        per review check, the director being their parent."""
-        await self.client.create_role(WRITER, "worker")
+    async def create_roles(self, items, plan=False, writers=None):
+        """A mailbox for every writer (one unless the team is decomposed), the planner
+        when there is a planning gate, and one per review check, the director being
+        their parent."""
+        for role in writers or [WRITER]:
+            await self.client.create_role(role, "worker")
         if plan:
             await self.client.create_role(PLANNER, "worker")
         for item in items:

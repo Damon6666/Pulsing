@@ -1484,3 +1484,69 @@ def test_the_plan_artifact_is_checked_against_its_hash(tmp_path):
     path.write_text("changed\n", encoding="utf-8")
     with pytest.raises(director.WorkerFailed, match="changed"):
         director._plan_text(tmp_path, plan)
+
+
+class TestDecomposedWriters:
+    """A team whose writer phase is one writer per part of the task's split."""
+
+    def _task(self, tmp_path, parts):
+        task = tmp_path / "task"
+        task.mkdir()
+        (task / "split.json").write_text(
+            json.dumps({"subtasks": parts}), encoding="utf-8"
+        )
+        return task
+
+    @pytest.mark.asyncio
+    async def test_a_decomposed_team_has_one_writer_per_part(self, team, tmp_path):
+        task = self._task(
+            tmp_path,
+            [
+                {"name": "w0", "files": ["x.py"], "brief": "change x"},
+                {"name": "w1", "files": ["y.py"], "brief": "nothing to do"},
+            ],
+        )
+        seen = []
+
+        def script(handle):
+            seen.append(handle.role)
+            if handle.role == "w0":
+                change(handle.worktree, "a = 2\n")
+                return "done"
+            if handle.role == "w1":
+                return "done"
+            return "CLEAN"
+
+        res, ledger, worktree = await drive(
+            team, tmp_path, script, task_dir=task, writers=2
+        )
+        assert res["verdict"] == "clean"
+        assert res["writers"] == ["w0", "w1"]
+        assert sorted(res["round_log"][0]["writers"]) == ["w0", "w1"]
+        assert sorted(role for role in seen if role in ("w0", "w1")) == [
+            "w0",
+            "w1",
+        ], "both writers were started, each on its own letter"
+        letters = await letters_to("w0")
+        assert len(letters) == 1 and "# Your files" in letters[0]
+        assert "- x.py" in letters[0] and "change x" in letters[0]
+
+    @pytest.mark.asyncio
+    async def test_a_decomposed_team_needs_its_split(self, team, tmp_path):
+        task = tmp_path / "task"
+        task.mkdir()
+        with pytest.raises(ValueError, match="split.json"):
+            await drive(team, tmp_path, all_say("CLEAN"), task_dir=task, writers=2)
+
+    @pytest.mark.asyncio
+    async def test_a_split_with_more_parts_than_writers_is_refused(self, team, tmp_path):
+        task = self._task(
+            tmp_path,
+            [
+                {"name": "w0", "files": ["x.py"]},
+                {"name": "w1", "files": ["y.py"]},
+                {"name": "w2", "files": ["z.py"]},
+            ],
+        )
+        with pytest.raises(ValueError, match="3 parts"):
+            await drive(team, tmp_path, all_say("CLEAN"), task_dir=task, writers=2)

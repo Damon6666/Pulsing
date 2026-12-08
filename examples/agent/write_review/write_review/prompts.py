@@ -85,15 +85,35 @@ def plan_letter(task):
     )
 
 
-def writer_letter(task, plan=None):
+def writer_letter(task, plan=None, part=None):
     """The writer's first letter. With a plan, it is attached and named as the planner's;
-    without one, the task is the whole letter, as it always was."""
-    if not plan:
-        return task
-    return (
-        f"{task}\n\n# Plan\nThe planner wrote this plan before the change. Follow it "
-        "where it is right; say so in your reply if you depart from it.\n\n" + plan
+    without one, the task is the whole letter, as it always was. A `part` makes it one
+    writer's share of a decomposed task: the files it owns and the brief of that part."""
+    body = task
+    if plan:
+        body = (
+            f"{task}\n\n# Plan\nThe planner wrote this plan before the change. Follow it "
+            "where it is right; say so in your reply if you depart from it.\n\n" + plan
+        )
+    if not part:
+        return body
+    owned = "\n".join(f"- {path}" for path in part["files"])
+    brief = (part.get("brief") or "").strip()
+    head = (
+        "# Your files\n" + owned + "\n\n"
+        "You are one writer of a decomposing team: edit only these files. Your peers "
+        "own the rest of the repository, and a visible test may fail on a function you "
+        "do not own. Do not edit existing test files."
     )
+    share = f"\n\n# Brief (the part of the task you own)\n{brief}" if brief else ""
+    return head + share + "\n\n# Task\n" + body
+
+
+def writer_prompt(role=None):
+    """The writer's instruction, naming the mailbox it will find its letter in."""
+    if not role or role == "writer":
+        return WRITER
+    return WRITER.replace('("writer")', f'("{role}")')
 
 
 def board_note(task_name):

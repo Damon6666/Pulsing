@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -31,7 +32,7 @@ from write_review import acceptance, config, director
 from write_review import worktree as worktree_mod
 from write_review.ledger import Ledger
 from write_review.mail import TeamMail
-from write_review.sessions import CodexSessions, unfinished
+from write_review.sessions import CodexSessions
 
 _started = {"done": False}
 _lock = None
@@ -56,24 +57,36 @@ def _usage(session):
     return getattr(session, "usage", None) if hasattr(session, "proc") else None
 
 
-def _cap(cfg, timeout):
-    """How long one attempt may take: the rounds' own timeouts, and some room."""
+def _cap(cfg, timeout=None):
+    """How long one attempt may take: the rounds' own timeouts, with a margin. The
+    matrix's --timeout is a per-session number and does not apply to a team; it is
+    accepted for the shape of the call and not used."""
     rounds = max(1, cfg.get("max_rounds", 1))
     sessions = cfg.get("writer_timeout_secs", 900) + cfg.get("reviewer_timeout_secs", 600)
-    return timeout or round(2.2 * rounds * sessions + cfg.get("acceptance_timeout_secs", 900))
+    return round(1.2 * rounds * sessions + cfg.get("acceptance_timeout_secs", 900))
 
 
 async def attempt(
-    task_dir, cfg, out_root, timeout=None, sessions=None, config_path=None, run_dir=None
+    task_dir,
+    cfg,
+    out_root,
+    timeout=None,
+    sessions=None,
+    config_path=None,
+    run_dir=None,
+    writers=None,
 ):
     """One attempt: in a child process when this is a matrix call with a config path,
-    here when the caller brings its own sessions (scripted) or its own runtime."""
+    here when the caller brings its own sessions (scripted) or its own runtime.
+    `writers` > 1 decomposes the team: the parts come from the task's split.json."""
     if sessions is None and config_path is not None:
-        return await _in_child(task_dir, cfg, out_root, timeout, config_path)
+        return await _in_child(task_dir, cfg, out_root, timeout, config_path, writers)
+    if writers:
+        cfg = dict(cfg, writers=int(writers))
     return await _attempt_here(task_dir, cfg, out_root, timeout, sessions, run_dir)
 
 
-async def _in_child(task_dir, cfg, out_root, timeout, config_path):
+async def _in_child(task_dir, cfg, out_root, timeout, config_path, writers=None):
     task_dir = pathlib.Path(task_dir)
     out_root = pathlib.Path(out_root)
     run_dir = worktree_mod.new_run_dir(out_root, task_dir.name)
@@ -89,6 +102,8 @@ async def _in_child(task_dir, cfg, out_root, timeout, config_path):
         "--run-dir",
         str(run_dir),
     ]
+    if writers:
+        args += ["--writers", str(writers)]
     log_path = run_dir / "team.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     cap = _cap(cfg, timeout)
@@ -163,6 +178,11 @@ async def _attempt_here(task_dir, cfg, out_root, timeout=None, sessions=None, ru
         sessions = CodexSessions(cfg, mail.seed, run_dir, worktree, board=board)
     elif callable(sessions):
         sessions = sessions(worktree)
+    if os.environ.get("BENCH_DEBUG"):
+        print(f"debug: sandbox={sessions.sandbox} python={sessions.sandbox_python}", flush=True)
+        print(f"debug: sandbox_dirs={sessions.sandbox_dirs}", flush=True)
+        print(f"debug: server_env={sessions.server_env('writer')}", flush=True)
+        print(f"debug: sys.path={[p for p in sys.path if p.startswith('/data')]}", flush=True)
     ledger = Ledger(run_dir)
     try:
         res = await director.run_team(
@@ -201,10 +221,14 @@ async def _attempt_here(task_dir, cfg, out_root, timeout=None, sessions=None, ru
         for session in sessions.all
     ]
     processes = [session for session in sessions.all if hasattr(session, "proc")]
+    writers = set(res.get("writers") or ["writer"])
     writer_missing = any(
-        session.role == "writer" and not (_usage(session) or {}).get("answered")
+        session.role in writers and not (_usage(session) or {}).get("answered")
         for session in processes
     )
+    # a turn that failed means the gateway died mid-flight, wherever it happened; a
+    # reviewer that ends without an answer is part of the protocol (min_reviews)
+    failed_turns = any((_usage(session) or {}).get("failed_turns") for session in processes)
     result = {
         "task": task_dir.name,
         "run": run_dir.name,
@@ -225,9 +249,8 @@ async def _attempt_here(task_dir, cfg, out_root, timeout=None, sessions=None, ru
         "items": done,
         # the writer never got an answer from the model: not a verdict on the team;
         # a reviewer that stays silent is part of the protocol (min_reviews)
-        "unfinished": bool(res.get("error"))
-        or writer_missing
-        or unfinished([{"usage": _usage(session)} for session in processes]),
+        "unfinished": bool(res.get("error")) or writer_missing or failed_turns,
+        "writers": sorted(writers),
         "untallied": sum(
             1
             for session in processes
@@ -256,8 +279,13 @@ def main():
     parser.add_argument(
         "--run-dir", default=None, help="the directory of this attempt, made by the caller"
     )
+    parser.add_argument(
+        "--writers", type=int, default=None, help="more than one decomposes the team"
+    )
     args = parser.parse_args()
     cfg = config.load(args.config)
+    if args.writers:
+        cfg = dict(cfg, writers=args.writers)
     result = asyncio.run(
         _attempt_here(args.task, cfg, args.out, args.timeout, run_dir=args.run_dir)
     )

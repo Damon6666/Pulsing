@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import os
 import pathlib
 import time
@@ -49,6 +50,37 @@ def letter_key(thread_id, role, subject, after=""):
 def board_task(round_no, role):
     """The board task a role works on in one round."""
     return f"round{round_no}-{role}"
+
+
+def split_parts(task_dir, writers):
+    """The parts of a decomposed team, from `<task>/split.json`: one writer per part,
+    with the files it owns and, when the split has it, the brief of its part. None for
+    a team of one writer, which needs no split; `writers` is the cap on parts."""
+    if not writers or int(writers) <= 1:
+        return None
+    path = pathlib.Path(task_dir) / "split.json" if task_dir is not None else None
+    if path is None or not path.is_file():
+        raise ValueError("a decomposed team needs split.json in the task directory")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    checked, names = [], set()
+    for part in data.get("subtasks") or []:
+        name, files = part.get("name"), part.get("files")
+        if not isinstance(name, str) or not name or name in names or name == PLANNER:
+            raise ValueError("a part of the split has no name of its own")
+        if not isinstance(files, list) or not files or not all(
+            isinstance(path, str) and path for path in files
+        ):
+            raise ValueError(f"part {name} has no files")
+        if not isinstance(part.get("brief", ""), str):
+            raise ValueError(f"the brief of part {name} is not text")
+        names.add(name)
+        checked.append(
+            {"name": name, "files": list(files), "brief": part.get("brief", "")}
+        )
+    limit = int(writers)
+    if not 1 <= len(checked) <= limit:
+        raise ValueError(f"the split has {len(checked)} parts, not 1 to {limit}")
+    return checked
 
 
 BOARD_BRIEF_LIMIT = 4000  # the board's MAX_BRIEF, in bytes
@@ -279,6 +311,83 @@ async def wait_patch(
         previous = None
 
 
+async def wait_writers(
+    mail, sessions, cfg, worktree, letters, thread_id, res, ledger, tag, budget
+):
+    """Every writer of a decomposed round, in parallel: each gets its letter, a session
+    and its board task, and the round waits for all of them. The change that is reviewed
+    is the working tree's diff, exported by code once they are done; a writer that ends
+    without a reply leaves its files unwritten, and the round goes on without it."""
+    states = {}
+
+    async def one(role, letter):
+        subject, body = letter
+        remaining = budget.timeout(cfg["writer_timeout_secs"])
+        if remaining <= 0:
+            states[role] = "timeout"
+            return
+        letter_id, state = await _ensure_letter(
+            mail, role, subject, body, thread_id, None
+        )
+        if state in DONE:
+            states[role] = "answered"
+            return
+        session = await _start(
+            sessions, role, prompts.writer_prompt(role), False, f"{tag}-{role}"
+        )
+        outcome = await observe(
+            mail,
+            session,
+            letter_id,
+            thread_id,
+            remaining,
+            cfg,
+            ledger,
+            reply_to=letter_id,
+        )
+        session.outcome = outcome
+        res["sessions"].append(session.record())
+        states[role] = outcome
+        ledger.op("writer", role=role, outcome=outcome, seconds=session.seconds)
+        if outcome == "timeout" and _budget_spent(budget):
+            raise BudgetExhausted("wall-clock budget is spent")
+
+    await asyncio.gather(*(one(role, letter) for role, letter in letters.items()))
+    diff = export_diff(worktree)
+    return (diff if diff and diff.strip() else None), states
+
+
+async def _task_letters(mail, task, plan, parts, round_no, res, cfg):
+    """The letters of a round, one per writer: its files, its brief, its board task."""
+    letters = {}
+    for part in parts:
+        role = part["name"]
+        body = prompts.writer_letter(task, plan, part=part) + _test_command_note(cfg)
+        if mail.board:
+            name = board_task(round_no, role)
+            await mail.board.open(name, _brief(task))
+            body = prompts.board_note(name) + "\n\n" + body
+        letters[role] = ["task", body]
+    res["letters"] = letters
+    return letters
+
+
+async def _repair_letters(mail, body, parts, next_round, res):
+    """The same send-back to every writer of a decomposed team, each fixing its own
+    files; its board task for the next round is opened with the letter."""
+    letters = {}
+    for part in parts:
+        role = part["name"]
+        text = body
+        if mail.board:
+            name = board_task(next_round, role)
+            await mail.board.open(name, _brief(body))
+            text = prompts.board_note(name) + "\n\n" + text
+        letters[role] = [f"send-back (round {next_round - 1})", text]
+    res["letters"] = letters
+    return letters
+
+
 async def review_round(
     mail,
     sessions,
@@ -474,6 +583,8 @@ async def run_team(
     )
     if cfg.get("plan_required") and root is None:
         raise ValueError("plan_required needs a run directory (run_dir or state_path)")
+    parts = split_parts(task_dir, cfg.get("writers", 1))
+    writer_roles = [part["name"] for part in parts] if parts else [WRITER]
     budget = Budget(
         cfg.get("run_budget_secs", 0),
         cfg.get("max_letters", 0),
@@ -498,6 +609,7 @@ async def run_team(
     res.setdefault("plan", None)
     res.setdefault("acceptance", None)
     res.setdefault("budget", None)
+    res["writers"] = writer_roles
     # Letters already sent before a crash still count against the letter budget. The
     # wall clock starts again: the downtime of a killed process is not work.
     budget.letters = int((res.get("budget") or {}).get("letters", 0))
@@ -525,15 +637,21 @@ async def run_team(
         # The directory's role registry is volatile: a resumed run must register the
         # roles again, which is also what makes the directory spawn the mailboxes and
         # let them recover from their journals.
-        await mail.create_roles(items, plan=cfg.get("plan_required", False))
+        await mail.create_roles(
+            items, plan=cfg.get("plan_required", False), writers=writer_roles
+        )
         if phase == "team":
-            workers = [WRITER, *reviewers]
+            workers = [*writer_roles, *reviewers]
             if cfg.get("plan_required"):
                 workers.append(PLANNER)
             ledger.op("team", workers=workers, items=items)
             if cfg.get("plan_required"):
                 letter = ["plan", prompts.plan_letter(task)]
                 phase = "plan"
+            elif parts:
+                await _task_letters(mail, task, None, parts, round_no, res, cfg)
+                letter = None
+                phase = "writer"
             else:
                 body = task + _test_command_note(cfg)
                 if mail.board:
@@ -608,12 +726,20 @@ async def run_team(
                         chars=len(text),
                         seconds=round(time.monotonic() - t_plan, 1),
                     )
-                    body = prompts.writer_letter(task, text) + _test_command_note(cfg)
-                    if mail.board:
-                        name = board_task(round_no, WRITER)
-                        await mail.board.open(name, _brief(task))
-                        body = prompts.board_note(name) + "\n\n" + body
-                    letter = ["task", body]
+                    if parts:
+                        await _task_letters(
+                            mail, task, text, parts, round_no, res, cfg
+                        )
+                        letter = None
+                    else:
+                        body = prompts.writer_letter(
+                            task, text
+                        ) + _test_command_note(cfg)
+                        if mail.board:
+                            name = board_task(round_no, WRITER)
+                            await mail.board.open(name, _brief(task))
+                            body = prompts.board_note(name) + "\n\n" + body
+                        letter = ["task", body]
                     phase = "writer"
                     save()
             if phase == "writer":
@@ -624,19 +750,37 @@ async def run_team(
                 else:
                     entry = res["round_log"][round_no - 1]
                 t_w = time.monotonic()
-                diff = await wait_patch(
-                    mail,
-                    sessions,
-                    cfg,
-                    worktree,
-                    letter,
-                    thread_id,
-                    res,
-                    ledger,
-                    f"r{round_no}",
-                    round_no,
-                    budget,
-                )
+                if parts:
+                    diff, states = await wait_writers(
+                        mail,
+                        sessions,
+                        cfg,
+                        worktree,
+                        res.get("letters") or {},
+                        thread_id,
+                        res,
+                        ledger,
+                        f"r{round_no}",
+                        budget,
+                    )
+                    entry["writers"] = states
+                    res["writer_state"] = (
+                        "patch" if diff is not None else "no_change"
+                    )
+                else:
+                    diff = await wait_patch(
+                        mail,
+                        sessions,
+                        cfg,
+                        worktree,
+                        letter,
+                        thread_id,
+                        res,
+                        ledger,
+                        f"r{round_no}",
+                        round_no,
+                        budget,
+                    )
                 entry["writer"] = res.get("writer_state")
                 if diff is None:
                     res["verdict"] = "no_patch"
@@ -645,23 +789,50 @@ async def run_team(
                     break
                 entry["writer_s"] = round(time.monotonic() - t_w, 1)
                 if mail.board:
-                    task_name = board_task(round_no, WRITER)
-                    state = await mail.board.status(task_name)
-                    entry["writer_board"] = {
-                        "state": state["state"],
-                        "owner": state.get("owner"),
-                        "evidence": state.get("evidence", ""),
-                        "artifacts": state.get("artifacts", []),
-                    }
-                    if state["state"] != "completed":
-                        res["verdict"] = "board_missing"
-                        res["error"] = (
-                            f"the writer did not finish board task {task_name}: "
-                            f"{state['state']}"
-                        )
-                        phase = "done"
-                        save()
-                        break
+                    if parts:
+                        boards = {}
+                        for part in parts:
+                            task_name = board_task(round_no, part["name"])
+                            state = await mail.board.status(task_name)
+                            boards[part["name"]] = {
+                                "state": state["state"],
+                                "owner": state.get("owner"),
+                                "evidence": state.get("evidence", ""),
+                                "artifacts": state.get("artifacts", []),
+                            }
+                        entry["writers_board"] = boards
+                        unfinished = [
+                            name
+                            for name, board in boards.items()
+                            if board["state"] != "completed"
+                        ]
+                        if unfinished:
+                            res["verdict"] = "board_missing"
+                            res["error"] = (
+                                "writers did not finish their board tasks: "
+                                f"{unfinished}"
+                            )
+                            phase = "done"
+                            save()
+                            break
+                    else:
+                        task_name = board_task(round_no, WRITER)
+                        state = await mail.board.status(task_name)
+                        entry["writer_board"] = {
+                            "state": state["state"],
+                            "owner": state.get("owner"),
+                            "evidence": state.get("evidence", ""),
+                            "artifacts": state.get("artifacts", []),
+                        }
+                        if state["state"] != "completed":
+                            res["verdict"] = "board_missing"
+                            res["error"] = (
+                                f"the writer did not finish board task {task_name}: "
+                                f"{state['state']}"
+                            )
+                            phase = "done"
+                            save()
+                            break
                 res["patches"] = max(res["patches"], round_no)
                 if res["first_patch_s"] is None:
                     res["first_patch_s"] = round(time.monotonic() - t0, 1)
@@ -769,14 +940,18 @@ async def run_team(
                     body = prompts.acceptance_sendback(
                         round_no, accept, feedback
                     ) + _test_command_note(cfg)
-                    if mail.board:
-                        name = board_task(round_no + 1, WRITER)
-                        await mail.board.open(name, _brief(task))
-                        body = prompts.board_note(name) + "\n\n" + body
-                    letter = [f"acceptance (round {round_no})", body]
+                    if parts:
+                        await _repair_letters(mail, body, parts, round_no + 1, res)
+                        letter = None
+                    else:
+                        if mail.board:
+                            name = board_task(round_no + 1, WRITER)
+                            await mail.board.open(name, _brief(task))
+                            body = prompts.board_note(name) + "\n\n" + body
+                        letter = [f"acceptance (round {round_no})", body]
                     ledger.op(
                         "sendback",
-                        to=WRITER,
+                        to=WRITER if not parts else writer_roles,
                         round=round_no,
                         reason="acceptance",
                         exit_code=accept.get("exit_code"),
@@ -797,14 +972,18 @@ async def run_team(
                     body = prompts.sendback_letter(
                         round_no, replies
                     ) + _test_command_note(cfg)
-                    if mail.board:
-                        name = board_task(round_no + 1, WRITER)
-                        await mail.board.open(name, _brief(task))
-                        body = prompts.board_note(name) + "\n\n" + body
-                    letter = [f"send-back (round {round_no})", body]
+                    if parts:
+                        await _repair_letters(mail, body, parts, round_no + 1, res)
+                        letter = None
+                    else:
+                        if mail.board:
+                            name = board_task(round_no + 1, WRITER)
+                            await mail.board.open(name, _brief(task))
+                            body = prompts.board_note(name) + "\n\n" + body
+                        letter = [f"send-back (round {round_no})", body]
                     ledger.op(
                         "sendback",
-                        to=WRITER,
+                        to=WRITER if not parts else writer_roles,
                         round=round_no,
                         reason="review",
                         needs_fix=sum(1 for v in verdicts.values() if v == "NEEDS_FIX"),
