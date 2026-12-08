@@ -59,9 +59,19 @@ def parse_job(job):
     if not (repeats or "1").isdigit() or int(repeats or 1) < 1:
         raise SystemExit(f"unknown job {job!r}: the repeat count must be at least 1")
     flags = set(parts[1:])
-    unknown = flags - {"iso", "scope", "merger", "conflict", "union", "planner"}
+    unknown = flags - {
+        "iso",
+        "scope",
+        "merger",
+        "conflict",
+        "union",
+        "planner",
+        "repair",
+    }
     if unknown:
         raise SystemExit(f"unknown flags in {job!r}: {sorted(unknown)}")
+    if "repair" in flags and parts[0] != "single":
+        raise SystemExit(f"unknown job {job!r}: repair rounds are a single agent's")
     merger = (
         "always"
         if "merger" in flags
@@ -77,6 +87,8 @@ def parse_job(job):
         "merger": merger,
         "union": "union" in flags,
         "planner": "planner" in flags,
+        # a single agent that is shown the project's visible checks and tries again
+        "rounds": 2 if "repair" in flags else 1,
         "repeats": int(repeats or 1),
     }
 
@@ -149,7 +161,9 @@ async def wait_for_model(cfg):
 
 async def _attempt(job, task_dir, cfg, out, timeout):
     if job["single"]:
-        return await bench_single.attempt(task_dir, cfg, out / job["kind"], timeout)
+        return await bench_single.attempt(
+            task_dir, cfg, out / job["kind"], timeout, job.get("rounds", 1)
+        )
     return await bench_team.attempt(
         task_dir,
         cfg,
@@ -193,8 +207,10 @@ def stamp():
 
 
 def sessions_of(result):
-    """How long every session of an attempt ran, in seconds: the one of a single
+    """How long every session of an attempt ran, in seconds: the rounds of a single
     agent, or the planner, the writers and the merger of a team."""
+    if result.get("rounds"):
+        return [record.get("seconds") or 0.0 for record in result["rounds"]]
     if result.get("workers") is None:
         return [result.get("session_seconds") or 0.0]
     records = list(result["workers"]) + [
@@ -205,6 +221,8 @@ def sessions_of(result):
 
 def stopped_sessions(result):
     """How many sessions of an attempt were stopped at their time limit."""
+    if result.get("rounds"):
+        return sum(bool(record.get("timed_out")) for record in result["rounds"])
     if result.get("workers") is None:
         return int(bool(result.get("timed_out")))
     return sum(

@@ -782,6 +782,11 @@ import json, os, pathlib, re, sys, time
 
 prompt = sys.argv[-1]
 gold = pathlib.Path(os.environ["FAKE_GOLD"])
+# FAKE_REPAIR: the first call writes the stubs of the task instead of the reference
+# implementation, so that the visible tests fail and a repair round has work to do.
+stub = pathlib.Path(os.environ["FAKE_STUB"]) if os.environ.get("FAKE_STUB") else None
+home = pathlib.Path(os.environ.get("CODEX_HOME") or "/nonexistent")
+first = bool(os.environ.get("FAKE_REPAIR")) and stub is not None and not (home / ".first-round").exists()
 # a session with a home of its own keeps its rollout there; FAKE_NO_ROLLOUT leaves none
 rollout = None
 if os.environ.get("CODEX_HOME") and not os.environ.get("FAKE_NO_ROLLOUT"):
@@ -829,9 +834,13 @@ for name in files:
                 out.extend("from .%s import %s" % (fn, fn) for fn in functions)
         target.write_text("\n".join(out), encoding="utf-8")
     else:
-        target.write_text((gold / name).read_text(encoding="utf-8"), encoding="utf-8")
+        source = stub if first else gold
+        target.write_text((source / name).read_text(encoding="utf-8"), encoding="utf-8")
     count()
     print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "command_execution", "command": "write " + name, "exit_code": 0}}), flush=True)
+if first:
+    home.mkdir(parents=True, exist_ok=True)
+    (home / ".first-round").touch()
 print(json.dumps({"type": "item.completed", "item": {"id": "item", "type": "agent_message", "text": "done"}}), flush=True)
 if os.environ.get("FAKE_HANG"):  # an agent that goes on until its time limit
     time.sleep(float(os.environ["FAKE_HANG"]))
@@ -860,6 +869,8 @@ def _task(tmp_path, coupling):
         # a home of its own per session, as on the machine the benches run on
         codex_home_template=str(template),
         acceptance_sandbox="none",
+        # the visible tests, run with this interpreter (the task names the sandbox's)
+        test_command=f"{venv}/bin/python -m pytest tests/test_visible.py -q -p no:cacheprovider",
     )
     return task, cfg
 
@@ -1500,3 +1511,45 @@ class TestSample:
         assert len(attempts) == 3, "every attempt stays on disk"
         row = bench_matrix.load(tmp_path / "runs")["single"]
         assert (row["n"], row["passes"], row["unfinished"]) == (0, 0, 3)
+
+
+class TestRepair:
+    """A single agent with repair rounds: after a round the project's visible tests are
+    run, and a failing round is told what they reported. The hidden acceptance is the
+    verdict at the end, and is never shown."""
+
+    @pytest.mark.asyncio
+    async def test_the_visible_tests_are_what_a_repair_round_hears(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        monkeypatch.setenv("FAKE_STUB", str(task / "repo"))
+        monkeypatch.setenv("FAKE_REPAIR", "1")
+        result = await bench_single.attempt(task, cfg, tmp_path / "runs", 30, rounds=2)
+        assert [record["round"] for record in result["rounds"]] == [1, 2]
+        assert result["feedback"]["exit_code"] not in (
+            0,
+            None,
+        ), "the first round's stubs fail the visible tests"
+        assert bench_matrix.passed(result), "the second round fixed what it was shown"
+        assert result["tokens"]["input_tokens"] == 2000, "both rounds are the cost"
+        assert (result["untallied"], result["unfinished"]) == (0, False)
+        assert result["items"]["command_execution"] == 2 * 7, "seven files, two rounds"
+        assert "test_hidden" not in json.dumps(
+            result["feedback"]
+        ), "the acceptance command's name is not what the agent was shown"
+        assert bench_matrix.sessions_of(result) == [
+            result["rounds"][0]["seconds"],
+            result["rounds"][1]["seconds"],
+        ], "the rounds are the sessions of the attempt"
+
+    @pytest.mark.asyncio
+    async def test_without_repair_rounds_there_is_one_session(
+        self, tmp_path, monkeypatch
+    ):
+        task, cfg = _task(tmp_path, "none")
+        monkeypatch.setenv("FAKE_GOLD", str(task / "gold"))
+        result = await bench_single.attempt(task, cfg, tmp_path / "runs", 30)
+        assert [record["round"] for record in result["rounds"]] == [1]
+        assert result["feedback"] is None and bench_matrix.passed(result)
