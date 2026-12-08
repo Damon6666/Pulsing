@@ -132,7 +132,10 @@ and the hash of its output are in the round entry, `result.json` and the ledger.
 task directory has a `test.patch`, acceptance applies it before the command and reverts
 it afterwards, so the hidden tests are not left in the writer's working tree.
 `test_command` is the visible command the writer is told to run (the repository's own
-tests); it is not the arbiter and is not applied to the review verdict. With
+tests); it is not the arbiter and is not applied to the review verdict. When acceptance
+fails, the send-back shows the writer the output of `feedback_command` (or
+`test_command` when that is empty) — checks it could have run itself — and never the
+acceptance command's own output, which may name hidden tests. With
 `acceptance_sandbox = "bwrap"`, the acceptance command runs in a network-less namespace
 that contains the worktree, `/opt/venv` and the task's `acceptance/` directory only; the
 hidden `test.patch` is applied and reverted on the host by code.
@@ -246,6 +249,7 @@ Every key of `team.toml` is optional.
 | `acceptance_required` | `false` | True: a task with no acceptance check fails |
 | `acceptance_sandbox` | `"none"` | `bwrap`: run acceptance with only the worktree, `/opt/venv`, no network |
 | `test_command` | `""` | Visible test command put in every writer letter; not the verdict |
+| `feedback_command` | `""` | What a writer is shown after a failed acceptance (`test_command` when empty); never the acceptance command's output |
 | `sandbox` | `"none"` | `none`, or `bwrap` to mount only the worktree, mailbox and imports |
 | `bwrap` | `"bwrap"` | The bubblewrap executable used by `sandbox = "bwrap"` |
 | `sandbox_venv` | `""` | Host task environment mounted read-only at `/opt/venv` |

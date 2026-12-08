@@ -116,28 +116,42 @@ def _sandbox_argv(cfg, root, argv, tests=None):
     return args + argv
 
 
-async def run(task_dir, worktree, cfg, timeout=None):
+def _sandbox_form(cfg, command, command_sandbox, sandbox):
+    """`command` as it runs in the acceptance sandbox: its sandbox form when the task
+    names one, or the same command with the task venv at its sandbox mount."""
+    if not sandbox:
+        return command
+    if command_sandbox:
+        return command_sandbox
+    venv = (cfg.get("sandbox_venv") or "").strip()
+    if venv and command.startswith(venv):
+        return "/opt/venv" + command[len(venv) :]
+    return command
+
+
+async def run(task_dir, worktree, cfg, timeout=None, command=None, command_sandbox=None):
     """Run the task's acceptance tests, or `acceptance_command`, on a working tree.
 
-    None when the task has neither. The result is a claim about the working tree, not
-    about the model's description of it: the caller records its exit code and the hash
-    of its output.
+    With `command`, the caller's own checks run instead and the hidden test patch is
+    neither applied nor looked at: that form is for showing a writer what it could have
+    run itself. The result is a claim about the working tree, not about the model's
+    description of it: the caller records its exit code and the hash of its output.
+    None when the task has neither.
     """
     root = pathlib.Path(worktree)
     sandbox = cfg.get("acceptance_sandbox") == "bwrap"
-    command = (cfg.get("acceptance_command") or "").strip()
-    if sandbox:
-        sandboxed = (cfg.get("acceptance_command_sandbox") or "").strip()
-        if sandboxed:
-            command = sandboxed
-        else:
-            # The same command with the task venv at its sandbox mount.
-            venv = (cfg.get("sandbox_venv") or "").strip()
-            if venv and command.startswith(venv):
-                command = "/opt/venv" + command[len(venv) :]
+    own = (command or "").strip()
+    command = _sandbox_form(
+        cfg,
+        own or (cfg.get("acceptance_command") or "").strip(),
+        (command_sandbox or "").strip()
+        if own
+        else (cfg.get("acceptance_command_sandbox") or "").strip(),
+        sandbox,
+    )
     tests = pathlib.Path(task_dir) / "acceptance" if task_dir is not None else None
     patch_path = pathlib.Path(task_dir) / "test.patch" if task_dir is not None else None
-    has_patch = patch_path is not None and patch_path.is_file()
+    has_patch = not own and patch_path is not None and patch_path.is_file()
 
     if command:
         argv = shlex.split(command)

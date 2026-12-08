@@ -110,16 +110,23 @@ def board_note(task_name):
     )
 
 
-def acceptance_sendback(round_no, result):
-    """A failed acceptance check, written by code: the command's output is the review."""
-    why = (
-        "timed out" if result.get("timed_out") else f"exited {result.get('exit_code')}"
+def acceptance_sendback(round_no, result, feedback=None):
+    """A failed acceptance check, written by code. The acceptance command's own output
+    stays with the coordinator: a writer is shown what the checks it could have run
+    itself reported, and only that."""
+    why = "timed out" if result.get("timed_out") else f"exited {result.get('exit_code')}"
+    tail = ((feedback or {}).get("output_tail") or "").strip()
+    seen = (
+        "\n\nThe checks you can run yourself, as they stand now:\n\n```\n"
+        + tail
+        + "\n```"
+        if tail
+        else ""
     )
-    tail = (result.get("output_tail") or "").strip()
     return (
         f"Acceptance check (round {round_no}) {why}. The change in your working tree "
-        "is still there. Fix what the tests report, run the relevant tests, then reply "
-        "and finish as before.\n\n```\n" + tail + "\n```"
+        "is still there. Fix what you can see, run the relevant tests, then reply "
+        "and finish as before." + seen
     )
 
 

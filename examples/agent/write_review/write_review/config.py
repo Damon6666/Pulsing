@@ -59,6 +59,12 @@ DEFAULTS = {
     # acceptance command: it runs the visible tests in the writer's environment, while
     # acceptance may apply hidden tests and is the verdict.
     "test_command": "",
+    # What a writer is shown when acceptance fails: the output of checks it could have
+    # run itself (never the acceptance command's own output, which may come from hidden
+    # tests). Empty means test_command; empty there too means the letter names the
+    # failure without any output.
+    "feedback_command": "",
+    "feedback_command_sandbox": "",
     # How a worker session is isolated. "none" runs Codex directly in the worktree.
     # "bwrap" runs it in a bubblewrap namespace that mounts only the worktree, the Codex
     # home, this worker's mailbox directory and the import directories below; the rest
@@ -157,6 +163,10 @@ def load(path=None, **overrides):
         raise ValueError("acceptance_sandbox must be none or bwrap")
     if not isinstance(cfg["test_command"], str):
         raise ValueError("test_command must be a string")
+    if not isinstance(cfg["feedback_command"], str):
+        raise ValueError("feedback_command must be a string")
+    if not isinstance(cfg["feedback_command_sandbox"], str):
+        raise ValueError("feedback_command_sandbox must be a string")
     if cfg["sandbox"] not in ("none", "bwrap"):
         raise ValueError("sandbox must be none or bwrap")
     if not isinstance(cfg["bwrap"], str) or not cfg["bwrap"]:

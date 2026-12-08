@@ -58,6 +58,12 @@ acceptance_sandbox = "none"
 # acceptance check: that one may apply hidden tests and is the verdict.
 test_command = ""
 
+# What a writer is shown when acceptance fails: the output of checks it could have run
+# itself. The acceptance command's output is never shown (it may name hidden tests).
+# Empty means test_command; empty there too means the failure is named without output.
+feedback_command = ""
+feedback_command_sandbox = ""      # used when acceptance_sandbox = "bwrap"
+
 # Isolation. "none" runs Codex directly in the worktree; "bwrap" runs each session in a
 # bubblewrap namespace that contains only the worktree, this worker's mailbox, the Codex
 # home and the import directories. sandbox_venv, when set, is mounted at /opt/venv so a

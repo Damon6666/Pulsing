@@ -109,6 +109,15 @@ def _test_command_note(cfg):
     )
 
 
+def _feedback_command(cfg):
+    """What the writer is shown after a failed acceptance: the checks it could have run
+    itself. `feedback_command`, or the visible test command; the acceptance command is
+    never the one shown, since its output may come from hidden tests."""
+    return (cfg.get("feedback_command") or "").strip() or (
+        cfg.get("test_command") or ""
+    ).strip()
+
+
 async def observe(
     mail, session, letter_id, thread_id, timeout, cfg, ledger, reply_to=None
 ):
@@ -737,8 +746,28 @@ async def run_team(
                         phase = "done"
                         save()
                         break
+                    # What the writer is shown is the checks it could run itself; the
+                    # acceptance output stays here.
+                    feedback = None
+                    visible = _feedback_command(cfg)
+                    if visible and acceptance_runner is not None:
+                        feedback = await acceptance_runner(
+                            task_dir,
+                            worktree,
+                            cfg,
+                            timeout=budget.timeout(cfg["acceptance_timeout_secs"]),
+                            command=visible,
+                            command_sandbox=cfg.get("feedback_command_sandbox") or "",
+                        )
+                        ledger.op(
+                            "feedback",
+                            round=round_no,
+                            exit_code=(feedback or {}).get("exit_code"),
+                            output_sha=(feedback or {}).get("output_sha"),
+                            seconds=(feedback or {}).get("seconds"),
+                        )
                     body = prompts.acceptance_sendback(
-                        round_no, accept
+                        round_no, accept, feedback
                     ) + _test_command_note(cfg)
                     if mail.board:
                         name = board_task(round_no + 1, WRITER)
