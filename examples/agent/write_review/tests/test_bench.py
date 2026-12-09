@@ -37,6 +37,55 @@ from write_review.sessions import (  # noqa: E402
 from write_review.worktree import prepare  # noqa: E402
 
 
+def test_pooled_counts_and_stratified_tests(tmp_path):
+    """The pooled table counts the finished attempts of every task; CMH controls for
+    the task, so a team that wins on the tasks the single agent never wins on still
+    comes out ahead."""
+
+    def put(matrix, kind, flags, start=0):
+        for index, ok in enumerate(flags, start):
+            run = tmp_path / matrix / kind / f"run{index}"
+            run.mkdir(parents=True)
+            result = {
+                "task": matrix,
+                "unfinished": False,
+                "acceptance": {
+                    "exit_code": 0 if ok else 1,
+                    "failed": 0 if ok else 1,
+                    "errors": 0,
+                },
+            }
+            (run / "result.json").write_text(json.dumps(result), encoding="utf-8")
+
+    put("team_a", "pulsing-plan-r1", [True, True, False, False])
+    put("single_a", "single", [False, False, False, False])
+    put("team_b", "pulsing-plan-r1", [False, False, False, False])
+    put("single_b", "single", [True, False, False, False])
+    # an unfinished attempt is not a sample
+    run = tmp_path / "team_b" / "pulsing-plan-r1" / "run9"
+    run.mkdir(parents=True)
+    (run / "result.json").write_text(
+        json.dumps({"task": "team_b", "unfinished": True}), encoding="utf-8"
+    )
+
+    rows = bench_report.pooled_rows(
+        tmp_path, [("team_a", "single_a"), ("team_b", "single_b")], "pulsing-plan-r1"
+    )
+    assert rows == [
+        ("team_a", [False, False, False, False], [True, True, False, False]),
+        ("team_b", [True, False, False, False], [False, False, False, False]),
+    ]
+    team_passes = sum(sum(team) for _, _, team in rows)
+    team_total = sum(len(team) for _, _, team in rows)
+    single_passes = sum(sum(single) for _, single, _ in rows)
+    single_total = sum(len(single) for _, single, _ in rows)
+    assert (team_passes, team_total, single_passes, single_total) == (2, 8, 1, 8)
+    # 2/8 vs 1/8 is not distinguishable; 1/4 vs 0/4 alone is also weak, and CMH
+    # must not report certainty either way.
+    assert bench_report.fisher(2, 8, 1, 8) > 0.5
+    assert 0.0 < bench_report.cmh([(2, 4, 0, 4), (0, 4, 1, 4)]) < 1.0
+
+
 def _event(kind, **fields):
     return json.dumps({"type": kind, **fields})
 

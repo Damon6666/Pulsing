@@ -460,6 +460,82 @@ def sweep(root, names, kinds, draws=2000, singles=None):
             )
 
 
+def cmh(strata):
+    """Cochran-Mantel-Haenszel test (1 df) over per-task 2x2 tables.
+
+    Each stratum is (team_passes, team_n, single_passes, single_n). It tests whether
+    the team's odds of a pass exceed the single agent's when the task is controlled
+    for, which is the honest pooled test when tasks differ in difficulty."""
+    numerator = denominator = 0.0
+    for team_passes, team_n, single_passes, single_n in strata:
+        total = team_n + single_n
+        if total < 2:
+            continue
+        passes = team_passes + single_passes
+        expected = team_n * passes / total
+        variance = (
+            team_n
+            * single_n
+            * passes
+            * (total - passes)
+            / (total * total * (total - 1))
+        )
+        numerator += team_passes - expected
+        denominator += variance
+    if denominator <= 0:
+        return 1.0
+    chi_square = numerator * numerator / denominator
+    return math.erfc(math.sqrt(chi_square / 2))
+
+
+def pooled_rows(root, pairs, kind):
+    """Per task, the finished team attempts and its single-agent attempts.
+
+    `pairs` is [(team matrix, singles matrix)], and each list is the pass flags of the
+    finished attempts under `<matrix>/<kind>` and `<singles>/single`."""
+    out = []
+    for team, single in pairs:
+        passes = {}
+        for label, path in (
+            ("team", pathlib.Path(root) / team / kind),
+            ("single", pathlib.Path(root) / single / "single"),
+        ):
+            flags = []
+            for result_path in sorted(path.glob("*/result.json")):
+                result = json.loads(result_path.read_text(encoding="utf-8"))
+                if not result.get("unfinished"):
+                    flags.append(bench_matrix.passed(result))
+            passes[label] = flags
+        out.append((team, passes["single"], passes["team"]))
+    return out
+
+
+def print_pooled(rows, kind):
+    """One pooled table over every task, plus the stratified CMH test."""
+    team_passes = sum(sum(team) for _, _, team in rows)
+    team_total = sum(len(team) for _, _, team in rows)
+    single_passes = sum(sum(single) for _, single, _ in rows)
+    single_total = sum(len(single) for _, single, _ in rows)
+    if team_total == 0 or single_total == 0:
+        print(f"pooled {kind}: no finished attempts to pool")
+        return
+    p_fisher = fisher(team_passes, team_total, single_passes, single_total)
+    strata = [
+        (sum(team), len(team), sum(single), len(single)) for _, single, team in rows
+    ]
+    print()
+    print(f"-- pooled over {len(rows)} tasks ({kind})")
+    print(
+        f"team {team_passes}/{team_total}"
+        f"   single {single_passes}/{single_total}"
+        f"   Fisher p={p_fisher:.3f}   CMH p={cmh(strata):.3f}"
+    )
+    for name, single, team in rows:
+        print(
+            f"   {name}: team {sum(team)}/{len(team)}  single {sum(single)}/{len(single)}"
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -485,9 +561,19 @@ def main():
         "whose samples stand in; repeat it for each such matrix",
     )
     parser.add_argument("--kinds", default="team-iso-scope,team-iso,team")
+    parser.add_argument(
+        "--pooled",
+        metavar="KIND",
+        default="",
+        help="pool every named matrix's KIND attempts against its single-agent samples",
+    )
     parser.add_argument("--draws", type=int, default=2000, help="bootstrap resamples")
     args = parser.parse_args()
     singles = dict(item.split("=", 1) for item in args.singles)
+    if args.pooled:
+        pairs = [(name, singles.get(name, name)) for name in args.matrices]
+        print_pooled(pooled_rows(args.root, pairs, args.pooled), args.pooled)
+        return
     if args.json:
         rows = [
             row
