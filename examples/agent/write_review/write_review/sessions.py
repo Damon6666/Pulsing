@@ -243,13 +243,19 @@ def log_usage(path, home=None):
 
 
 def unfinished(sessions):
-    """True when one of the sessions never really reached the model: a turn of it
-    failed, or it ended without the model answering once. A session stopped at its
-    time limit after the model had answered is not that one: it spent its budget, and
-    is judged on what it wrote. Each argument is a session record (its `usage`)."""
+    """True when a session never got an answer from the model at all.
+
+    A turn that failed mid-flight and was retried inside the session does not by
+    itself make the attempt unfinished: the session may still have finished its work,
+    and the final patch is what the measurement judges. What does count is a session
+    that ended without the model ever completing a turn — that one never had a chance
+    to do its job. (A session stopped at its time limit after answering is a sample:
+    it spent its budget.)
+
+    Each argument is a session record (its `usage`)."""
     for session in sessions:
         usage = session.get("usage") or {}
-        if usage.get("failed_turns") or not usage.get("answered"):
+        if not usage.get("answered"):
             return True
     return False
 

@@ -261,8 +261,8 @@ async def _attempt_here(task_dir, cfg, out_root, timeout=None, sessions=None, ru
         session.role in writers and not (_usage(session) or {}).get("answered")
         for session in processes
     )
-    # a turn that failed means the gateway died mid-flight, wherever it happened; a
-    # reviewer that ends without an answer is part of the protocol (min_reviews)
+    # a failed turn that the session retried inside itself is not a verdict on the
+    # team; a session that never got an answer is (writer_missing / res.error).
     failed_turns = any((_usage(session) or {}).get("failed_turns") for session in processes)
     result = {
         "task": task_dir.name,
@@ -283,8 +283,11 @@ async def _attempt_here(task_dir, cfg, out_root, timeout=None, sessions=None, ru
         "tokens": tokens,
         "items": done,
         # the writer never got an answer from the model: not a verdict on the team;
-        # a reviewer that stays silent is part of the protocol (min_reviews)
-        "unfinished": bool(res.get("error")) or writer_missing or failed_turns,
+        # a reviewer that stays silent is part of the protocol (min_reviews).
+        # A failed turn that was retried inside its session does not discard the
+        # attempt: the run reached a verdict, and that verdict is the sample.
+        "unfinished": bool(res.get("error")) or writer_missing,
+        "failed_turns": failed_turns,
         "writers": sorted(writers),
         "untallied": sum(
             1

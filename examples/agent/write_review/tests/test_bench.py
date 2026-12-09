@@ -120,7 +120,10 @@ class TestUsage:
         }
         assert usage["items"] == {"command_execution": 1, "agent_message": 1}
         assert usage["failed_turns"] == 1
-        assert unfinished([{"usage": usage, "timed_out": False}])
+        assert usage["answered"] is True
+        assert not unfinished(
+            [{"usage": usage, "timed_out": False}]
+        ), "a failed turn that the session retried is not a missing answer"
 
     def test_a_session_without_an_answer_is_unfinished(self, tmp_path):
         log = tmp_path / "agent.log"
