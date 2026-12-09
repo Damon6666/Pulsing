@@ -51,6 +51,8 @@ Answer with the note and then exactly one fenced JSON block, and nothing else af
 ```
 Do not ask questions. Stop when the plan is written.
 
+You have a hard time budget for this planning session (about twenty minutes). Spend at most the first half of it reading; then write the plan and reply, even if you have not confirmed every detail. A concrete plan from what you have read is worth more than a perfect plan you never send. Do not reproduce the bug end to end: the writers do that. After about ten shell commands, stop reading and write the plan.
+
 # Using the mailbox
 1. mail_list, then mail_read on the letter, then mail_claim it. Keep the claim token.
 2. Reply: mail_reply(message_id, body=<the note and the JSON block>, idempotency_key=<a new uuid>), then mail_finish(message_id, claim_token, outcome="completed", result="plan").
