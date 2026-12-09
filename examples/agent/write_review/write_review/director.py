@@ -413,6 +413,24 @@ async def _repair_letters(mail, body, parts, next_round, res):
     return letters
 
 
+def _bounded_diff(diff, limit=60000):
+    """The diff a review letter can carry in one mailbox message.
+
+    A mailbox message is capped at 65536 UTF-8 bytes; a large change (a whole library
+    implemented from stubs, not a single fix) would exceed it. The reviewers run with
+    the working tree mounted, so they read the rest from the files themselves."""
+    data = diff.encode("utf-8")
+    if len(data) <= limit:
+        return diff
+    head = data[:limit].decode("utf-8", "ignore")
+    return (
+        head
+        + "\n\n# The diff is truncated\n"
+        "This change is larger than one mailbox message. The list above is the first "
+        "part; read the working tree directly for the rest.\n"
+    )
+
+
 async def review_round(
     mail,
     sessions,
@@ -435,6 +453,7 @@ async def review_round(
     roles = [review_name(item) for item in items]
     subject = f"review (round {round_no})"
     previous = previous or {}
+    review_diff = _bounded_diff(diff)
     bodies = {}
     for role, item in zip(roles, items):
         if mail.board:
@@ -443,10 +462,10 @@ async def review_round(
             bodies[role] = (
                 prompts.board_note(name)
                 + "\n\n"
-                + prompts.review_letter(diff, round_no)
+                + prompts.review_letter(review_diff, round_no)
             )
         else:
-            bodies[role] = prompts.review_letter(diff, round_no)
+            bodies[role] = prompts.review_letter(review_diff, round_no)
     letters = {}
     for role in roles:  # the same change, by code, to every reviewer
         letters[role] = None

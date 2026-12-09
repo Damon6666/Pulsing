@@ -602,6 +602,20 @@ class TestUnits:
         multibyte = "问" * 2000  # 6000 bytes; truncation must not split a character
         assert len(director._brief(multibyte).encode("utf-8")) <= 4000
 
+    def test_a_large_diff_is_bounded_for_the_review_letter(self):
+        """A mailbox message is capped at 65536 bytes; a whole library implemented from
+        stubs exceeds it, so the review letter carries a truncated diff and points the
+        reviewers at the working tree for the rest."""
+        assert director._bounded_diff("small change") == "small change"
+        big = "x" * 70000
+        out = director._bounded_diff(big)
+        assert len(out.encode("utf-8")) < 65536
+        assert "truncated" in out
+        multibyte = "问" * 30000  # 90000 bytes; no character may be split
+        out = director._bounded_diff(multibyte)
+        assert len(out.encode("utf-8")) < 65536
+        assert "truncated" in out
+
     def test_review_letter_drops_only_the_final_newline(self):
         letter = prompts.review_letter("diff --git a/x b/x\n@@ -1 +1 @@\n-a\n+b\n ", 2)
         assert letter.startswith("Review round 2.")
