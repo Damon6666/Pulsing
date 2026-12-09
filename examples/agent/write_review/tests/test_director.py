@@ -166,8 +166,10 @@ class TestFlow:
             "review_logic": "CLEAN",
             "review_edge": "CLEAN",
         }
+        diff = export_diff(worktree)
+        sha = hashlib.sha256(diff.encode()).hexdigest()[:16]
         assert await letters_to("review_logic") == [
-            prompts.review_letter(export_diff(worktree), 1)
+            prompts.review_letter(diff, 1, sha)
         ]
         assert await letters_to("writer") == ["TASK"], "no send-back on a clean round"
 
@@ -192,7 +194,11 @@ class TestFlow:
 
         res, _, worktree = await drive(team, tmp_path, script)
         letter = (await letters_to("review_logic"))[0]
-        assert export_diff(worktree).rstrip("\n") in letter
+        diff = export_diff(worktree)
+        sha = hashlib.sha256(diff.encode()).hexdigest()[:16]
+        assert "git diff HEAD" in letter, "the reviewer reads the tree itself"
+        assert sha in letter, "the letter carries the change's identity"
+        assert "x.py" in letter, "the summary names the changed file"
         assert "450" not in letter, "the model's transcription never reaches a reviewer"
         assert res["verdict"] == "clean"
 
@@ -247,9 +253,11 @@ class TestFlow:
         ), "send-back only after the writer and both reviewers answered"
         assert ledger.events[-1][1] == "end"
         first, second = await letters_to("review_logic")
-        assert first.startswith("Review round 1.") and "+a = 2" in first
-        assert second == prompts.review_letter(export_diff(worktree), 2)
-        assert "+a = 3" in second
+        assert first.startswith("Review round 1.") and "git diff HEAD" in first
+        diff = export_diff(worktree)
+        sha = hashlib.sha256(diff.encode()).hexdigest()[:16]
+        assert second == prompts.review_letter(diff, 2, sha)
+        assert "x.py" in second, "the summary names the changed file"
 
     @pytest.mark.asyncio
     async def test_last_reply_of_a_reviewer_wins(self, team, tmp_path):

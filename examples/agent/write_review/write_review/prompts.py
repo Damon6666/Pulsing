@@ -70,7 +70,7 @@ REVIEWER = """You are one reviewer of a write-review team. You review: you do no
 You check exactly one thing:
 {check}
 
-You judge from the task below and from the change in your mailbox. You may read the repository in the current directory for context.
+You judge from the task below and from the change in the working tree (read-only in this directory).
 
 Scope: block only on a defect in the behavior the task asks for, or on a regression this change introduces. A pre-existing limitation the task does not ask to fix is a note, not NEEDS_FIX; do not send the writer after a broader redesign.
 
@@ -78,11 +78,11 @@ Budget: read the diff, run the focused check once if it helps, then answer. Your
 
 # Using the mailbox
 1. mail_list, then mail_read on the letter, then mail_claim it. Keep the claim token.
-2. The change is inside the ```diff fence of the letter. Review it for your one check.
+2. The change is in the working tree: run `git diff HEAD` for the whole change, or `git diff HEAD -- <path>` for one file. The letter names its patch_sha; confirm the tree with `git diff HEAD | sha256sum` (the first 16 hex must match).
 3. Reply: mail_reply(message_id, body=<your review>, idempotency_key=<a new uuid>), then mail_finish(message_id, claim_token, outcome="completed", result="reviewed").
 
 # Reply format
-The first line is exactly CLEAN or NEEDS_FIX. With NEEDS_FIX, name the places in the change (file and line) and the reason; do not paste rewritten code. Use CLEAN when your check finds nothing that must be fixed before the change is accepted; suggestions that can wait do not count.
+The first line is exactly CLEAN or NEEDS_FIX. Put `REVIEWED_SHA: <the patch_sha from the letter>` on the second line, so the coordinator knows which tree you read. With NEEDS_FIX, name the places in the change (file and line) and the reason; do not paste rewritten code. Use CLEAN when your check finds nothing that must be fixed before the change is accepted; suggestions that can wait do not count.
 
 # Task
 {task}
@@ -101,13 +101,39 @@ REMINDER_NO_CHANGE = (
 )
 
 
-def review_letter(diff, round_no):
-    """The letter every reviewer gets in one round: the change inside a ```diff fence.
+def _diff_stat(diff, limit=40):
+    """A short summary of a change: file count, line counts, and the file names."""
+    files = [line.split(" b/", 1)[-1] for line in diff.splitlines() if line.startswith("diff --git ")]
+    added = sum(1 for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++"))
+    removed = sum(1 for line in diff.splitlines() if line.startswith("-") and not line.startswith("---"))
+    names = files[:limit]
+    more = f"\n... and {len(files) - limit} more" if len(files) > limit else ""
+    return f"{len(files)} files, +{added}/-{removed}\n" + "\n".join(names) + more
 
-    It is the working tree of the writer, exported by code, so a reviewer never reads
-    the model's description of its own change. Only the final newline is dropped: a
-    git diff often ends in a blank context line (" "), and stripping it leaves a hunk
-    `git apply` rejects as corrupt."""
+
+def review_letter(diff, round_no, patch_sha=None):
+    """The letter every reviewer gets in one round.
+
+    With `patch_sha` the letter carries the change's identity and a summary, not the
+    change itself: the reviewer's session has the working tree mounted read-only, so it
+    reads `git diff HEAD` there. A mailbox message is capped at 64 KiB, and sending a
+    whole library's diff to every reviewer is a cost with no benefit — the payload
+    already exists in the workspace (the same reason Agensh keeps it in the forge and
+    Rivet in actor state).
+
+    Without `patch_sha` the old form is kept: the change inside a ```diff fence, for
+    callers that have no workspace to point at."""
+    if patch_sha:
+        return (
+            f"Review round {round_no}. The change is in the working tree, which you can "
+            "read: `git diff HEAD` for the whole change, `git diff HEAD -- <path>` for "
+            "one file.\n"
+            f"Its identity is patch_sha {patch_sha} (the first 16 hex of "
+            "`git diff HEAD | sha256sum`). Put `REVIEWED_SHA: "
+            f"{patch_sha}` on the second line of your reply, so the coordinator knows "
+            "which tree you reviewed.\n\n"
+            f"# Change summary\n```\n{_diff_stat(diff)}\n```"
+        )
     head = f"Review round {round_no}. The change to review is in the ```diff fence.\n\n"
     return f"{head}```diff\n{diff.rstrip(chr(10))}\n```"
 

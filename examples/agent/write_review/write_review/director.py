@@ -453,7 +453,7 @@ async def review_round(
     roles = [review_name(item) for item in items]
     subject = f"review (round {round_no})"
     previous = previous or {}
-    review_diff = _bounded_diff(diff)
+    patch_sha = hashlib.sha256(diff.encode()).hexdigest()[:16]
     bodies = {}
     for role, item in zip(roles, items):
         if mail.board:
@@ -462,10 +462,10 @@ async def review_round(
             bodies[role] = (
                 prompts.board_note(name)
                 + "\n\n"
-                + prompts.review_letter(review_diff, round_no)
+                + prompts.review_letter(diff, round_no, patch_sha)
             )
         else:
-            bodies[role] = prompts.review_letter(review_diff, round_no)
+            bodies[role] = prompts.review_letter(diff, round_no, patch_sha)
     letters = {}
     for role in roles:  # the same change, by code, to every reviewer
         letters[role] = None
@@ -542,6 +542,12 @@ async def review_round(
         "review_s": round(time.monotonic() - t_round, 1),
         "patch_sha": hashlib.sha256(diff.encode()).hexdigest()[:16],
         "letters": letters,
+        # Which reviewers confirmed the identity of the tree they read. A review of a
+        # stale or different tree is a review of nothing, so a missing citation is
+        # recorded (advisory, like the boards).
+        "sha_cited": {
+            role: bool(body and patch_sha in body) for role, body in replies.items()
+        },
     }
     if mail.board:
         record["boards"] = {}
