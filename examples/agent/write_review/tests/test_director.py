@@ -879,6 +879,22 @@ class TestUnits:
 
 
 class TestAcceptancePatch:
+    def test_the_last_agent_message_is_read_from_a_session_log(self, tmp_path):
+        """A planner that writes the plan as its final message and never calls
+        mail_reply leaves the text in the log; the director parses that instead of
+        losing the round. The last message wins, and non-JSON lines are ignored."""
+        log = tmp_path / "plan.log"
+        log.write_text(
+            '{"type":"thread.started","thread_id":"t"}\n'
+            "not json at all\n"
+            '{"type":"item.completed","item":{"type":"agent_message","text":"first"}}\n'
+            '{"type":"item.completed","item":{"type":"command_execution"}}\n'
+            '{"type":"item.completed","item":{"type":"agent_message","text":"the plan"}}\n',
+            encoding="utf-8",
+        )
+        assert sessions_module.last_agent_text(log) == "the plan"
+        assert sessions_module.last_agent_text(tmp_path / "missing.log") == ""
+
     def test_the_hidden_test_patch_is_applied_and_reverted(self, tmp_path):
         worktree = prepare(source(tmp_path), tmp_path / "worktree")
         patch = tmp_path / "test.patch"

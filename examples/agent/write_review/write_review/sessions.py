@@ -161,6 +161,35 @@ def rollout_usage(home, thread_id):
     return None
 
 
+def last_agent_text(path):
+    """The text of the last `agent_message` in a session log, or "".
+
+    A planner can write its plan as the turn's final message and then end the session
+    without calling `mail_reply` (the gateway's tool_choice guard can also make the
+    turn fail after the text was emitted). The text is still the model's answer, and
+    the coordinator can parse it like a reply instead of losing the whole round."""
+    text = ""
+    try:
+        with open(path, "rb") as log:
+            for raw in log:
+                if not raw.startswith(b"{"):
+                    continue
+                try:
+                    event = json.loads(raw)
+                except ValueError:
+                    continue
+                if event.get("type") != "item.completed":
+                    continue
+                item = event.get("item") or {}
+                if item.get("type") == "agent_message" and isinstance(
+                    item.get("text"), str
+                ):
+                    text = item["text"]
+    except OSError:
+        return ""
+    return text
+
+
 def log_usage(path, home=None):
     """What `codex exec --json` wrote into a session log: the token counts summed over
     the turns, how many items of each kind the model completed, how many turns failed,

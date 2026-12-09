@@ -32,6 +32,7 @@ from . import issues, prompts, run_state
 from .budget import Budget, BudgetExhausted
 from .checklist import review_name
 from .mail import DONE, PLANNER, WRITER
+from .sessions import last_agent_text
 from .worktree import export_diff
 
 
@@ -715,6 +716,7 @@ async def run_team(
                     letter_id, state_ = await _ensure_letter(
                         mail, PLANNER, subject, body, thread_id, None
                     )
+                    session = None
                     if state_ not in DONE:
                         planned = cfg.get("decompose") == "plan"
                         session = await _start(
@@ -788,6 +790,15 @@ async def run_team(
                                     )
                     found = await mail.replies_to(PLANNER, letter_id, thread_id)
                     reply = found[-1]["body"] if found else ""
+                    if not (reply or "").strip() and session is not None:
+                        # The plan may be the session's last agent message: the model
+                        # wrote it but never called mail_reply, or the turn failed
+                        # after the text. Parse that text instead of losing the round.
+                        log = getattr(session, "log", None)
+                        fallback = last_agent_text(log.name) if log is not None else ""
+                        if fallback.strip():
+                            reply = fallback
+                            ledger.op("plan_from_session", role=PLANNER)
                     text = (reply or "").strip()
                     if cfg.get("decompose") == "plan":
                         # The planner's reply is the split; code decides whether it can
