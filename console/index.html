@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f6f2ea">
   <meta name="description" content="Pulsing is a runtime for teams of agents: durable mailboxes, a shared board with leases, and every trajectory written to Doris.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f6f2ea'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%235b4bff' stroke-opacity='.45' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%23ff6b4a' stroke-opacity='.6' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%235b4bff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="landing.css?v=20261215b">
+  <link rel="stylesheet" href="landing.css?v=20261215c">
 </head>
 <body class="lp">
   <div class="lp-paper" aria-hidden="true"></div>
@@ -262,6 +262,86 @@
         <a class="lp-runtime-link" href="https://github.com/DeepLink-org/pulsing" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
       <p class="lp-runtime-source">From the <a href="https://damon6666.github.io/Pulsing/design/fermat-council-results/">Fermat council report</a>: one machine, a light load, not a capacity benchmark.</p>
+
+      <div class="lp-runtime-deep">
+        <div class="lp-runtime-detail">
+          <span class="lp-kicker">UNDER THE HOOD</span>
+          <h3>A Rust core.<br>A Python interface.</h3>
+          <p>Add <code>@pul.remote</code> to a class and it becomes an actor the cluster can find by name. Local and remote calls look the same.</p>
+          <div class="lp-feature-list">
+            <div><b>Zero external dependencies</b><p>Pure Rust and Tokio. No Redis, etcd, NATS or Consul — one pip package is the whole runtime.</p></div>
+            <div><b>Built-in discovery</b><p>SWIM / gossip finds nodes and detects failures. To add a machine, give it one seed address.</p></div>
+            <div><b>Location transparency</b><p>Local or remote, it is <code>await actor.method()</code>. Named actors resolve by name across the cluster.</p></div>
+            <div><b>Streaming and restarts</b><p>Streaming responses with backpressure, plus per-actor restart and backoff. No supervision tree yet.</p></div>
+          </div>
+        </div>
+
+        <div class="lp-code-window">
+          <div class="lp-code-bar"><span>counter.py</span><em>PYTHON</em></div>
+<pre><code><span class="kw">import</span> asyncio
+<span class="kw">import</span> pulsing <span class="kw">as</span> pul
+
+<span class="dec">@pul.remote</span>
+<span class="kw">class</span> <span class="fn">Counter</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, value=<span class="nu">0</span>):
+        self.value = value
+
+    <span class="kw">def</span> <span class="fn">inc</span>(self):
+        self.value += <span class="nu">1</span>
+        <span class="kw">return</span> self.value
+
+<span class="kw">async def</span> <span class="fn">main</span>():
+    <span class="kw">await</span> pul.<span class="fn">init</span>()
+    <span class="kw">try</span>:
+        counter = <span class="kw">await</span> Counter.<span class="fn">spawn</span>(value=<span class="nu">0</span>, name=<span class="st">"counter"</span>)
+        <span class="fn">print</span>(<span class="kw">await</span> counter.<span class="fn">inc</span>())  <span class="cm"># 1</span>
+        <span class="fn">print</span>(<span class="kw">await</span> counter.<span class="fn">inc</span>())  <span class="cm"># 2</span>
+    <span class="kw">finally</span>:
+        <span class="kw">await</span> pul.<span class="fn">shutdown</span>()
+
+asyncio.<span class="fn">run</span>(<span class="fn">main</span>())</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-use lp-reveal">
+      <div class="lp-section-head split">
+        <div>
+          <span class="lp-kicker">USE CASES</span>
+          <h2>What people<br>build with it.</h2>
+        </div>
+        <p>Every agent gets its own mailbox. You decide who does what; Pulsing delivers the letters and keeps their state straight.</p>
+      </div>
+      <div class="lp-use-grid">
+        <a class="lp-use-card" href="https://damon6666.github.io/Pulsing/design/write-review-team/">
+          <span class="lp-use-no">01</span>
+          <span class="lp-use-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="30" height="22" rx="3"/><path d="m6 12 14 10 14-10"/></svg></span>
+          <h3>Write-review teams</h3>
+          <p>A writer drafts the change, one reviewer per checklist item checks it, and a coordinator collects the verdicts before sending it back.</p>
+          <span class="lp-use-link">Mailbox prototype <i>→</i></span>
+        </a>
+        <a class="lp-use-card" href="https://damon6666.github.io/Pulsing/design/agent-launcher/">
+          <span class="lp-use-no">02</span>
+          <span class="lp-use-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="5"/><circle cx="8" cy="8" r="2.5"/><circle cx="32" cy="9" r="2.5"/><circle cx="31" cy="31" r="2.5"/><path d="m11 11 6 6M28 11l-5 5M28 28l-5-4"/></svg></span>
+          <h3>A mailbox for coding agents</h3>
+          <p>Each Codex gets a companion Pulsing process. It and its subagents get mailboxes, and the MCP tools are injected for you.</p>
+          <span class="lp-use-link">Companion launcher <i>→</i></span>
+        </a>
+        <a class="lp-use-card" href="https://damon6666.github.io/Pulsing/quickstart/agent/">
+          <span class="lp-use-no">03</span>
+          <span class="lp-use-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="20" r="3.5"/><circle cx="31" cy="9" r="3.5"/><circle cx="31" cy="31" r="3.5"/><path d="M12 19 28 10M12 21l16 9"/></svg></span>
+          <h3>Agents across machines</h3>
+          <p>AutoGen, LangGraph or the native <code>@agent</code> decorator: the same code from one process to a cluster.</p>
+          <span class="lp-use-link">Distributed agents <i>→</i></span>
+        </a>
+        <a class="lp-use-card" href="https://damon6666.github.io/Pulsing/quickstart/migrate_from_ray/">
+          <span class="lp-use-no">04</span>
+          <span class="lp-use-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 5 14 8-14 8-14-8 14-8Z"/><path d="m6 20 14 8 14-8M6 27l14 8 14-8"/></svg></span>
+          <h3>Alongside Ray</h3>
+          <p>Ray handles scheduling and resources; Pulsing handles communication: streaming, discovery, direct calls that skip the object store.</p>
+          <span class="lp-use-link">Ray + Pulsing <i>→</i></span>
+        </a>
+      </div>
     </section>
 
     <section class="lp-topologies lp-reveal" id="topologies">
@@ -349,6 +429,39 @@
       </div>
     </section>
 
+    <section class="lp-limits lp-reveal">
+      <div class="lp-section-head split">
+        <div>
+          <span class="lp-kicker">BOUNDARIES</span>
+          <h2>What it does<br>not do yet.</h2>
+        </div>
+        <p>The honest state of the current runtime, so you do not find out the hard way.</p>
+      </div>
+      <div class="lp-limit-grid">
+        <article>
+          <span>01</span>
+          <b>Mailboxes are in memory by default.</b>
+          <p>Without a state directory, a restart loses letters, states, leases and idempotency keys. A state directory survives a process crash, not a power loss.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <b>No cross-machine replication or HA.</b>
+          <p>When a machine stops, the mailboxes on it stop with it. Replication is not in the current version.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <b>Trusted machines and private clusters only.</b>
+          <p>MCP identity binding prevents mistakes; it is not authentication. Keep ports off the public internet and never put secrets in a letter.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <b>No exactly-once for side effects.</b>
+          <p>If an agent crashes after running a tool, whoever takes over must check what already happened before continuing.</p>
+        </article>
+      </div>
+      <p class="lp-limit-note">Persistence and HA are on the <a href="https://github.com/DeepLink-org/pulsing/blob/main/ROADMAP.md" target="_blank" rel="noopener">roadmap</a>.</p>
+    </section>
+
     <section class="lp-final lp-reveal">
       <div class="lp-final-glow" aria-hidden="true"></div>
       <span class="lp-kicker light">READY WHEN YOU ARE</span>
@@ -377,6 +490,6 @@
     </nav>
   </footer>
 
-  <script src="landing.js?v=20261215b"></script>
+  <script src="landing.js?v=20261215c"></script>
 </body>
 </html>
