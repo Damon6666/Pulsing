@@ -143,6 +143,21 @@
     select.value = value;
   }
 
+  function syncModelSelect() {
+    const select = $('.quick-select[data-quick="model"]');
+    if (!select) return;
+    Array.from(select.querySelectorAll("option[data-user-model]")).forEach((option) => option.remove());
+    const name = cfg.modelName.trim();
+    if (name) {
+      const option = new Option(name, name);
+      option.dataset.userModel = "1";
+      select.add(option);
+      select.value = name;
+    } else {
+      select.value = "";
+    }
+  }
+
   function setQuickUi() {
     const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
     const harnessLabel = cfg.harness === "codex" ? "Codex" : "Claude Code";
@@ -160,6 +175,7 @@
     syncQuickSelect("topology", cfg.strategy, strategy.label);
     syncQuickSelect("team", String(cfg.workers), `${cfg.workers} agents`);
     syncQuickSelect("budget", cfg.budget, cfg.budget);
+    syncModelSelect();
   }
 
   function updatePreview() {
@@ -233,6 +249,21 @@
     select.addEventListener("change", () => {
       const field = select.dataset.quick;
       const value = select.value;
+      if (field === "model") {
+        if (value === "__custom__") {
+          setAdvanced(true);
+          setQuickUi();
+          setTimeout(() => {
+            const target = cfg.modelUrl.trim() ? $("#modelName") : $("#modelUrl");
+            target.focus();
+            target.select?.();
+          }, 420);
+        } else if (value) {
+          cfg.modelName = value;
+          refresh();
+        }
+        return;
+      }
       if (field === "task") cfg.task = value;
       else if (field === "harness") cfg.harness = value;
       else if (field === "topology") cfg.strategy = value;
@@ -248,13 +279,6 @@
       updatePreview();
     });
   });
-  $$("[data-open-model]").forEach((button) => {
-    button.addEventListener("click", () => {
-      setAdvanced(true);
-      setTimeout(() => $("#modelUrl").focus(), 420);
-    });
-  });
-
   const advancedPanel = $("#advancedPanel");
   const toggleAdvanced = $("#toggleAdvanced");
   const morePanel = $("#morePanel");

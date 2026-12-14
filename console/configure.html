@@ -67,10 +67,13 @@
                 <option value="claude">Claude Code</option>
               </select>
             </div>
-            <div class="quick-pick quick-pick-action">
+            <div class="quick-pick">
               <dt>MODEL</dt>
               <dd><span id="quickModel" aria-hidden="true">Not configured</span></dd>
-              <button class="quick-hit" type="button" data-open-model aria-label="Configure model gateway"></button>
+              <select class="quick-select" data-quick="model" aria-label="Model">
+                <option value="" disabled selected>Set model…</option>
+                <option value="__custom__">Add or edit model…</option>
+              </select>
             </div>
             <div class="quick-pick">
               <dt>TOPOLOGY</dt>
@@ -316,6 +319,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261215k"></script>
+  <script src="configure.js?v=20261215l"></script>
 </body>
 </html>
