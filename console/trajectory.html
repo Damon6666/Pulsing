@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing · Trajectory Store</title>
+  <meta name="theme-color" content="#06070a">
+  <link rel="stylesheet" href="trajectory.css?v=20261214g">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="glow a"></div>
+    <div class="glow b"></div>
+    <div class="grid"></div>
+    <div class="grain"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Back to Pulsing Console">
+      <span class="mark"><i></i><i></i><i></i><b></b></span>
+      <span class="word"><b>PULSING</b><em>TRAJECTORY STORE</em></span>
+    </a>
+    <div class="target">
+      <span class="micro">DORIS</span>
+      <b id="target">pulsing_meta</b>
+      <span class="sep"></span>
+      <span id="health" class="health">connecting…</span>
+    </div>
+    <div class="actions">
+      <button id="btnConnect" class="btn" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 3v3M10 3v3M4.5 6h7v2.2a3.5 3.5 0 0 1-7 0V6ZM8 11.7V14"/></svg>
+        <span id="connectLabel">Connect</span>
+      </button>
+      <button id="btnCompare" class="btn" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M3 4h4v8H3zM9 4h4v5H9z"/></svg>
+        Compare
+      </button>
+      <button id="refresh" class="btn" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2a4.8 4.8 0 1 1-4.55 3.25l-1.2-.4A6.1 6.1 0 1 0 8 1.9V.2L10.6 2 8 3.8z"/></svg>
+        Refresh
+      </button>
+      <a class="btn ghost" href="console.html">Live console</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="side">
+      <section class="store-card panel">
+        <div class="panel-head">
+          <span class="micro">STORED IN DORIS</span>
+          <span class="pill" id="storePill">read-only</span>
+        </div>
+        <div class="store-grid">
+          <div><b id="storeRuns">—</b><span>runs</span></div>
+          <div><b id="storeAgents">—</b><span>agents</span></div>
+          <div><b id="storeSteps">—</b><span>steps</span></div>
+          <div><b id="storeLetters">—</b><span>letters</span></div>
+        </div>
+        <p class="store-note" id="storeNote">pulsing_meta · Stream Load · Unique Key</p>
+      </section>
+
+      <section class="panel runs-panel">
+        <div class="panel-head">
+          <span class="micro">RUNS</span>
+          <span class="count" id="runCount">0</span>
+        </div>
+        <div class="runs" id="runs"></div>
+      </section>
+
+      <section class="panel agents-panel">
+        <div class="panel-head">
+          <span class="micro">AGENTS</span>
+          <span class="count" id="agentCount">0</span>
+        </div>
+        <div class="agents" id="agents"></div>
+      </section>
+    </aside>
+
+    <section class="main">
+      <div class="summary" id="summary">
+        <div class="summary-empty">
+          <span class="micro">TRAJECTORY</span>
+          <h1>Select a run</h1>
+          <p>Every step is read from <code>pulsing_meta.pulsing_step</code>.</p>
+        </div>
+      </div>
+
+      <div class="toolbar" id="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="m10.4 10.4 3.4 3.4"/></svg>
+          <input id="search" type="search" placeholder="Filter steps, tools, messages…" autocomplete="off">
+        </label>
+        <div class="filters" id="filters">
+          <button class="active" data-filter="all" type="button">All</button>
+          <button data-filter="tools" type="button">Tool calls</button>
+          <button data-filter="messages" type="button">Messages</button>
+        </div>
+        <span class="step-count" id="stepCount">—</span>
+      </div>
+
+      <section class="compare" id="compare" hidden>
+        <div class="compare-head">
+          <div>
+            <span class="micro">RUN COMPARISON</span>
+            <h1>Compare runs</h1>
+            <p>Every value is read from <code>run_results</code> and <code>agent_sessions</code>.</p>
+          </div>
+          <button id="closeCompare" class="btn ghost" type="button">← Back to trajectory</button>
+        </div>
+        <div class="compare-picks">
+          <label class="pick"><span class="micro">RUN A</span><select id="runA"></select></label>
+          <span class="pick-vs">vs</span>
+          <label class="pick"><span class="micro">RUN B</span><select id="runB"></select></label>
+          <button id="swapRuns" class="btn" type="button">Swap</button>
+          <span class="compare-status" id="compareStatus"></span>
+        </div>
+        <div class="compare-body" id="compareBody"></div>
+      </section>
+
+      <div class="steps" id="steps">
+        <div class="empty">
+          <span class="micro">NO DATA</span>
+          <b>Pick a run and an agent on the left.</b>
+          <p>If this page is served without the API, run <code>python -m pulsing_doris.api</code>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <div class="connect-modal" id="connectModal" hidden>
+    <div class="connect-backdrop" id="connectBackdrop"></div>
+    <div class="connect-card" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
+      <div class="connect-head">
+        <span class="micro">DATA SOURCE</span>
+        <h2 id="connectTitle">Connect to a Doris API</h2>
+        <p>Run <code>pulsing_doris.api</code> on your pjlab-ws dev machine. This page only talks to that API; Doris credentials stay there.</p>
+      </div>
+      <label class="connect-field">
+        <span>API base URL</span>
+        <input id="apiInput" placeholder="http://127.0.0.1:8099" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="connect-example">
+        <span class="micro">SSH TUNNEL</span>
+        <code>ssh -L 8099:127.0.0.1:8099 pjlab-ws</code>
+      </div>
+      <p class="connect-note">On pjlab-ws: <code>python3 -m pulsing_doris.api --host 0.0.0.0 --port 8099</code>. If this page is HTTPS and the API is plain HTTP, use the loopback tunnel or an HTTPS reverse proxy.</p>
+      <div class="connect-status" id="connectStatus"></div>
+      <div class="connect-actions">
+        <button id="apiTest" class="btn primary" type="button">Test &amp; use</button>
+        <button id="apiSnapshot" class="btn ghost" type="button">Use snapshot</button>
+        <button id="apiClose" class="btn ghost" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <script src="trajectory.js?v=20261214g"></script>
+</body>
+</html>

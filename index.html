@@ -412,6 +412,9 @@
     }
     .pl-btn:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--pl-line), 0 8px 20px -10px rgba(27, 25, 22, .25); }
     .pl-btn--primary { background: var(--pl-accent); color: #fff; box-shadow: 0 8px 22px -10px var(--pl-accent); }
+    .pl-btn--console { display: inline-flex; align-items: center; gap: 7px; }
+    .pl-console-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--pl-accent); box-shadow: 0 0 9px var(--pl-accent); animation: pl-console-pulse 2.4s ease-in-out infinite; }
+    @keyframes pl-console-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.76); } }
     .pl-btn--primary:hover { background: var(--pl-accent-hover); box-shadow: 0 10px 24px -8px var(--pl-accent); }
     .pl-install {
       display: inline-flex; align-items: center; height: 40px; padding: 0 6px 0 14px; border-radius: 8px;
@@ -877,6 +880,7 @@
         <div class="pl-cta">
           <a class="pl-btn pl-btn--primary" href="#quickstart">Get started</a>
           <a class="pl-btn" href="quickstart/">Documentation</a>
+          <a class="pl-btn pl-btn--console" href="console/"><span class="pl-console-dot"></span>Live console</a>
           <a class="pl-btn" href="https://github.com/DeepLink-org/pulsing" target="_blank" rel="noopener">GitHub ↗</a>
           <div class="pl-install">
             <code><span class="ps">$</span>pip install pulsing</code>
@@ -1214,6 +1218,7 @@ SEED=10.0.0.10:8100 pulsing -- codex</code></pre>
         <p class="pl-sub">One pip package. No cluster and no model needed to run your first actor.</p>
         <div class="pl-cta">
           <a class="pl-btn pl-btn--primary" href="#quickstart">Get started</a>
+          <a class="pl-btn pl-btn--console" href="console/"><span class="pl-console-dot"></span>Live console</a>
           <a class="pl-btn" href="https://github.com/DeepLink-org/pulsing" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
         <div class="pl-links">

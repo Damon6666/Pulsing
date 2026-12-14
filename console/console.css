@@ -1,0 +1,51 @@
+/* Live-run layout: the configuration panel lives on configure.html. */
+.app.live-only {
+  grid-template-columns: minmax(0, 1fr) 356px;
+}
+.app.live-only .setup { display: none; }
+.app.live-only .stage-wrap { grid-column: 1; }
+.app.live-only .timeline { grid-column: 1; }
+.app.live-only .inspector { grid-column: 2; }
+.app.live-only .run-id { white-space: nowrap; }
+.icon-btn.wide {
+  width: auto; padding: 0 10px; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 8px; letter-spacing: .04em;
+}
+.icon-btn.wide svg { width: 11px; height: 11px; }
+@media (max-width: 1120px) {
+  .app.live-only { grid-template-columns: minmax(0, 1fr); }
+  .app.live-only .inspector { display: none; }
+  .app.live-only .backlink { display: none; }
+}
+@media (max-width: 720px) {
+  .app.live-only {
+    height: auto; min-height: 100vh;
+    grid-template-rows: auto 500px 250px;
+    padding: 0 10px 12px; row-gap: 8px;
+  }
+  .app.live-only .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 2px 0; }
+  .app.live-only .brand-word,
+  .app.live-only .backlink,
+  .app.live-only .topbar-rule,
+  .app.live-only .top-stat { display: none; }
+  .app.live-only .run-context { order: 3; flex: 1 1 100%; gap: 8px; padding-bottom: 4px; }
+  .app.live-only .run-path { font-size: 11px; }
+  .app.live-only .run-id { font-size: 8px; padding: 3px 7px; }
+  .app.live-only .live-badge { font-size: 8px; padding: 3px 8px; }
+  .app.live-only .topbar-right { order: 2; margin-left: auto; gap: 0; }
+  .app.live-only .top-actions { gap: 4px; padding-left: 0; border-left: 0; }
+  .app.live-only .icon-btn.wide { width: 28px; padding: 0; }
+  .app.live-only .icon-btn.wide span { display: none; }
+  .app.live-only .stage-wrap, .app.live-only .stage { min-width: 0; height: 100%; }
+  .app.live-only .stage-caption {
+    left: 12px; right: 12px; bottom: 12px; transform: none;
+    max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 7px;
+  }
+  .app.live-only .stage-legend { display: none; }
+  .app.live-only .plan-card { display: none; }
+  .app.live-only .node[data-kind="reviewer"] { display: none; }
+  .app.live-only .timeline-sub, .app.live-only .legend { display: none; }
+  .app.live-only .timeline-head { gap: 8px; }
+  .app.live-only .timeline { height: 250px; }
+}

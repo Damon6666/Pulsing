@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing · Configure a run</title>
+  <meta name="theme-color" content="#06070a">
+  <link rel="stylesheet" href="styles.css?v=20261214t">
+  <link rel="stylesheet" href="configure.css?v=20261214t">
+</head>
+<body class="cfg-body">
+  <div class="cfg-bg" aria-hidden="true">
+    <div class="cfg-glow a"></div>
+    <div class="cfg-glow b"></div>
+    <div class="cfg-grid"></div>
+    <div class="cfg-grain"></div>
+  </div>
+
+  <div class="cfg-shell">
+    <header class="cfg-header">
+      <a class="brand" href="index.html" aria-label="Pulsing home">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><i class="brand-core"></i>
+        </span>
+        <span class="brand-word"><b>PULSING</b><em>CONFIGURE</em></span>
+      </a>
+      <div class="cfg-steps">
+        <span class="active"><i>01</i>Run setup</span>
+        <span><i>02</i>Live console</span>
+      </div>
+      <div class="cfg-nav">
+        <a href="console.html">Skip to console ↗</a>
+        <a href="index.html">← Home</a>
+      </div>
+    </header>
+
+    <main class="cfg-layout">
+      <section class="cfg-form">
+        <div class="cfg-intro">
+          <span class="micro">NEW RUN</span>
+          <h1>Start with a <em>case.</em></h1>
+          <p>One click opens a recommended team in the simulated console. Customize it only if you need a different task, harness or topology.</p>
+        </div>
+
+        <section class="quick-case" id="quickCase">
+          <div class="quick-top">
+            <span class="quick-badge">QUICK START</span>
+            <span class="quick-ref" id="quickRef">408/463 reference</span>
+          </div>
+          <h2 id="quickTitle">SQL parser, as a team.</h2>
+          <p id="quickDesc">A shared board is the work list. Workers claim items, finish with evidence, and a lease that runs out puts the item back for someone else.</p>
+          <dl class="quick-facts">
+            <div><dt>TASK</dt><dd id="quickTask">commit0 / sqlparse</dd></div>
+            <div><dt>HARNESS</dt><dd id="quickHarness">Codex</dd></div>
+            <div><dt>MODEL</dt><dd id="quickModel">deepseek-v4.1-flash</dd></div>
+            <div><dt>TOPOLOGY</dt><dd id="quickTopology">Board / Emergent</dd></div>
+            <div><dt>TEAM</dt><dd id="quickTeam">8 agents</dd></div>
+            <div><dt>BUDGET</dt><dd id="quickBudget">6h</dd></div>
+          </dl>
+          <div class="quick-actions">
+            <button class="start quick-launch" id="quickLaunch" type="button">
+              <span class="start-sheen"></span>
+              <span class="start-label">Launch this case</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h10.4M10.8 5.6 15.2 10l-4.4 4.4"/></svg>
+            </button>
+            <button class="quick-customize" id="toggleAdvanced" type="button" aria-expanded="false" aria-controls="advancedPanel">
+              <svg viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 5h12M3 9h12M3 13h12"/><circle cx="6" cy="5" r="1.3" fill="var(--mint)" stroke="none"/><circle cx="12" cy="9" r="1.3" fill="var(--mint)" stroke="none"/><circle cx="8" cy="13" r="1.3" fill="var(--mint)" stroke="none"/></svg>
+              <span>Customize this run</span>
+            </button>
+          </div>
+          <p class="quick-note">One click uses this setup and opens the simulated console. Configuration is stored locally.</p>
+        </section>
+
+        <div class="advanced-panel" id="advancedPanel" hidden>
+          <div class="advanced-head">
+            <div><span class="micro">ADVANCED SETUP</span><b>Change anything.</b></div>
+            <button class="advanced-close" id="closeAdvanced" type="button">Close</button>
+          </div>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">01</span>
+            <div><b>Task</b><small>What the team works on</small></div>
+          </div>
+          <div class="chips cfg-tasks" id="tasks">
+            <button class="active" data-task="commit0/sqlparse">commit0 / sqlparse</button>
+            <button data-task="programbench/tinycc">ProgramBench / tinycc</button>
+            <button data-task="pulsing/interval_merge">interval merge</button>
+          </div>
+          <p class="hint" id="taskHint">408/463 on the reference run · hidden acceptance suite</p>
+        </section>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">02</span>
+            <div><b>Agent harness</b><small>The CLI that runs each worker</small></div>
+          </div>
+          <div class="segmented" id="harness">
+            <button class="active" data-harness="codex"><span class="seg-dot codex"></span>Codex</button>
+            <button data-harness="claude"><span class="seg-dot claude"></span>Claude Code</button>
+          </div>
+          <p class="hint" id="harnessHint">codex exec --json · mailbox + board as MCP servers</p>
+        </section>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">03</span>
+            <div><b>Model gateway</b><small>Any endpoint the harness can reach</small></div>
+          </div>
+          <div class="cfg-model">
+            <label class="input-wrap">
+              <span class="input-icon">◇</span>
+              <input id="modelUrl" value="https://api.deepseek.com/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
+            </label>
+            <label class="input-wrap">
+              <span class="input-icon">▸</span>
+              <input id="modelName" value="deepseek-v4.1-flash" spellcheck="false" autocomplete="off" aria-label="Model name">
+            </label>
+            <span class="wire-pill" id="wirePill">/responses</span>
+          </div>
+          <p class="hint" id="modelHint">Key stays server-side · per-run codex-home config</p>
+        </section>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">04</span>
+            <div><b>Team topology</b><small>How the agents coordinate</small></div>
+          </div>
+          <div class="strategy-list" id="strategies">
+            <button class="strategy" data-strategy="orchestrated">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle cx="19" cy="19" r="4.2" class="ico-fill"/>
+                  <circle cx="19" cy="5.5" r="2.4"/><circle cx="32.5" cy="19" r="2.4"/>
+                  <circle cx="19" cy="32.5" r="2.4"/><circle cx="5.5" cy="19" r="2.4"/>
+                  <path d="M19 14.8V8M23.2 19h7M19 23.2v7M14.8 19h-7"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>编排式 <em>Directed</em></b>
+                <small>Director 发信 · 评审 · 多轮送修</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+            <button class="strategy active" data-strategy="board">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <rect x="4" y="7" width="8.5" height="24" rx="2"/>
+                  <rect x="14.8" y="7" width="8.5" height="24" rx="2"/>
+                  <rect x="25.6" y="7" width="8.5" height="24" rx="2"/>
+                  <circle cx="8.2" cy="12" r="1.6" class="ico-fill"/>
+                  <circle cx="19" cy="17" r="1.6" class="ico-fill"/>
+                  <circle cx="29.8" cy="22" r="1.6" class="ico-fill"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>看板式 <em>Emergent</em></b>
+                <small>共享看板 · 自 claim · lease 接管</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+            <button class="strategy" data-strategy="planner">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle cx="8" cy="19" r="3.4" class="ico-fill"/>
+                  <circle cx="29" cy="8" r="2.6"/><circle cx="32" cy="19" r="2.6"/>
+                  <circle cx="29" cy="30" r="2.6"/>
+                  <path d="M11.4 18.1 26.4 9.1M11.4 19h18M11.4 19.9l15 9.2"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>自主拆解 <em>Planner</em></b>
+                <small>LLM 写 plan.md · 按拆解派工</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="cfg-section cfg-split">
+          <div class="cfg-sub">
+            <div class="cfg-section-head">
+              <span class="cfg-num">05</span>
+              <div><b>Team size</b><small>Writers + reviewers</small></div>
+            </div>
+            <div class="field-label"><span class="micro">AGENTS</span><b class="field-value" id="workersVal">8</b></div>
+            <input type="range" id="workers" class="slider" min="2" max="12" value="8" step="1" aria-label="Team size">
+            <div class="range-labels"><span>2</span><span>12</span></div>
+          </div>
+          <div class="cfg-sub">
+            <div class="cfg-section-head">
+              <span class="cfg-num">06</span>
+              <div><b>Budget</b><small>Wall-clock cap</small></div>
+            </div>
+            <div class="chips" id="budget">
+              <button data-budget="2h">2h</button>
+              <button class="active" data-budget="6h">6h</button>
+              <button data-budget="12h">12h</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">07</span>
+            <div><b>Advanced</b><small>Optional gates</small></div>
+          </div>
+          <div class="toggle-row">
+            <div><b>Planner gate</b><small>planner writes plan.md before writers start</small></div>
+            <button class="toggle" data-toggle="planRequired" aria-pressed="false" type="button"><i></i></button>
+          </div>
+          <div class="toggle-row">
+            <div><b>Board gate</b><small>an unfinished board task blocks the round</small></div>
+            <button class="toggle" data-toggle="boardRequired" aria-pressed="false" type="button"><i></i></button>
+          </div>
+        </section>
+
+        <button class="start cfg-launch" id="launch" type="button">
+          <span class="start-sheen"></span>
+          <span class="start-label">Launch this configuration</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h10.4M10.8 5.6 15.2 10l-4.4 4.4"/></svg>
+        </button>
+        <p class="cfg-legal">The run starts in the live console. Configuration is stored locally in this browser.</p>
+        </div>
+      </section>
+
+      <aside class="cfg-side">
+        <div class="cfg-preview">
+          <div class="preview-head">
+            <span class="micro">RUN PREVIEW</span>
+            <span class="preview-badge" id="previewBadge">EMERGENT</span>
+          </div>
+          <h2 id="previewStrategy">Board / Emergent</h2>
+          <p id="previewDesc">A shared board is the work list. Workers claim items, finish with evidence, and a lease that runs out puts the item back for another worker.</p>
+          <div class="preview-stage" id="previewStage" aria-hidden="true">
+            <div class="preview-core" id="previewCore">BOARD</div>
+          </div>
+          <dl class="preview-meta">
+            <div><dt>TASK</dt><dd id="previewTask">commit0 / sqlparse</dd></div>
+            <div><dt>HARNESS</dt><dd id="previewHarness">Codex</dd></div>
+            <div><dt>MODEL</dt><dd id="previewModel">deepseek-v4.1-flash</dd></div>
+            <div><dt>TEAM</dt><dd id="previewTeam">8 agents</dd></div>
+            <div><dt>BUDGET</dt><dd id="previewBudget">6h</dd></div>
+            <div><dt>STORE</dt><dd>pulsing_meta</dd></div>
+          </dl>
+        </div>
+        <div class="cfg-note">
+          <span class="cfg-note-dot"></span>
+          <p>Trajectories and board events are written to <code>pulsing_meta</code> and can be inspected in the <a href="trajectory.html">trajectory store</a>.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="configure.js?v=20261214t"></script>
+</body>
+</html>

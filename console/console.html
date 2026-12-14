@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing Console — Live Run</title>
+  <meta name="description" content="Mission control for Pulsing multi-agent runs: harness, model gateway, team topology, live mailbox and board visualization.">
+  <meta name="theme-color" content="#06070a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%235df2c2' stroke-opacity='.45' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%236f8dff' stroke-opacity='.65' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%235df2c2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=20261214g">
+  <link rel="stylesheet" href="console.css?v=20261214g">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-glow glow-a"></div>
+    <div class="ambient-glow glow-b"></div>
+    <div class="ambient-glow glow-c"></div>
+    <div class="ambient-grid"></div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="app live-only" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="ring r1"></span>
+          <span class="ring r2"></span>
+          <span class="ring r3"></span>
+          <i class="brand-core"></i>
+        </div>
+        <div class="brand-word">
+          <b>PULSING</b>
+          <em>CONSOLE</em>
+        </div>
+      </div>
+
+      <a class="backlink" href="../"><span>←</span>Pulsing docs</a>
+
+      <div class="topbar-rule"></div>
+
+      <div class="run-context">
+        <span class="micro">RUN</span>
+        <span class="run-path" id="runPath">commit0 <span>/</span> sqlparse</span>
+        <span class="run-id" id="runId">em-172106</span>
+        <span class="live-badge" id="liveBadge"><i></i>LIVE</span>
+        <span class="demo-badge" id="demoBadge">SIM</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="top-stat">
+          <span>SCORE</span>
+          <b id="topScore">408<em>/463</em></b>
+        </div>
+        <div class="top-stat">
+          <span>WALL</span>
+          <b id="topWall">40:18</b>
+        </div>
+        <div class="top-stat">
+          <span>AGENT·S</span>
+          <b id="topAgent">02:58</b>
+        </div>
+        <div class="top-actions">
+          <a class="icon-btn wide" href="configure.html" title="New run">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+            <span>New run</span>
+          </a>
+          <a class="icon-btn" href="trajectory.html" title="Trajectory store (Doris)">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 14.2 5.4 8 8.6 1.8 5.4 8 2.2Z"/><path d="M1.8 8 8 11.2 14.2 8"/><path d="M1.8 10.6 8 13.8l6.2-3.2"/></svg>
+          </a>
+          <button class="icon-btn" id="btnSpeed" title="Playback speed"><span id="speedLabel">1×</span></button>
+          <button class="icon-btn" id="btnPause" title="Pause / resume">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h2.2v10H4zM9.8 3H12v10H9.8z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnReplay" title="Replay run">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2a4.8 4.8 0 1 1-4.55 3.25l-1.2-.4A6.1 6.1 0 1 0 8 1.9V.2L10.6 2 8 3.8z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnCinema" title="Focus the stage">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v1.6H3.6V7H2V2zm7 0h5v5h-1.6V3.6H9V2zM2 9h1.6v3.4H7V14H2V9zm10.4 0H14v5H9v-1.6h3.4V9z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <aside class="panel setup">
+      <div class="panel-head">
+        <span class="micro">RUN DESIGNER</span>
+        <span class="head-tag">v0.1</span>
+      </div>
+
+      <div class="setup-scroll">
+        <section class="field">
+          <div class="field-label">
+            <span class="micro">AGENT HARNESS</span>
+            <span class="field-note" id="harnessNote">MCP injected</span>
+          </div>
+          <div class="segmented" id="harness">
+            <button class="active" data-harness="codex">
+              <span class="seg-dot codex"></span>Codex
+            </button>
+            <button data-harness="claude">
+              <span class="seg-dot claude"></span>Claude Code
+            </button>
+          </div>
+          <p class="hint" id="harnessHint">codex exec --json · mailbox + board as MCP servers</p>
+        </section>
+
+        <section class="field">
+          <div class="field-label">
+            <span class="micro">MODEL GATEWAY</span>
+            <span class="probe" id="probe"><i></i>18ms</span>
+          </div>
+          <label class="input-wrap">
+            <span class="input-icon">◇</span>
+            <input id="modelUrl" value="https://api.deepseek.com/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
+          </label>
+          <div class="input-row">
+            <label class="input-wrap grow">
+              <span class="input-icon">▸</span>
+              <input id="modelName" value="deepseek-v4.1-flash" spellcheck="false" autocomplete="off" aria-label="Model name">
+            </label>
+            <span class="wire-pill" id="wirePill">/responses</span>
+          </div>
+          <p class="hint" id="modelHint">Key stays server-side · per-run codex-home config</p>
+        </section>
+
+        <section class="field">
+          <div class="field-label">
+            <span class="micro">TEAM TOPOLOGY</span>
+            <span class="field-note">3 presets</span>
+          </div>
+          <div class="strategy-list" id="strategies">
+            <button class="strategy" data-strategy="orchestrated">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle cx="19" cy="19" r="4.2" class="ico-fill"/>
+                  <circle cx="19" cy="5.5" r="2.4"/><circle cx="32.5" cy="19" r="2.4"/>
+                  <circle cx="19" cy="32.5" r="2.4"/><circle cx="5.5" cy="19" r="2.4"/>
+                  <path d="M19 14.8V8M23.2 19h7M19 23.2v7M14.8 19h-7"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>编排式 <em>Directed</em></b>
+                <small>Director 发信 · 评审 · 多轮送修</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+
+            <button class="strategy active" data-strategy="board">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <rect x="4" y="7" width="8.5" height="24" rx="2"/>
+                  <rect x="14.8" y="7" width="8.5" height="24" rx="2"/>
+                  <rect x="25.6" y="7" width="8.5" height="24" rx="2"/>
+                  <circle cx="8.2" cy="12" r="1.6" class="ico-fill"/>
+                  <circle cx="19" cy="17" r="1.6" class="ico-fill"/>
+                  <circle cx="29.8" cy="22" r="1.6" class="ico-fill"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>看板式 <em>Emergent</em></b>
+                <small>共享看板 · 自 claim · lease 接管</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+
+            <button class="strategy" data-strategy="planner">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle cx="8" cy="19" r="3.4" class="ico-fill"/>
+                  <circle cx="29" cy="8" r="2.6"/><circle cx="32" cy="19" r="2.6"/>
+                  <circle cx="29" cy="30" r="2.6"/>
+                  <path d="M11.4 18.1 26.4 9.1M11.4 19h18M11.4 19.9l15 9.2"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>自主拆解 <em>Planner</em></b>
+                <small>LLM 写 plan.md · 按拆解派工</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+          </div>
+          <button class="replay-link" id="btnRecorded">
+            <span class="replay-ico">▶</span>
+            <span class="replay-copy">
+              <b>Replay a real run</b>
+              <small>pylint-5859 · 76 letters · 3 rounds</small>
+            </span>
+            <span class="replay-arrow">↗</span>
+          </button>
+        </section>
+
+        <section class="field compact">
+          <div class="field-label">
+            <span class="micro">TEAM SIZE</span>
+            <b class="field-value" id="workersVal">8</b>
+          </div>
+          <input type="range" id="workers" class="slider" min="2" max="12" value="8" step="1" aria-label="Team size">
+          <div class="range-labels"><span>2</span><span>12 agents</span></div>
+        </section>
+
+        <section class="field compact">
+          <div class="field-label">
+            <span class="micro">RUN BUDGET</span>
+            <span class="field-note">wall clock</span>
+          </div>
+          <div class="chips" id="budget">
+            <button data-budget="2h">2h</button>
+            <button class="active" data-budget="6h">6h</button>
+            <button data-budget="12h">12h</button>
+          </div>
+        </section>
+
+        <button class="start" id="btnStart">
+          <span class="start-sheen"></span>
+          <span class="start-label">Launch run</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h10.4M10.8 5.6 15.2 10l-4.4 4.4"/></svg>
+        </button>
+
+        <a class="store-link" href="trajectory.html">
+          <span class="store-link-ico">▤</span>
+          <span class="store-link-copy">
+            <b>Trajectory store</b>
+            <small>Doris · pulsing_step</small>
+          </span>
+          <span class="store-link-arrow">↗</span>
+        </a>
+
+        <div class="setup-foot">
+          <span class="lock-ico">⌁</span>
+          isolated process <i></i> durable mailbox <i></i> lease 600s
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="stage-progress"><i id="stageProgress"></i></div>
+        <canvas id="wires"></canvas>
+        <div class="stage-grid" aria-hidden="true"></div>
+        <div class="stage-vignette" aria-hidden="true"></div>
+        <div class="stage-scan" aria-hidden="true"></div>
+
+        <div class="hud hud-phase">
+          <span class="micro">PHASE</span>
+          <b id="phase">FORMING</b>
+          <span class="round" id="round">ROUND 1 / 3</span>
+        </div>
+
+        <div class="hud hud-stats">
+          <div><span>LETTERS</span><b id="hudLetters">0</b></div>
+          <div><span>ACTIVE</span><b id="hudActive">0</b></div>
+          <div><span>TAKEOVERS</span><b id="hudLeases">0</b></div>
+        </div>
+
+        <div class="board hidden" id="board" aria-label="Team board">
+          <div class="board-top">
+            <div>
+              <span class="board-kicker">TEAM BOARD</span>
+              <b class="board-title" id="boardTitle">unit delivery</b>
+            </div>
+            <span class="board-sub" id="boardSub">durable · fsynced journal</span>
+          </div>
+          <div class="board-cols">
+            <span>OPEN</span><span>CLAIMED</span><span>DONE</span>
+          </div>
+          <div class="board-area" id="boardArea"></div>
+          <div class="board-foot">
+            <span class="lease-legend"><i></i>lease 600s</span>
+            <span id="boardSummary">6 tasks · 0 done</span>
+          </div>
+        </div>
+
+        <div class="plan-card hidden" id="planCard" aria-label="Planner artifact">
+          <div class="plan-top">
+            <span class="micro">PLANNER ARTIFACT</span>
+            <span class="plan-sha" id="planSha">sha 9f2c</span>
+          </div>
+          <b class="plan-file">plan.md</b>
+          <div class="plan-lines" id="planLines"></div>
+          <div class="plan-foot" id="planFoot">reading repository…</div>
+        </div>
+
+        <div class="nodes" id="nodes"></div>
+
+        <div class="stage-caption">
+          <span id="stageCaption">8 writers · board lease 600s · acceptance 408/463</span>
+          <span class="caption-sep"></span>
+          <span id="captionModel">deepseek-v4.1-flash</span>
+        </div>
+
+        <div class="stage-legend">
+          <span><i class="lg-letter"></i>letter</span>
+          <span><i class="lg-clean"></i>CLEAN</span>
+          <span><i class="lg-fix"></i>NEEDS_FIX</span>
+          <span><i class="lg-lease"></i>lease</span>
+        </div>
+
+        <div class="toast" id="toast">
+          <span class="toast-ico" id="toastIco">↻</span>
+          <div><b id="toastTitle">lease expired</b><span id="toastSub">unit:engine returned to open</span></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel inspector">
+      <div class="panel-head">
+        <span class="micro">INSPECTOR</span>
+        <span class="live-dot"><i></i>STREAM</span>
+      </div>
+
+      <div class="inspector-scroll">
+        <div class="agent-card" id="agentCard">
+          <div class="agent-orb" id="agentOrb"><span>D</span><i></i></div>
+          <div class="agent-meta">
+            <span class="micro" id="agentRole">DIRECTOR</span>
+            <b id="agentName">director</b>
+            <span class="state-pill" id="agentState">routing</span>
+          </div>
+          <span class="agent-model" id="agentModel">deepseek-v4.1</span>
+        </div>
+
+        <div class="metrics">
+          <div><span>TOKENS</span><b id="mTokens">1.24M</b></div>
+          <div><span>LETTERS</span><b id="mLetters">42</b></div>
+          <div><span>LEASE</span><b id="mLease">—</b></div>
+          <div><span>PROGRESS</span><b id="mProgress">64%</b></div>
+        </div>
+
+        <div class="current">
+          <div class="current-top">
+            <span class="micro">CURRENT WORK</span>
+            <span class="tag" id="currentTag">round 1</span>
+          </div>
+          <b id="currentTitle">write round 1 · sqlparse</b>
+          <div class="bar"><i id="currentBar" style="width:64%"></i></div>
+        </div>
+
+        <div class="board-mini" id="boardMini">
+          <div class="mini-head">
+            <span class="micro">TEAM BOARD</span>
+            <span id="boardCounts">6 tasks</span>
+          </div>
+          <div class="mini-tasks" id="miniTasks"></div>
+        </div>
+
+        <div class="feed-head">
+          <span class="micro">LIVE FEED</span>
+          <span class="feed-count" id="feedCount">0 events</span>
+        </div>
+        <div class="feed" id="feed"></div>
+      </div>
+
+      <div class="inspector-foot">
+        <span id="footVerdict">verdict · running</span>
+        <b id="footScore">408 / 463</b>
+      </div>
+    </aside>
+
+    <section class="timeline">
+      <div class="timeline-head">
+        <div class="timeline-title">
+          <span class="micro">RUN TIMELINE</span>
+          <span class="timeline-sub">mailbox activity · leases · rounds</span>
+        </div>
+        <div class="legend">
+          <span><i class="lg-work"></i>work</span>
+          <span><i class="lg-review"></i>review</span>
+          <span><i class="lg-wait"></i>wait</span>
+          <span><i class="lg-stall"></i>stalled</span>
+        </div>
+        <span class="elapsed" id="elapsed">00:00.0</span>
+      </div>
+      <div class="timeline-body">
+        <div class="lane-labels" id="laneLabels"></div>
+        <div class="track-area" id="trackArea">
+          <div class="lane-tracks" id="laneTracks"></div>
+          <div class="markers" id="markers"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js?v=20261214g"></script>
+</body>
+</html>
