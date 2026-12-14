@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pulsing · Configure a run</title>
   <meta name="theme-color" content="#06070a">
-  <link rel="stylesheet" href="styles.css?v=20261215e">
-  <link rel="stylesheet" href="configure.css?v=20261215e">
+  <link rel="stylesheet" href="styles.css?v=20261215f">
+  <link rel="stylesheet" href="configure.css?v=20261215f">
 </head>
 <body class="cfg-body">
   <div class="cfg-bg" aria-hidden="true">
@@ -73,7 +73,7 @@
 
         <div class="advanced-panel" id="advancedPanel" hidden>
           <div class="advanced-head">
-            <div><span class="micro">ADVANCED SETUP</span><b>Change anything.</b></div>
+            <div><span class="micro">CUSTOM SETUP</span><b>Essentials first.</b></div>
             <button class="advanced-close" id="closeAdvanced" type="button">Close</button>
           </div>
 
@@ -177,6 +177,18 @@
           </div>
         </section>
 
+        <button class="start cfg-launch" id="launch" type="button">
+          <span class="start-sheen"></span>
+          <span class="start-label">Launch this configuration</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h10.4M10.8 5.6 15.2 10l-4.4 4.4"/></svg>
+        </button>
+
+        <button class="cfg-more" id="toggleMore" type="button" aria-expanded="false" aria-controls="morePanel">
+          <span><b>Advanced settings</b><small>Team size · budget · planner / board gates</small></span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </button>
+
+        <div class="cfg-more-panel" id="morePanel" hidden>
         <section class="cfg-section cfg-split">
           <div class="cfg-sub">
             <div class="cfg-section-head">
@@ -215,11 +227,12 @@
           </div>
         </section>
 
-        <button class="start cfg-launch" id="launch" type="button">
+        <button class="start cfg-launch" data-launch type="button">
           <span class="start-sheen"></span>
           <span class="start-label">Launch this configuration</span>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h10.4M10.8 5.6 15.2 10l-4.4 4.4"/></svg>
         </button>
+        </div>
         <p class="cfg-legal">The run starts in the live console. Configuration is stored locally in this browser.</p>
         </div>
       </section>
@@ -252,6 +265,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261215e"></script>
+  <script src="configure.js?v=20261215f"></script>
 </body>
 </html>

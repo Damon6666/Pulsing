@@ -224,6 +224,15 @@
 
   const advancedPanel = $("#advancedPanel");
   const toggleAdvanced = $("#toggleAdvanced");
+  const morePanel = $("#morePanel");
+  const toggleMore = $("#toggleMore");
+
+  function setMore(open) {
+    morePanel.hidden = !open;
+    toggleMore.setAttribute("aria-expanded", String(open));
+    toggleMore.classList.toggle("is-open", open);
+    toggleMore.querySelector("b").textContent = open ? "Hide advanced settings" : "Advanced settings";
+  }
 
   function setAdvanced(open) {
     advancedPanel.hidden = !open;
@@ -231,14 +240,17 @@
     toggleAdvanced.setAttribute("aria-expanded", String(open));
     toggleAdvanced.querySelector("span").textContent = open ? "Hide advanced setup" : "Customize this run";
     if (open) {
+      setMore(false);
       requestAnimationFrame(() => advancedPanel.scrollIntoView({ behavior: "smooth", block: "start" }));
     } else {
+      setMore(false);
       $("#quickCase").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
   toggleAdvanced.addEventListener("click", () => setAdvanced(advancedPanel.hidden));
   $("#closeAdvanced").addEventListener("click", () => setAdvanced(false));
+  toggleMore.addEventListener("click", () => setMore(morePanel.hidden));
 
   function launchRun(button) {
     const url = cfg.modelUrl.trim();
@@ -261,7 +273,7 @@
     }
     button.classList.add("running");
     button.querySelector(".start-label").textContent = "Launching…";
-    $$("#quickLaunch, #launch").forEach((el) => { el.disabled = true; });
+    $$("#quickLaunch, #launch, [data-launch]").forEach((el) => { el.disabled = true; });
     setTimeout(() => {
       location.href = "console.html?launch=1";
     }, 420);
@@ -269,6 +281,9 @@
 
   $("#quickLaunch").addEventListener("click", () => launchRun($("#quickLaunch")));
   $("#launch").addEventListener("click", () => launchRun($("#launch")));
+  $$("[data-launch]").forEach((button) => {
+    button.addEventListener("click", () => launchRun(button));
+  });
 
   refresh();
   if (query.get("advanced") === "1") setAdvanced(true);
