@@ -105,10 +105,23 @@ code { font-family: var(--font-mono); }
 
 /* hero */
 .tr-hero {
-  position: relative; z-index: 1; max-width: 1440px; margin: 0 auto;
-  padding: 82px 34px 86px; display: flex; flex-direction: column; align-items: center; text-align: center;
+  position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; overflow: hidden;
+  min-height: calc(100vh - 76px); min-height: calc(100svh - 76px);
+  padding: 92px 34px 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
 }
-.tr-hero-copy { width: 100%; max-width: 1180px; margin: 0 auto; animation: tr-rise .8s var(--ease) both; }
+.tr-field {
+  position: absolute; left: 0; bottom: 0; z-index: 1; width: 100%; height: 72%;
+  pointer-events: none; opacity: .92;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 74%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 74%, transparent 100%);
+}
+.tr-field-glow {
+  position: absolute; left: 50%; bottom: 7%; z-index: 0; width: min(920px, 92%);
+  height: 54%; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(var(--teal-rgb), .13), transparent 67%);
+  filter: blur(18px);
+}
+.tr-hero-copy { position: relative; z-index: 3; width: 100%; max-width: 1180px; margin: 0 auto; animation: tr-rise .8s var(--ease) both; }
 .tr-hero .tr-kicker { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
 .tr-hero .tr-kicker i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(var(--teal-rgb), .1); }
 .tr-hero h1 { margin: 26px auto 22px; font-size: clamp(56px, 7.3vw, 108px); line-height: .93; letter-spacing: -.06em; font-weight: 500; }
@@ -118,7 +131,14 @@ code { font-family: var(--font-mono); }
 .tr-hero-copy > p { max-width: 650px; margin: 0 auto; font-size: 16px; line-height: 1.68; color: var(--muted); }
 .tr-actions { display: flex; align-items: center; justify-content: center; gap: 11px; margin-top: 31px; flex-wrap: wrap; }
 
-.tr-live { width: 100%; max-width: 980px; margin: 52px auto 0; text-align: left; }
+/* the map is a second screen, not a panel inside the hero */
+.tr-map-section {
+  position: relative; z-index: 1; max-width: 1280px; margin: 0 auto;
+  padding: 18px 34px 108px;
+}
+.tr-map-section .tr-section-head { margin: 0 auto; text-align: center; }
+.tr-map-section .tr-section-head p { max-width: 550px; margin: 0 auto; }
+.tr-live { width: 100%; max-width: 980px; margin: 50px auto 0; text-align: left; }
 
 /* live trial map */
 .tr-live {
@@ -209,6 +229,7 @@ code { font-family: var(--font-mono); }
 /* sections */
 .tr-section { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 100px 34px 108px; border-top: 1px solid var(--line); }
 .tr-section-head { max-width: 720px; }
+.tr-section-head.centered { max-width: 760px; margin: 0 auto; text-align: center; }
 .tr-section-head.split { max-width: 1280px; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
 .tr-section-head.split > div { max-width: 640px; }
 .tr-section-head.split p { max-width: 380px; margin: 0 0 3px; text-align: right; }
@@ -315,8 +336,9 @@ code { font-family: var(--font-mono); }
 @keyframes tr-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 1120px) {
-  .tr-hero { padding-top: 64px; }
+  .tr-hero { padding: 80px 28px 100px; }
   .tr-hero-copy { max-width: 920px; }
+  .tr-map-section { padding: 8px 28px 92px; }
   .tr-protocol-card { max-width: 560px; transform: none; }
   .tr-live { max-width: 100%; }
   .tr-protocol-grid { grid-template-columns: 1fr 1fr; }
@@ -330,11 +352,14 @@ code { font-family: var(--font-mono); }
   .tr-nav { height: 66px; padding: 0 16px; gap: 14px; }
   .tr-brand-word em { display: none; }
   .tr-nav > .tr-button { height: 35px; padding: 0 13px; font-size: 10px; }
-  .tr-hero { padding: 52px 18px 64px; }
+  .tr-hero { min-height: calc(100svh - 66px); padding: 102px 18px 84px; justify-content: flex-start; }
+  .tr-field { height: 58%; opacity: .86; }
   .tr-hero h1 { font-size: clamp(46px, 13vw, 62px); letter-spacing: -.055em; }
   .tr-mobile-br { display: inline; }
   .tr-hero-copy > p { font-size: 14px; }
   .tr-button.lg { height: 46px; padding: 0 17px; font-size: 12px; }
+  .tr-map-section { padding: 4px 18px 78px; }
+  .tr-map-section .tr-live { margin-top: 36px; }
   .tr-protocol-card { padding: 18px 16px 15px; }
   .tr-live-stage { height: 300px; }
   .tr-live-label { font-size: 5px; }

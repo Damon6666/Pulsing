@@ -175,4 +175,172 @@
       }, 1500);
     }
   }
+
+  // ambient trial field behind the hero copy
+  const fieldEl = document.querySelector("#trialField");
+  const heroEl = document.querySelector(".tr-hero");
+  if (fieldEl && heroEl) {
+    const fctx = fieldEl.getContext("2d");
+    if (!fctx) return;
+
+    let fw = 0;
+    let fh = 0;
+    const fieldFit = () => {
+      const rect = fieldEl.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+      fw = Math.max(1, rect.width);
+      fh = Math.max(1, rect.height);
+      fieldEl.width = Math.round(fw * ratio);
+      fieldEl.height = Math.round(fh * ratio);
+      fctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+
+    const OFFS = [
+      [-.078, .02], [-.048, -.062], [-.006, -.09], [.055, -.052], [.086, .022], [.042, .082], [-.036, .088],
+    ];
+    const HUBS = [
+      { x: .2, y: .55, alpha: 1, label: "A" },
+      { x: .8, y: .55, alpha: .48, label: "B" },
+    ];
+
+    function fieldFrame(time) {
+      fctx.clearRect(0, 0, fw, fh);
+      const u = Math.min(fw, fh);
+      const core = { x: fw * 0.5, y: fh * 0.84 };
+
+      // evaluator glow + orbit rings
+      const glow = fctx.createRadialGradient(core.x, core.y, 0, core.x, core.y, u * 0.22);
+      glow.addColorStop(0, "rgba(49,87,255,.105)");
+      glow.addColorStop(1, "rgba(49,87,255,0)");
+      fctx.fillStyle = glow;
+      fctx.beginPath();
+      fctx.arc(core.x, core.y, u * 0.22, 0, Math.PI * 2);
+      fctx.fill();
+
+      fctx.save();
+      fctx.setLineDash([2, 7]);
+      [[.17, .11, .11], [.28, .18, .055]].forEach(([rx, ry, a]) => {
+        fctx.beginPath();
+        fctx.ellipse(core.x, core.y, u * rx, u * ry, 0, 0, Math.PI * 2);
+        fctx.strokeStyle = `rgba(49,87,255,${a})`;
+        fctx.lineWidth = 1;
+        fctx.stroke();
+      });
+      fctx.restore();
+
+      const hubs = HUBS.map((h) => ({ ...h, px: fw * h.x, py: fh * h.y }));
+      const teams = hubs.map((hub, hi) => {
+        const count = hi === 0 ? 5 : 4;
+        return OFFS.slice(0, count).map((o) => ({
+          x: hub.px + o[0] * u * 1.18,
+          y: hub.py + o[1] * u,
+        }));
+      });
+
+      hubs.forEach((hub, hi) => {
+        const a = hub.alpha;
+        const agents = teams[hi];
+
+        // agents feed the team hub
+        agents.forEach((p) => {
+          fctx.beginPath();
+          fctx.moveTo(p.x, p.y);
+          fctx.lineTo(hub.px, hub.py);
+          fctx.strokeStyle = `rgba(49,87,255,${0.09 * a})`;
+          fctx.lineWidth = 1;
+          fctx.stroke();
+
+          fctx.beginPath();
+          fctx.arc(p.x, p.y, 1.7, 0, Math.PI * 2);
+          fctx.fillStyle = `rgba(49,87,255,${0.46 * a})`;
+          fctx.fill();
+        });
+
+        // team hub to the shared evaluator
+        const bend = hi === 0 ? -0.08 : 0.08;
+        const midX = (hub.px + core.x) / 2 + fw * bend;
+        const midY = (hub.py + core.y) / 2;
+        fctx.beginPath();
+        fctx.moveTo(hub.px, hub.py);
+        fctx.quadraticCurveTo(midX, midY, core.x, core.y);
+        fctx.strokeStyle = `rgba(49,87,255,${0.19 * a})`;
+        fctx.lineWidth = 1;
+        fctx.stroke();
+
+        // hub ring + core
+        fctx.beginPath();
+        fctx.arc(hub.px, hub.py, 10, 0, Math.PI * 2);
+        fctx.strokeStyle = `rgba(49,87,255,${0.2 * a})`;
+        fctx.lineWidth = 1;
+        fctx.stroke();
+        fctx.beginPath();
+        fctx.arc(hub.px, hub.py, 3.2, 0, Math.PI * 2);
+        fctx.fillStyle = `rgba(49,87,255,${0.6 * a})`;
+        fctx.fill();
+
+        fctx.font = "500 7px 'JetBrains Mono', monospace";
+        fctx.fillStyle = `rgba(49,87,255,${0.42 * a})`;
+        fctx.textAlign = "center";
+        fctx.fillText(hub.label, hub.px, hub.py - 19);
+      });
+
+      // the evaluator itself
+      fctx.beginPath();
+      fctx.arc(core.x, core.y, 5, 0, Math.PI * 2);
+      fctx.fillStyle = "rgba(49,87,255,.68)";
+      fctx.fill();
+      fctx.beginPath();
+      fctx.arc(core.x, core.y, 13, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(123,92,255,.24)";
+      fctx.lineWidth = 1;
+      fctx.stroke();
+      fctx.font = "500 7px 'JetBrains Mono', monospace";
+      fctx.fillStyle = "rgba(49,87,255,.45)";
+      fctx.textAlign = "center";
+      fctx.fillText("EV", core.x, core.y - 23);
+
+      if (reduceMotion) return;
+
+      // letters travelling to the shared evaluator
+      hubs.forEach((hub, hi) => {
+        const a = hub.alpha;
+        const bend = hi === 0 ? -0.08 : 0.08;
+        const midX = (hub.px + core.x) / 2 + fw * bend;
+        const midY = (hub.py + core.y) / 2;
+        const streams = hi === 0 ? 4 : 2;
+        for (let i = 0; i < streams; i += 1) {
+          const p = (time * (hi === 0 ? 0.000075 : 0.000038) + i / streams + hi * 0.18) % 1;
+          const mt = 1 - p;
+          const x = mt * mt * hub.px + 2 * mt * p * midX + p * p * core.x;
+          const y = mt * mt * hub.py + 2 * mt * p * midY + p * p * core.y;
+          const fade = Math.sin(Math.PI * p);
+          fctx.beginPath();
+          fctx.arc(x, y, 1.9, 0, Math.PI * 2);
+          fctx.fillStyle = `rgba(49,87,255,${0.7 * fade * a})`;
+          fctx.shadowColor = "rgba(49,87,255,.65)";
+          fctx.shadowBlur = 8;
+          fctx.fill();
+          fctx.shadowBlur = 0;
+        }
+      });
+
+      // evaluator ripple
+      const ripple = (time * 0.00032) % 1;
+      fctx.beginPath();
+      fctx.arc(core.x, core.y, 14 + ripple * 34, 0, Math.PI * 2);
+      fctx.strokeStyle = `rgba(123,92,255,${0.18 * (1 - ripple)})`;
+      fctx.lineWidth = 1;
+      fctx.stroke();
+    }
+
+    fieldFit();
+    if (reduceMotion) fieldFrame(0);
+    else {
+      const fieldStart = performance.now();
+      setInterval(() => fieldFrame(performance.now() - fieldStart), 44);
+    }
+
+    if ("ResizeObserver" in window) new ResizeObserver(() => { fieldFit(); fieldFrame(0); }).observe(heroEl);
+    else window.addEventListener("resize", () => { fieldFit(); fieldFrame(0); });
+  }
 })();
