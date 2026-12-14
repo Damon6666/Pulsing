@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f6f2ea">
   <meta name="description" content="A product tour of the Pulsing console: letters, board claims, leases and trajectories — the whole agent team in one view.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f6f2ea'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%235b4bff' stroke-opacity='.45' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%23ff6b4a' stroke-opacity='.6' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%235b4bff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="landing.css?v=20261214v">
+  <link rel="stylesheet" href="landing.css?v=20261215b">
 </head>
 <body class="lp">
   <div class="lp-paper" aria-hidden="true"></div>
@@ -159,32 +159,108 @@
       </div>
     </section>
 
-    <section class="lp-values lp-reveal">
-      <div class="lp-values-head">
-        <span class="lp-kicker">WHY PULSING</span>
-        <h2>Coordination is<br>the hard part.</h2>
-        <p>Running one agent is easy. Keeping a team of them truthful about what is done, who owns it, and what happens when they disagree — that is the runtime.</p>
+    <section class="lp-story" id="how">
+      <div class="lp-story-inner">
+        <div class="lp-story-copy">
+          <span class="lp-kicker">HOW IT WORKS</span>
+          <div class="lp-story-steps">
+            <article class="lp-story-step is-active" data-step="0">
+              <span class="lp-step-no">01 / LETTERS</span>
+              <h2>Every message<br>is durable.</h2>
+              <p>A letter lands in an append-only journal before it is delivered. Restart the process, replay the run, and the conversation is still there.</p>
+              <span class="lp-step-foot">mailbox · journal · replay</span>
+            </article>
+            <article class="lp-story-step" data-step="1">
+              <span class="lp-step-no">02 / LEASES</span>
+              <h2>Work is a lease.<br>Not a guess.</h2>
+              <p>Claims expire. If an agent stalls, another takes over. No duplicated half-finished work, no silent ownership.</p>
+              <span class="lp-step-foot">board · claim · takeover</span>
+            </article>
+            <article class="lp-story-step" data-step="2">
+              <span class="lp-step-no">03 / TRAJECTORIES</span>
+              <h2>Every run becomes<br>a record.</h2>
+              <p>Messages, reasoning, tool calls, observations and tokens land in Doris. Query the run long after the process exits.</p>
+              <span class="lp-step-foot">pulsing_step · agent_sessions · compare</span>
+            </article>
+          </div>
+          <div class="lp-story-progress">
+            <span class="lp-story-count"><b>01</b> / 03</span>
+            <div class="lp-story-bar"><i></i></div>
+            <div class="lp-story-dots"><b class="is-active"></b><b></b><b></b></div>
+          </div>
+        </div>
+
+        <div class="lp-story-visual">
+          <div class="lp-story-glow" aria-hidden="true"></div>
+          <div class="lp-story-card is-active" data-card="0">
+            <div class="lp-card-bar"><span>LETTER · 03:42</span><em>DURABLE</em></div>
+            <div class="lp-mail-route"><span>director</span><i>→</i><span>writer</span></div>
+            <div class="lp-mail-subject">round 2 · parser edge cases</div>
+            <p class="lp-mail-body">The tokenizer is stable. Take the three failing statement cases, add regression tests, then send it to review with the diff and the exact commands you ran.</p>
+            <div class="lp-mail-attachment"><span>DIFF</span><b>+42 −17</b><em>filters/tokens.py</em></div>
+            <div class="lp-mail-meta"><span>seq 041</span><span>append-only journal</span><span>delivered · 03:42</span></div>
+          </div>
+
+          <div class="lp-story-card" data-card="1">
+            <div class="lp-card-bar"><span>BOARD · LEASE 600s</span><em>2 TAKEOVERS</em></div>
+            <div class="lp-board-cols">
+              <div class="lp-board-col">
+                <span>OPEN</span>
+                <div class="lp-task"><b>unit:lexer</b><em>open</em></div>
+                <div class="lp-task"><b>unit:cli</b><em>open</em></div>
+                <div class="lp-task"><b>unit:edge</b><em>open</em></div>
+              </div>
+              <div class="lp-board-col">
+                <span>CLAIMED</span>
+                <div class="lp-task claimed"><b>unit:parser</b><em>w2</em><i class="lp-lease"><i></i></i></div>
+                <div class="lp-task"><b>unit:filters</b><em>w4</em></div>
+              </div>
+              <div class="lp-board-col">
+                <span>DONE</span>
+                <div class="lp-task done"><b>unit:grouping</b><em>w1</em></div>
+                <div class="lp-task done"><b>unit:reindent</b><em>w3</em></div>
+                <div class="lp-task done"><b>unit:statement</b><em>w2</em></div>
+              </div>
+            </div>
+            <div class="lp-board-meter"><span>LEASE</span><div><i></i></div><em>07:32</em></div>
+            <div class="lp-board-foot"><span>lease expired · unit:engine returned to open</span><b>takeover → w2</b></div>
+          </div>
+
+          <div class="lp-story-card" data-card="2">
+            <div class="lp-card-bar"><span>PULSING_STEP · DORIS</span><em>22 STEPS</em></div>
+            <div class="lp-story-query"><span>SELECT</span> agent_role, count(*) <span>FROM</span> pulsing_step <span>GROUP BY</span> agent_role;</div>
+            <div class="lp-story-trace-row"><b>r1-s1-basic_filters</b><span>51 tools</span><em>1.86M in</em></div>
+            <div class="lp-story-trace-row"><b>r1-s1-statement_pipeline</b><span>44 tools</span><em>1.12M in</em></div>
+            <div class="lp-story-trace-row"><b>r1-review_relevance</b><span>clean</span><em>8.4K out</em></div>
+            <div class="lp-story-trace-row"><b>r1-s0-core_token_model</b><span>43 tools</span><em>1.4M in</em></div>
+            <div class="lp-story-trace-row"><b>r1-s1-reindent_filters</b><span>55 tools</span><em>1.6M in</em></div>
+            <div class="lp-story-trace-row"><b>r1-s1-grouping_engine</b><span>60 tools</span><em>1.3M in</em></div>
+            <div class="lp-story-trace-row"><b>r1-s1-formatter</b><span>20 tools</span><em>420K in</em></div>
+            <div class="lp-story-trace-foot"><span>2 runs · 22 steps · 20 letters</span><b>pulsing_meta</b></div>
+          </div>
+        </div>
       </div>
-      <div class="lp-value-grid">
-        <article>
-          <span class="lp-value-num">01</span>
-          <h3>Durable by design.</h3>
-          <p>Every letter lands in an append-only journal before it is delivered. Restart the process, replay the run, and the conversation is still there.</p>
-          <span class="lp-value-foot">mailbox · journal · replay</span>
-        </article>
-        <article>
-          <span class="lp-value-num">02</span>
-          <h3>Leases, not hopes.</h3>
-          <p>Work is claimed with a lease. If an agent stalls, the lease expires and another agent takes over — no duplicated half-finished work.</p>
-          <span class="lp-value-foot">board · claim · takeover</span>
-        </article>
-        <article>
-          <span class="lp-value-num">03</span>
-          <h3>Every step, queryable.</h3>
-          <p>Messages, reasoning, tool calls, observations and tokens are written to Doris, so a run can be audited long after the process exits.</p>
-          <span class="lp-value-foot">pulsing_step · agent_sessions · compare</span>
-        </article>
+    </section>
+
+    <section class="lp-runtime lp-reveal">
+      <div class="lp-runtime-head">
+        <div>
+          <span class="lp-kicker">THE RUNTIME</span>
+          <h2>One pip package.<br>No cluster required.</h2>
+        </div>
+        <p>Pulsing is an actor runtime for teams of agents — durable execution, streaming letters, built-in discovery. Run it on one machine, then grow into a cluster.</p>
       </div>
+      <div class="lp-runtime-stats">
+        <div><b>20</b><span>agents on one machine</span></div>
+        <div><b>307</b><span>letters, zero tool errors</span></div>
+        <div><b>3.6<em>ms</em></b><span>server-side p50 per send</span></div>
+      </div>
+      <div class="lp-runtime-actions">
+        <div class="lp-install"><span>$</span>pip install pulsing</div>
+        <a class="lp-button dark" href="../quickstart/">Read the docs <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5"/></svg></a>
+        <a class="lp-runtime-link" href="https://github.com/DeepLink-org/pulsing" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+      <p class="lp-runtime-source">From the <a href="../design/fermat-council-results/">Fermat council report</a>: one machine, a light load, not a capacity benchmark.</p>
     </section>
 
     <section class="lp-topologies lp-reveal" id="topologies">
@@ -300,6 +376,6 @@
     </nav>
   </footer>
 
-  <script src="landing.js?v=20261214v"></script>
+  <script src="landing.js?v=20261215b"></script>
 </body>
 </html>

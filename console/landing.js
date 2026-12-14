@@ -35,6 +35,42 @@
     $$(".lp-reveal").forEach((el) => el.classList.add("in"));
   }
 
+  /* ---- sticky product story -------------------------------------------- */
+
+  function setupStory() {
+    const story = $(".lp-story");
+    if (!story) return;
+    const steps = $$(".lp-story-step", story);
+    const cards = $$(".lp-story-card", story);
+    const dots = $$(".lp-story-dots b", story);
+    const count = $(".lp-story-count b", story);
+    const bar = $(".lp-story-bar i", story);
+    if (!steps.length || !cards.length) return;
+
+    let current = -1;
+
+    function update() {
+      const rect = story.getBoundingClientRect();
+      const travel = Math.max(1, story.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      const index = Math.min(steps.length - 1, Math.floor(progress * steps.length));
+
+      if (bar) bar.style.width = `${Math.round(progress * 100)}%`;
+      if (index === current) return;
+      current = index;
+      steps.forEach((step, i) => step.classList.toggle("is-active", i === index));
+      cards.forEach((card, i) => card.classList.toggle("is-active", i === index));
+      dots.forEach((dot, i) => dot.classList.toggle("is-active", i === index));
+      if (count) count.textContent = String(index + 1).padStart(2, "0");
+    }
+
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  }
+
+  setupStory();
+
   /* ---- hero perspective field ------------------------------------------ */
 
   function setupField() {
