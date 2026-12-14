@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f7f3ec">
   <meta name="description" content="Pulsing Trials compare agent teams on a frozen task set, with one shared evaluator and separate axes — no composite score.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f7f3ec'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%230e9f7c' stroke-opacity='.5' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%23e85f42' stroke-opacity='.6' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%230e9f7c'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="trials.css?v=20261215k">
+  <link rel="stylesheet" href="trials.css?v=20261215q">
 </head>
 <body class="tr">
   <div class="tr-paper" aria-hidden="true"></div>
@@ -30,6 +30,8 @@
     </a>
   </header>
 
+  <span class="tr-side" aria-hidden="true">PULSING TRIALS · EVALUATION PROTOCOL</span>
+
   <main>
     <section class="tr-hero">
       <canvas class="tr-field" id="trialField" aria-hidden="true"></canvas>
@@ -46,6 +48,7 @@
           <span>LATEST DOSSIER</span><b>c8s-175404</b><em>392/460 · acceptance_failed</em><i>↓</i>
         </a>
       </div>
+      <a class="tr-scroll-cue" href="#map"><span>THE TRIAL MAP</span><i></i></a>
     </section>
 
     <section class="tr-map-section" id="map">
@@ -63,6 +66,12 @@
           <canvas id="trialCanvas" aria-hidden="true"></canvas>
           <div class="tr-live-nodes" id="trialNodes" aria-hidden="true"></div>
         </div>
+        <div class="tr-live-timeline" aria-hidden="true">
+          <span>00:00</span>
+          <div class="tr-live-track"><i></i></div>
+          <span>01:06</span>
+          <em>20 STEPS</em>
+        </div>
         <div class="tr-live-metrics">
           <div><span>ACCEPTANCE</span><b><em id="trialPassed">392</em><i>/460</i></b></div>
           <div><span>AGENTS</span><b>10</b></div>
@@ -77,16 +86,55 @@
     </section>
 
     <section class="tr-section tr-protocol">
-      <div class="tr-section-head">
-        <span class="tr-kicker">THE PROTOCOL</span>
-        <h2>A trial is a claim<br>with evidence.</h2>
-        <p>We keep the task, the evaluator and the budget fixed, then report what happened on each axis. A failed run stays in the record.</p>
+      <div class="tr-section-head split tr-protocol-lead">
+        <div>
+          <span class="tr-kicker">THE PROTOCOL</span>
+          <h2>A trial is a claim<br>with evidence.</h2>
+          <p>We keep the task, the evaluator and the budget fixed, then report what happened on each axis. A failed run stays in the record.</p>
+        </div>
+        <aside class="tr-protocol-note">
+          <span>PROTOCOL / 001</span>
+          <b>Fixed before the first letter.</b>
+          <p>Task set, evaluator, budget, team size. Nothing moves mid-run.</p>
+        </aside>
       </div>
       <div class="tr-protocol-grid">
-        <article><span>01</span><h3>Frozen task set</h3><p>One version, one task list, one acceptance suite. The task does not change because a team is struggling.</p><code>sqlparse · 460 tests</code></article>
-        <article><span>02</span><h3>Shared evaluator</h3><p>The acceptance suite is deterministic and shared. A model judge can be added for open-ended work, never in place of the tests.</p><code>acceptance · v1</code></article>
-        <article><span>03</span><h3>Separate axes</h3><p>Acceptance, coordination, review and trace are reported separately. We do not average them into a number that hides the failure.</p><code>4 axes · no composite</code></article>
-        <article><span>04</span><h3>Bounded run</h3><p>Model, harness, topology, team size and wall clock are fixed before the run starts. Every result points back to its run id.</p><code>6h · 8 workers</code></article>
+        <article class="tr-proto" data-index="01">
+          <div class="tr-proto-top">
+            <span>01</span>
+            <svg class="tr-proto-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="3"/><path d="M7 16.5h26M7 23.5h26M16.5 7v26M23.5 7v26"/><circle cx="20" cy="20" r="2.2"/></svg>
+          </div>
+          <h3>Frozen task set</h3>
+          <p>One version, one task list, one acceptance suite. The task does not change because a team is struggling.</p>
+          <code>sqlparse · 460 tests</code>
+        </article>
+        <article class="tr-proto featured" data-index="02">
+          <div class="tr-proto-top">
+            <span>02</span>
+            <svg class="tr-proto-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="7"/><circle cx="20" cy="20" r="2.2"/><path d="M20 3v4M20 33v4M3 20h4M33 20h4"/></svg>
+          </div>
+          <h3>Shared evaluator</h3>
+          <p>The acceptance suite is deterministic and shared. A model judge can be added for open-ended work, never in place of the tests.</p>
+          <code>acceptance · v1</code>
+        </article>
+        <article class="tr-proto" data-index="03">
+          <div class="tr-proto-top">
+            <span>03</span>
+            <svg class="tr-proto-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6v28M6 20h28"/><circle cx="12" cy="12" r="2"/><circle cx="28" cy="12" r="2"/><circle cx="12" cy="28" r="2"/><circle cx="28" cy="28" r="2"/></svg>
+          </div>
+          <h3>Separate axes</h3>
+          <p>Acceptance, coordination, review and trace are reported separately. We do not average them into a number that hides the failure.</p>
+          <code>4 axes · no composite</code>
+        </article>
+        <article class="tr-proto" data-index="04">
+          <div class="tr-proto-top">
+            <span>04</span>
+            <svg class="tr-proto-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13"/><path d="M20 12v8l5 4"/><path d="M6 10V6h4M34 10V6h-4M6 30v4h4M34 30v4h-4"/></svg>
+          </div>
+          <h3>Bounded run</h3>
+          <p>Model, harness, topology, team size and wall clock are fixed before the run starts. Every result points back to its run id.</p>
+          <code>6h · 8 workers</code>
+        </article>
       </div>
     </section>
 
@@ -108,10 +156,30 @@
 
       <div class="tr-readout">
         <div class="tr-readout-top"><span>READOUT · c8s-175404</span><em>NO COMPOSITE</em></div>
-        <div class="tr-axis">
-          <div class="tr-axis-head"><span>Acceptance</span><b>392<em>/460</em></b></div>
-          <div class="tr-bar"><i style="--v: 85.2%"></i></div>
-          <small>85.2% of the hidden acceptance suite</small>
+        <div class="tr-readout-hero">
+          <div class="tr-gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="trGaugeFill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#8b9cff"/>
+                  <stop offset="1" stop-color="#c4a7ff"/>
+                </linearGradient>
+              </defs>
+              <circle class="tr-gauge-bg" cx="60" cy="60" r="50"/>
+              <circle class="tr-gauge-fg" cx="60" cy="60" r="50" stroke-dasharray="268 314"/>
+            </svg>
+            <div class="tr-gauge-label"><b>85.2<em>%</em></b><span>392 / 460</span></div>
+          </div>
+          <div class="tr-readout-hero-copy">
+            <span class="tr-readout-eyebrow">ACCEPTANCE</span>
+            <strong>Not passed.</strong>
+            <p>68 tests still failing. The suite is frozen; the verdict is <em>acceptance_failed</em>.</p>
+            <div class="tr-readout-nums">
+              <div><b>392</b><span>PASSED</span></div>
+              <div><b class="is-bad">68</b><span>MISSED</span></div>
+              <div><b>460</b><span>TOTAL</span></div>
+            </div>
+          </div>
         </div>
         <div class="tr-axis">
           <div class="tr-axis-head"><span>Coordination</span><b>10<em> agents</em></b></div>
@@ -125,6 +193,10 @@
           <div class="tr-axis-head"><span>Trace</span><b>20<em> steps</em></b></div>
           <div class="tr-axis-meta"><span>17 letters</span><span>1h 6m wall</span><span>Doris · pulsing_step</span></div>
         </div>
+        <div class="tr-trace">
+          <div class="tr-trace-head"><span>STEP ACTIVITY</span><em>relative tool activity · 20 steps</em></div>
+          <div class="tr-trace-bars" id="trTraceBars" aria-hidden="true"></div>
+        </div>
         <div class="tr-readout-foot"><span>These axes are not averaged.</span><b>c8s-175404</b></div>
       </div>
     </section>
@@ -137,18 +209,44 @@
 
       <div class="tr-lineup-grid">
         <div class="tr-teams">
-          <article class="tr-team">
-            <div class="tr-team-top"><span>TEAM A</span><em>DRAFT</em></div>
+          <article class="tr-team tr-team-a">
+            <div class="tr-team-top"><span><i></i>TEAM A</span><em>DRAFT</em></div>
+            <div class="tr-team-viz" aria-hidden="true">
+              <svg viewBox="0 0 300 92">
+                <g class="tr-viz-lines">
+                  <path d="M150 46 48 22M150 46 106 16M150 46 194 16M150 46 252 22M150 46 44 70M150 46 104 78M150 46 196 78M150 46 256 70"/>
+                </g>
+                <g class="tr-viz-nodes">
+                  <circle cx="48" cy="22" r="3"/><circle cx="106" cy="16" r="3"/><circle cx="194" cy="16" r="3"/><circle cx="252" cy="22" r="3"/>
+                  <circle cx="44" cy="70" r="3"/><circle cx="104" cy="78" r="3"/><circle cx="196" cy="78" r="3"/><circle cx="256" cy="70" r="3"/>
+                </g>
+                <rect class="tr-viz-board" x="133" y="35" width="34" height="22" rx="5"/>
+                <circle class="tr-viz-core" cx="150" cy="46" r="3.4"/>
+              </svg>
+            </div>
             <h3>Codex · Board</h3>
             <p>8 workers, shared board, lease takeover. The default case from the console.</p>
             <div class="tr-team-meta"><span>Codex</span><span>Board</span><span>8 agents</span><span>6h</span></div>
           </article>
-          <article class="tr-team">
-            <div class="tr-team-top"><span>TEAM B</span><em>DRAFT</em></div>
+          <article class="tr-team tr-team-b">
+            <div class="tr-team-top"><span><i></i>TEAM B</span><em>DRAFT</em></div>
+            <div class="tr-team-viz" aria-hidden="true">
+              <svg viewBox="0 0 300 92">
+                <g class="tr-viz-lines">
+                  <path d="M150 12v22M82 34h136M82 34v34M128 34v34M150 34v34M172 34v34M218 34v34"/>
+                </g>
+                <g class="tr-viz-nodes">
+                  <circle cx="150" cy="12" r="3.6"/>
+                  <circle cx="82" cy="34" r="2.4"/><circle cx="128" cy="34" r="2.4"/><circle cx="172" cy="34" r="2.4"/><circle cx="218" cy="34" r="2.4"/>
+                  <circle cx="82" cy="68" r="3"/><circle cx="128" cy="68" r="3"/><circle cx="150" cy="68" r="3"/><circle cx="172" cy="68" r="3"/><circle cx="218" cy="68" r="3"/>
+                </g>
+              </svg>
+            </div>
             <h3>Claude Code · Planner</h3>
             <p>5 workers, a planner writes plan.md first, then dispatch and review.</p>
             <div class="tr-team-meta"><span>Claude Code</span><span>Planner</span><span>5 agents</span><span>6h</span></div>
           </article>
+          <span class="tr-vs" aria-hidden="true">VS</span>
           <button class="tr-team-add" type="button" aria-label="Add a team">
             <span>+</span>
             <b>Add a team</b>
@@ -158,12 +256,16 @@
 
         <aside class="tr-plan">
           <div class="tr-plan-head"><span>TRIAL PLAN</span><em>PREVIEW</em></div>
-          <h3>2 teams · 1 task set</h3>
+          <h3>Two teams, one ruler.</h3>
+          <div class="tr-plan-eq">
+            <div><b>2</b><span>TEAMS</span></div><i>×</i>
+            <div><b>1</b><span>TASK SET</span></div><i>=</i>
+            <div><b>2</b><span>RUNS</span></div>
+          </div>
           <div class="tr-plan-rows">
             <div><span>Task set</span><b>sqlparse · 460 tests</b></div>
             <div><span>Evaluator</span><b>Shared acceptance suite</b></div>
             <div><span>Budget</span><b>6h wall clock</b></div>
-            <div><span>Runs</span><b>2 teams × 1 set = 2</b></div>
           </div>
           <a class="tr-button dark" href="configure.html">Configure teams <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5"/></svg></a>
           <p>Execution is not connected in this preview. The dossier above is a stored run; configure a team to change the lineup.</p>
@@ -177,9 +279,9 @@
         <h2>Read the axes.<br>Don't rank the vibe.</h2>
       </div>
       <div class="tr-rule-grid">
-        <article><b>01</b><h3>Keep the task frozen.</h3><p>A benchmark you can swap mid-run is a demo, not a comparison.</p></article>
-        <article><b>02</b><h3>Share the evaluator.</h3><p>Every team gets the same acceptance suite. Open-ended judging is an extra axis, not a replacement.</p></article>
-        <article><b>03</b><h3>Keep the failure.</h3><p>A run that misses acceptance still gets a dossier. The record is the point.</p></article>
+        <article data-n="01"><h3>Keep the task frozen.</h3><p>A benchmark you can swap mid-run is a demo, not a comparison.</p></article>
+        <article data-n="02"><h3>Share the evaluator.</h3><p>Every team gets the same acceptance suite. Open-ended judging is an extra axis, not a replacement.</p></article>
+        <article data-n="03"><h3>Keep the failure.</h3><p>A run that misses acceptance still gets a dossier. The record is the point.</p></article>
       </div>
     </section>
 
@@ -187,6 +289,7 @@
       <span class="tr-kicker light">RUN A TRIAL</span>
       <h2>Don't show a demo.<br>Leave a record.</h2>
       <p>Configure two teams, freeze the task, and keep every step in Doris.</p>
+      <div class="tr-final-record"><i></i><span>LAST RECORD</span><b>c8s-175404</b><em>392/460 · acceptance_failed</em></div>
       <div class="tr-actions">
         <a class="tr-button light lg" href="configure.html">Configure a trial <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5"/></svg></a>
         <a class="tr-button ghost-light lg" href="trajectory.html">Open records <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5"/></svg></a>
@@ -208,6 +311,6 @@
       <a href="https://github.com/DeepLink-org/pulsing" target="_blank" rel="noopener">GitHub ↗</a>
     </nav>
   </footer>
-  <script src="trials.js?v=20261215e"></script>
+  <script src="trials.js?v=20261215g"></script>
 </body>
 </html>

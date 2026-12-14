@@ -176,6 +176,52 @@
     }
   }
 
+  // readout step-activity strip
+  const traceBars = document.querySelector("#trTraceBars");
+  if (traceBars) {
+    const heights = [32, 54, 38, 72, 46, 88, 61, 40, 76, 52, 96, 44, 68, 34, 82, 58, 48, 90, 64, 42];
+    heights.forEach((h) => {
+      const bar = document.createElement("i");
+      bar.style.setProperty("--h", `${h}%`);
+      traceBars.appendChild(bar);
+    });
+  }
+
+  // section reveals
+  if (!reduceMotion) {
+    const groups = [
+      ".tr-protocol-lead",
+      ".tr-proto",
+      ".tr-dossier-copy",
+      ".tr-readout",
+      ".tr-lineup .tr-section-head",
+      ".tr-team",
+      ".tr-plan",
+      ".tr-rule-grid article",
+      ".tr-final",
+    ];
+    const targets = [...document.querySelectorAll(groups.join(","))];
+    const io = "IntersectionObserver" in window
+      ? new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-in");
+          io.unobserve(entry.target);
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" })
+      : null;
+
+    targets.forEach((el, i) => {
+      el.classList.add("tr-reveal");
+      el.style.setProperty("--rd", `${(i % 4) * 55}ms`);
+      if (io) io.observe(el);
+      else el.classList.add("is-in");
+    });
+
+    // never leave content hidden if the observer is interrupted
+    if (io) setTimeout(() => targets.forEach((el) => el.classList.add("is-in")), 6000);
+  }
+
   // ambient trial field behind the hero copy
   const fieldEl = document.querySelector("#trialField");
   const heroEl = document.querySelector(".tr-hero");
