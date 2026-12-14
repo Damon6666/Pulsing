@@ -134,17 +134,33 @@
     }
   }
 
+  function syncQuickSelect(field, value, label) {
+    const select = $(`.quick-select[data-quick="${field}"]`);
+    if (!select) return;
+    if (!Array.from(select.options).some((option) => option.value === value)) {
+      select.add(new Option(label || value, value));
+    }
+    select.value = value;
+  }
+
   function setQuickUi() {
     const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
+    const harnessLabel = cfg.harness === "codex" ? "Codex" : "Claude Code";
     $("#quickTitle").textContent = QUICK_TITLES[cfg.task] || "A team run.";
     $("#quickDesc").textContent = strategy.desc;
     $("#quickTask").textContent = cfg.task;
-    $("#quickHarness").textContent = cfg.harness === "codex" ? "Codex" : "Claude Code";
+    $("#quickHarness").textContent = harnessLabel;
     $("#quickModel").textContent = cfg.modelName || "model";
     $("#quickTopology").textContent = strategy.label;
     $("#quickTeam").textContent = `${cfg.workers} agents`;
     $("#quickBudget").textContent = cfg.budget;
     $("#quickRef").textContent = QUICK_REFS[cfg.task] || "custom task";
+    syncQuickSelect("task", cfg.task, cfg.task);
+    syncQuickSelect("harness", cfg.harness, harnessLabel);
+    syncQuickSelect("model", cfg.modelName || "", cfg.modelName || "model");
+    syncQuickSelect("topology", cfg.strategy, strategy.label);
+    syncQuickSelect("team", String(cfg.workers), `${cfg.workers} agents`);
+    syncQuickSelect("budget", cfg.budget, cfg.budget);
   }
 
   function updatePreview() {
@@ -212,6 +228,29 @@
       cfg.budget = button.dataset.budget;
       setBudgetUi();
       updatePreview();
+    });
+  });
+  $$(".quick-select").forEach((select) => {
+    select.addEventListener("change", () => {
+      const field = select.dataset.quick;
+      const value = select.value;
+      if (field === "model" && value === "__custom__") {
+        setAdvanced(true);
+        setQuickUi();
+        setTimeout(() => {
+          const input = $("#modelName");
+          input.focus();
+          input.select();
+        }, 420);
+        return;
+      }
+      if (field === "task") cfg.task = value;
+      else if (field === "harness") cfg.harness = value;
+      else if (field === "model") cfg.modelName = value;
+      else if (field === "topology") cfg.strategy = value;
+      else if (field === "team") cfg.workers = Math.max(2, Math.min(12, Number(value) || 8));
+      else if (field === "budget") cfg.budget = value;
+      refresh();
     });
   });
   $$("[data-toggle]").forEach((button) => {
