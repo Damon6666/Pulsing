@@ -120,15 +120,15 @@
 .advanced-close:hover { color: var(--text); border-color: var(--line-strong); background: #fff; }
 .cfg-more {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 13px 15px; border: 1px dashed var(--line-strong); border-radius: 11px;
-  background: rgba(255,255,255,.3); color: var(--text-soft); text-align: left;
+  padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px;
+  background: rgba(255,255,255,.52); color: var(--text); text-align: left;
   transition: .2s var(--ease);
 }
-.cfg-more:hover { background: rgba(255,255,255,.62); border-color: rgba(91,75,255,.3); }
+.cfg-more:hover { background: #fff; border-color: rgba(91,75,255,.32); }
 .cfg-more span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.cfg-more b { font-size: 11px; font-weight: 600; letter-spacing: -.005em; }
+.cfg-more b { font-size: 12px; font-weight: 600; letter-spacing: -.005em; }
 .cfg-more small { font-family: var(--font-mono); font-size: 7px; color: var(--faint); }
-.cfg-more svg { width: 14px; height: 14px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--ease); }
+.cfg-more svg { width: 14px; height: 14px; flex: 0 0 auto; fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--ease); }
 .cfg-more.is-open svg { transform: rotate(180deg); }
 .cfg-more-panel { display: flex; flex-direction: column; gap: 14px; animation: cfgReveal .3s var(--ease) both; }
 .cfg-more-panel[hidden] { display: none; }
