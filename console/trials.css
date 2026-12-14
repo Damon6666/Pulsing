@@ -130,9 +130,13 @@ code { font-family: var(--font-mono); }
 }
 .tr-hero-copy { position: relative; z-index: 3; width: 100%; max-width: 1180px; margin: 0 auto; animation: tr-rise .8s var(--ease) both; }
 .tr-hero .tr-kicker { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.tr-hero .tr-kicker::before, .tr-hero .tr-kicker::after { content: ""; width: 27px; height: 1px; opacity: .8; }
+.tr-hero .tr-kicker::before { background: linear-gradient(90deg, transparent, var(--line-strong)); }
+.tr-hero .tr-kicker::after { background: linear-gradient(90deg, var(--line-strong), transparent); }
 .tr-hero .tr-kicker i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(var(--teal-rgb), .1); }
-.tr-hero h1 { margin: 26px auto 24px; font-size: clamp(56px, 7.3vw, 108px); line-height: .93; letter-spacing: -.06em; font-weight: 500; }
-.tr-mobile-br { display: none; }
+.tr-hero h1 { margin: 26px auto 24px; font-size: clamp(64px, 8vw, 118px); line-height: .92; letter-spacing: -.062em; font-weight: 500; text-wrap: balance; }
+.tr-hero h1 .tr-line { display: block; }
+.tr-serif { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--teal); letter-spacing: -.045em; padding-right: .04em; }
 .tr-proof-line { display: block; margin-top: 15px; font-size: .62em; line-height: 1.05; letter-spacing: -.045em; font-weight: 600; color: var(--ink); }
 .tr-hero-copy > p { max-width: 650px; margin: 0 auto; font-size: 16px; line-height: 1.68; color: var(--muted); }
 .tr-actions { display: flex; align-items: center; justify-content: center; gap: 11px; margin-top: 31px; flex-wrap: wrap; }
@@ -543,8 +547,7 @@ code { font-family: var(--font-mono); }
   .tr-nav > .tr-button { height: 35px; padding: 0 13px; font-size: 10px; }
   .tr-hero { min-height: calc(100svh - 66px); padding: 102px 18px 84px; justify-content: flex-start; }
   .tr-field { height: 58%; opacity: .86; }
-  .tr-hero h1 { font-size: clamp(46px, 13vw, 62px); letter-spacing: -.055em; }
-  .tr-mobile-br { display: inline; }
+  .tr-hero h1 { font-size: clamp(48px, 13.5vw, 64px); letter-spacing: -.055em; }
   .tr-hero-copy > p { font-size: 14px; }
   .tr-scroll-cue { display: none; }
   .tr-button.lg { height: 46px; padding: 0 17px; font-size: 12px; }
