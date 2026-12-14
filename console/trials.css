@@ -124,8 +124,7 @@ code { font-family: var(--font-mono); }
 .tr-hero-copy { position: relative; z-index: 3; width: 100%; max-width: 1180px; margin: 0 auto; animation: tr-rise .8s var(--ease) both; }
 .tr-hero .tr-kicker { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
 .tr-hero .tr-kicker i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(var(--teal-rgb), .1); }
-.tr-hero h1 { margin: 26px auto 22px; font-size: clamp(56px, 7.3vw, 108px); line-height: .93; letter-spacing: -.06em; font-weight: 500; }
-.tr-serif { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--teal); letter-spacing: -.045em; }
+.tr-hero h1 { margin: 26px auto 24px; font-size: clamp(56px, 7.3vw, 108px); line-height: .93; letter-spacing: -.06em; font-weight: 500; }
 .tr-mobile-br { display: none; }
 .tr-proof-line { display: block; margin-top: 15px; font-size: .62em; line-height: 1.05; letter-spacing: -.045em; font-weight: 600; color: var(--ink); }
 .tr-hero-copy > p { max-width: 650px; margin: 0 auto; font-size: 16px; line-height: 1.68; color: var(--muted); }
