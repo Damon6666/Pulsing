@@ -105,6 +105,10 @@
   position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
   opacity: 0; cursor: pointer; border: 0; outline: 0; -webkit-appearance: none; appearance: none;
 }
+.quick-hit {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
+  border: 0; background: transparent; cursor: pointer; outline: 0;
+}
 .quick-actions { display: flex; gap: 8px; align-items: stretch; }
 .quick-launch { flex: 1 1 auto; height: 50px; margin: 0; font-size: 12px; }
 .quick-customize {

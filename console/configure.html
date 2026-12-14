@@ -6,7 +6,7 @@
   <title>Pulsing · Configure a run</title>
   <meta name="theme-color" content="#06070a">
   <link rel="stylesheet" href="styles.css?v=20261215g">
-  <link rel="stylesheet" href="configure.css?v=20261215h">
+  <link rel="stylesheet" href="configure.css?v=20261215i">
 </head>
 <body class="cfg-body">
   <div class="cfg-bg" aria-hidden="true">
@@ -39,7 +39,7 @@
         <div class="cfg-intro">
           <span class="micro">NEW RUN</span>
           <h1>Start with a <em>case.</em></h1>
-          <p>One click opens a recommended team in the simulated console. Change any field below, or open Customize for the model gateway and advanced settings.</p>
+          <p>Choose a task, harness and topology below. Add your own model gateway in Customize — it stays in this browser and is never published.</p>
         </div>
 
         <section class="quick-case" id="quickCase">
@@ -67,14 +67,10 @@
                 <option value="claude">Claude Code</option>
               </select>
             </div>
-            <div class="quick-pick">
+            <div class="quick-pick quick-pick-action">
               <dt>MODEL</dt>
-              <dd><span id="quickModel" aria-hidden="true">deepseek-v4.1-flash</span></dd>
-              <select class="quick-select" data-quick="model" aria-label="Model">
-                <option value="deepseek-v4.1-flash">deepseek-v4.1-flash</option>
-                <option value="deepseek-v4.1">deepseek-v4.1</option>
-                <option value="__custom__">Custom model…</option>
-              </select>
+              <dd><span id="quickModel" aria-hidden="true">Not configured</span></dd>
+              <button class="quick-hit" type="button" data-open-model aria-label="Configure model gateway"></button>
             </div>
             <div class="quick-pick">
               <dt>TOPOLOGY</dt>
@@ -123,7 +119,7 @@
               <span>Customize this run</span>
             </button>
           </div>
-          <p class="quick-note">Pick any field to change the case. Launch uses this setup and opens the simulated console. Configuration is stored locally.</p>
+          <p class="quick-note">Your model endpoint and model name stay in this browser. Set them in Customize before launching.</p>
         </section>
 
         <div class="advanced-panel" id="advancedPanel" hidden>
@@ -165,11 +161,11 @@
           <div class="cfg-model">
             <label class="input-wrap">
               <span class="input-icon">◇</span>
-              <input id="modelUrl" value="https://api.deepseek.com/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
+              <input id="modelUrl" value="" placeholder="https://your-gateway/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
             </label>
             <label class="input-wrap">
               <span class="input-icon">▸</span>
-              <input id="modelName" value="deepseek-v4.1-flash" spellcheck="false" autocomplete="off" aria-label="Model name">
+              <input id="modelName" value="" placeholder="your-model-name" spellcheck="false" autocomplete="off" aria-label="Model name">
             </label>
             <span class="wire-pill" id="wirePill">/responses</span>
           </div>
@@ -306,7 +302,7 @@
           <dl class="preview-meta">
             <div><dt>TASK</dt><dd id="previewTask">commit0 / sqlparse</dd></div>
             <div><dt>HARNESS</dt><dd id="previewHarness">Codex</dd></div>
-            <div><dt>MODEL</dt><dd id="previewModel">deepseek-v4.1-flash</dd></div>
+            <div><dt>MODEL</dt><dd id="previewModel">Not configured</dd></div>
             <div><dt>TEAM</dt><dd id="previewTeam">8 agents</dd></div>
             <div><dt>BUDGET</dt><dd id="previewBudget">6h</dd></div>
             <div><dt>STORE</dt><dd>pulsing_meta</dd></div>
@@ -320,6 +316,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261215i"></script>
+  <script src="configure.js?v=20261215k"></script>
 </body>
 </html>

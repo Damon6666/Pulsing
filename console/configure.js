@@ -46,8 +46,8 @@
   const CASE = {
     task: "commit0/sqlparse",
     harness: "codex",
-    modelUrl: "https://api.deepseek.com/v1",
-    modelName: "deepseek-v4.1-flash",
+    modelUrl: "",
+    modelName: "",
     strategy: "board",
     workers: 8,
     budget: "6h",
@@ -75,8 +75,8 @@
       : "claude --print --output-format stream-json · MCP via --mcp-config";
     $("#wirePill").textContent = codex ? "/responses" : "/v1/messages";
     $("#modelHint").textContent = codex
-      ? "Key stays server-side · per-run codex-home config"
-      : "Anthropic-compatible · ANTHROPIC_BASE_URL per run";
+      ? "Your gateway + model stay in this browser · per-run codex-home config"
+      : "Your gateway + model stay in this browser · ANTHROPIC_BASE_URL per run";
   }
 
   function setTaskUi() {
@@ -150,14 +150,13 @@
     $("#quickDesc").textContent = strategy.desc;
     $("#quickTask").textContent = cfg.task;
     $("#quickHarness").textContent = harnessLabel;
-    $("#quickModel").textContent = cfg.modelName || "model";
+    $("#quickModel").textContent = cfg.modelName || "Not configured";
     $("#quickTopology").textContent = strategy.label;
     $("#quickTeam").textContent = `${cfg.workers} agents`;
     $("#quickBudget").textContent = cfg.budget;
     $("#quickRef").textContent = QUICK_REFS[cfg.task] || "custom task";
     syncQuickSelect("task", cfg.task, cfg.task);
     syncQuickSelect("harness", cfg.harness, harnessLabel);
-    syncQuickSelect("model", cfg.modelName || "", cfg.modelName || "model");
     syncQuickSelect("topology", cfg.strategy, strategy.label);
     syncQuickSelect("team", String(cfg.workers), `${cfg.workers} agents`);
     syncQuickSelect("budget", cfg.budget, cfg.budget);
@@ -170,7 +169,7 @@
     $("#previewDesc").textContent = strategy.desc;
     $("#previewTask").textContent = cfg.task;
     $("#previewHarness").textContent = cfg.harness === "codex" ? "Codex" : "Claude Code";
-    $("#previewModel").textContent = cfg.modelName || "model";
+    $("#previewModel").textContent = cfg.modelName || "Not configured";
     $("#previewTeam").textContent = `${cfg.workers} agents`;
     $("#previewBudget").textContent = cfg.budget;
     renderPreviewNodes();
@@ -234,19 +233,8 @@
     select.addEventListener("change", () => {
       const field = select.dataset.quick;
       const value = select.value;
-      if (field === "model" && value === "__custom__") {
-        setAdvanced(true);
-        setQuickUi();
-        setTimeout(() => {
-          const input = $("#modelName");
-          input.focus();
-          input.select();
-        }, 420);
-        return;
-      }
       if (field === "task") cfg.task = value;
       else if (field === "harness") cfg.harness = value;
-      else if (field === "model") cfg.modelName = value;
       else if (field === "topology") cfg.strategy = value;
       else if (field === "team") cfg.workers = Math.max(2, Math.min(12, Number(value) || 8));
       else if (field === "budget") cfg.budget = value;
@@ -258,6 +246,12 @@
       cfg[button.dataset.toggle] = !cfg[button.dataset.toggle];
       setToggleUi();
       updatePreview();
+    });
+  });
+  $$("[data-open-model]").forEach((button) => {
+    button.addEventListener("click", () => {
+      setAdvanced(true);
+      setTimeout(() => $("#modelUrl").focus(), 420);
     });
   });
 
@@ -293,10 +287,18 @@
 
   function launchRun(button) {
     const url = cfg.modelUrl.trim();
-    if (!/^https?:\/\//i.test(url)) {
+    const name = cfg.modelName.trim();
+    if (!url || !/^https?:\/\//i.test(url)) {
       if (advancedPanel.hidden) setAdvanced(true);
       $("#modelUrl").focus();
-      $("#modelHint").textContent = "Enter an http:// or https:// gateway URL.";
+      $("#modelHint").textContent = "Enter your own http:// or https:// gateway URL.";
+      $("#modelHint").style.color = "var(--rose)";
+      return;
+    }
+    if (!name) {
+      if (advancedPanel.hidden) setAdvanced(true);
+      $("#modelName").focus();
+      $("#modelHint").textContent = "Enter the model name for your gateway.";
       $("#modelHint").style.color = "var(--rose)";
       return;
     }

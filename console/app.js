@@ -926,7 +926,7 @@
     updateInspector();
     updateRunIdentity();
     $("#stageCaption").textContent = scenario.caption;
-    $("#captionModel").textContent = $("#modelName").value || "model";
+    $("#captionModel").textContent = $("#modelName").value || "Not configured";
     setPhase("FORMING", 1);
     setPaused(false);
     S.lastTs = performance.now();
@@ -1745,8 +1745,8 @@
       S.workers = Number($("#workers").value);
       startScenario();
     });
-    $("#modelUrl").addEventListener("change", () => { probeGateway(); $("#captionModel").textContent = $("#modelName").value; });
-    $("#modelName").addEventListener("input", () => { $("#captionModel").textContent = $("#modelName").value; updateInspector(); });
+    $("#modelUrl").addEventListener("change", () => { probeGateway(); $("#captionModel").textContent = $("#modelName").value || "Not configured"; });
+    $("#modelName").addEventListener("input", () => { $("#captionModel").textContent = $("#modelName").value || "Not configured"; updateInspector(); });
     $("#btnStart").addEventListener("click", () => {
       S.replayData = null;
       const btn = $("#btnStart");
