@@ -59,7 +59,7 @@
     running: false,
     startedAt: 0,
     raf: 0,
-    auto: true,
+    auto: false,
   };
 
   const stageEl = $("#stageWrap");
@@ -419,7 +419,7 @@
     const q = new URLSearchParams(location.search);
     if (q.get("task") && data.tasks[q.get("task")]) state.task = q.get("task");
     if (q.get("level") && LEVELS.includes(q.get("level"))) state.level = q.get("level");
-    if (q.get("auto") === "0") state.auto = false;
+    state.auto = q.get("auto") === "1";   // only auto-run when asked (e.g. arriving from configure)
 
     $$("#taskSeg button").forEach((b) => {
       b.classList.toggle("on", b.dataset.task === state.task);
