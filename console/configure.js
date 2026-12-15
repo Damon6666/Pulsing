@@ -23,21 +23,52 @@
       desc: "A planner reads the repository and writes plan.md plus a unit list. The director dispatches those units, then reviewers check the result.",
       core: "PLANNER",
     },
+    pool: {
+      badge: "POOL",
+      label: "Pool / Scaling",
+      desc: "Pooled mode: N lightweight workers, one model stream each. Every unit is one model call, one file write and one test run — retry once on failure.",
+      core: "POOL",
+    },
   };
 
   const TASK_HINTS = {
+    "pulsing/scaling-simple": "80,000 个单元 · 800,000 个一行函数 · 单 agent 0.6% → 1,024 个 agent 74.9%（122 倍）",
+    "pulsing/scaling-hard": "60,000 个单元 · 30 个多步模板 · 单 agent 0.5% → 1,024 个 agent 83.3%（172 倍）",
     "commit0/sqlparse": "408/463 on the reference run · hidden acceptance suite",
     "programbench/tinycc": "422/2062 single-agent calibration · ProgramBench",
     "pulsing/interval_merge": "three defects in a 15-line function · fast demo",
   };
 
+  const TASK_LABELS = {
+    "pulsing/scaling-simple": "简单版 · 80,000 个单元",
+    "pulsing/scaling-hard": "多步推理版 · 60,000 个单元",
+    "commit0/sqlparse": "commit0 / sqlparse",
+    "programbench/tinycc": "ProgramBench / tinycc",
+    "pulsing/interval_merge": "interval merge",
+  };
+
+  const TASK_DESCS = {
+    "pulsing/scaling-simple": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试（不过带报错重试一次）。单 agent 0.6% → 1,024 个 agent 74.9%。",
+    "pulsing/scaling-hard": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试。单 agent 0.5% → 1,024 个 agent 83.3%。",
+  };
+
+  // the two scaling tasks run on the pool mode and launch into the scaling demo page (scale.html)
+  const SCALING_TASK = {
+    "pulsing/scaling-simple": "easy",
+    "pulsing/scaling-hard": "hard",
+  };
+
   const QUICK_TITLES = {
+    "pulsing/scaling-simple": "简单版：80,000 个单元，1,024 个 agent。",
+    "pulsing/scaling-hard": "多步推理版：60,000 个单元，1,024 个 agent。",
     "commit0/sqlparse": "SQL parser, as a team.",
     "programbench/tinycc": "TinyCC, as a team.",
     "pulsing/interval_merge": "Interval merge, as a team.",
   };
 
   const QUICK_REFS = {
+    "pulsing/scaling-simple": "74.9% @ 1,024 agents",
+    "pulsing/scaling-hard": "83.3% @ 1,024 agents",
     "commit0/sqlparse": "408/463 reference",
     "programbench/tinycc": "422/2062 calibration",
     "pulsing/interval_merge": "7/7 acceptance · fast demo",
@@ -48,13 +79,13 @@
   const DEFAULT_MODEL = { modelUrl: "http://10.201.6.48:8717/v1", modelName: "qwen3-coder-30b" };
 
   const CASE = {
-    task: "commit0/sqlparse",
+    task: "pulsing/scaling-simple",
     harness: "codex",
     modelUrl: DEFAULT_MODEL.modelUrl,
     modelName: DEFAULT_MODEL.modelName,
-    strategy: "board",
-    workers: 8,
-    budget: "6h",
+    strategy: "pool",
+    workers: 1024,
+    budget: "15m",
     planRequired: false,
     boardRequired: false,
   };
@@ -62,12 +93,32 @@
   const cfg = { ...CASE };
 
   const query = new URLSearchParams(location.search);
+  if (query.get("task")) cfg.task = query.get("task");
   if (query.get("strategy") && STRATEGIES[query.get("strategy")]) {
     cfg.strategy = query.get("strategy");
   }
-  if (query.get("task")) cfg.task = query.get("task");
-  cfg.workers = Math.max(2, Math.min(12, Number(cfg.workers) || 8));
-  if (!["2h", "6h", "12h"].includes(cfg.budget)) cfg.budget = "6h";
+  if (SCALING_TASK[cfg.task]) {
+    cfg.workers = Math.max(1, Math.min(1024, Number(cfg.workers) || 1024));
+    if (!["15m", "1h", "6h"].includes(cfg.budget)) cfg.budget = "15m";
+    if (cfg.strategy !== "pool") cfg.strategy = "pool";
+  } else {
+    if (cfg.strategy === "pool") cfg.strategy = "board";
+    cfg.workers = Math.max(2, Math.min(12, Number(cfg.workers) || 8));
+    if (!["2h", "6h", "12h"].includes(cfg.budget)) cfg.budget = "6h";
+  }
+
+  // a task change brings its own topology / team / budget defaults
+  function applyTaskDefaults() {
+    if (SCALING_TASK[cfg.task]) {
+      cfg.strategy = "pool";
+      cfg.workers = 1024;
+      cfg.budget = "15m";
+    } else {
+      if (cfg.strategy === "pool") cfg.strategy = "board";
+      cfg.workers = 8;
+      cfg.budget = "6h";
+    }
+  }
 
   function setHarnessUi() {
     const codex = cfg.harness === "codex";
@@ -92,10 +143,11 @@
 
   function setWorkerUi() {
     const slider = $("#workers");
-    slider.value = String(cfg.workers);
     const min = Number(slider.min);
     const max = Number(slider.max);
-    slider.style.setProperty("--fill", `${((cfg.workers - min) / (max - min)) * 100}%`);
+    const shown = Math.max(min, Math.min(max, cfg.workers));
+    slider.value = String(shown);
+    slider.style.setProperty("--fill", `${((shown - min) / (max - min)) * 100}%`);
     $("#workersVal").textContent = String(cfg.workers);
   }
 
@@ -124,7 +176,7 @@
     $$(".pv-node", stage).forEach((node) => node.remove());
     const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
     core.textContent = strategy.core;
-    const count = cfg.workers;
+    const count = Math.min(cfg.workers, 48);
     const rx = 38;
     const ry = 34;
     for (let i = 0; i < count; i++) {
@@ -166,21 +218,21 @@
     const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
     const harnessLabel = cfg.harness === "codex" ? "Codex" : "Claude Code";
     $("#quickTitle").textContent = QUICK_TITLES[cfg.task] || "A team run.";
-    $("#quickDesc").textContent = strategy.desc;
-    $("#quickTask").textContent = cfg.task;
+    $("#quickDesc").textContent = TASK_DESCS[cfg.task] || strategy.desc;
+    $("#quickTask").textContent = TASK_LABELS[cfg.task] || cfg.task;
     $("#quickHarness").textContent = harnessLabel;
     const isDefaultModel = cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl;
     $("#quickModel").textContent = cfg.modelName
       ? (isDefaultModel ? `${cfg.modelName} · 默认` : cfg.modelName)
       : `默认 ${DEFAULT_MODEL.modelName}`;
     $("#quickTopology").textContent = strategy.label;
-    $("#quickTeam").textContent = `${cfg.workers} agents`;
+    $("#quickTeam").textContent = `${cfg.workers.toLocaleString("en-US")} agents`;
     $("#quickBudget").textContent = cfg.budget;
     $("#quickRef").textContent = QUICK_REFS[cfg.task] || "custom task";
     syncQuickSelect("task", cfg.task, cfg.task);
     syncQuickSelect("harness", cfg.harness, harnessLabel);
     syncQuickSelect("topology", cfg.strategy, strategy.label);
-    syncQuickSelect("team", String(cfg.workers), `${cfg.workers} agents`);
+    syncQuickSelect("team", String(cfg.workers), `${cfg.workers.toLocaleString("en-US")} agents`);
     syncQuickSelect("budget", cfg.budget, cfg.budget);
     syncModelSelect();
   }
@@ -190,12 +242,12 @@
     $("#previewBadge").textContent = strategy.badge;
     $("#previewStrategy").textContent = strategy.label;
     $("#previewDesc").textContent = strategy.desc;
-    $("#previewTask").textContent = cfg.task;
+    $("#previewTask").textContent = TASK_LABELS[cfg.task] || cfg.task;
     $("#previewHarness").textContent = cfg.harness === "codex" ? "Codex" : "Claude Code";
     $("#previewModel").textContent = cfg.modelName
       ? (cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl ? `${cfg.modelName} · 默认` : cfg.modelName)
       : `默认 ${DEFAULT_MODEL.modelName}`;
-    $("#previewTeam").textContent = `${cfg.workers} agents`;
+    $("#previewTeam").textContent = `${cfg.workers.toLocaleString("en-US")} agents`;
     $("#previewBudget").textContent = cfg.budget;
     renderPreviewNodes();
     setQuickUi();
@@ -216,8 +268,8 @@
   $$("#tasks button").forEach((button) => {
     button.addEventListener("click", () => {
       cfg.task = button.dataset.task;
-      setTaskUi();
-      updatePreview();
+      applyTaskDefaults();
+      refresh();
     });
   });
   $$("#harness button").forEach((button) => {
@@ -273,10 +325,10 @@
         }
         return;
       }
-      if (field === "task") cfg.task = value;
+      if (field === "task") { cfg.task = value; applyTaskDefaults(); }
       else if (field === "harness") cfg.harness = value;
       else if (field === "topology") cfg.strategy = value;
-      else if (field === "team") cfg.workers = Math.max(2, Math.min(12, Number(value) || 8));
+      else if (field === "team") cfg.workers = Math.max(1, Math.min(1024, Number(value) || 8));
       else if (field === "budget") cfg.budget = value;
       refresh();
     });
@@ -353,8 +405,12 @@
     button.classList.add("running");
     button.querySelector(".start-label").textContent = "Launching…";
     $$("#quickLaunch, #launch, [data-launch]").forEach((el) => { el.disabled = true; });
+    const lvl = [1, 8, 64, 256, 512, 1024].includes(Number(cfg.workers)) ? Number(cfg.workers) : 1024;
+    const target = SCALING_TASK[cfg.task]
+      ? `scale.html?task=${SCALING_TASK[cfg.task]}&level=${lvl}`
+      : "console.html?launch=1";
     setTimeout(() => {
-      location.href = "console.html?launch=1";
+      location.href = target;
     }, 420);
   }
 
