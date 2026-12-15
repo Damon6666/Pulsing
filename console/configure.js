@@ -57,6 +57,13 @@
     "pulsing/scaling-simple": "easy",
     "pulsing/scaling-hard": "hard",
   };
+  // the scaling tasks were measured at six agent counts only — the TEAM list offers exactly those
+  const SCALING_LEVELS = [1, 8, 64, 256, 512, 1024];
+  const TEAM_LEVELS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+  function teamLabel(n) {
+    return n === 1 ? "1 agent" : `${n.toLocaleString("en-US")} agents`;
+  }
 
   const QUICK_TITLES = {
     "pulsing/scaling-simple": "简单版：80,000 个单元，1,024 个 agent。",
@@ -98,7 +105,8 @@
     cfg.strategy = query.get("strategy");
   }
   if (SCALING_TASK[cfg.task]) {
-    cfg.workers = Math.max(1, Math.min(1024, Number(cfg.workers) || 1024));
+    cfg.workers = Number(cfg.workers) || 1024;
+    if (!SCALING_LEVELS.includes(cfg.workers)) cfg.workers = 1024;
     if (!["15m", "1h", "6h"].includes(cfg.budget)) cfg.budget = "15m";
     if (cfg.strategy !== "pool") cfg.strategy = "pool";
   } else {
@@ -148,7 +156,26 @@
     const shown = Math.max(min, Math.min(max, cfg.workers));
     slider.value = String(shown);
     slider.style.setProperty("--fill", `${((shown - min) / (max - min)) * 100}%`);
-    $("#workersVal").textContent = String(cfg.workers);
+    // the slider is 2..12 (the team flow); for the scaling tasks the TEAM dropdown is the chooser
+    slider.disabled = !!SCALING_TASK[cfg.task];
+    $("#workersVal").textContent = cfg.workers.toLocaleString("en-US");
+  }
+
+  function syncTeamOptions() {
+    const select = $('.quick-select[data-quick="team"]');
+    if (!select) return;
+    const values = SCALING_TASK[cfg.task] ? SCALING_LEVELS : TEAM_LEVELS;
+    const current = Array.from(select.options).map((o) => Number(o.value));
+    if (current.length !== values.length || current.some((v, i) => v !== values[i])) {
+      select.innerHTML = "";
+      values.forEach((v) => {
+        const o = document.createElement("option");
+        o.value = String(v);
+        o.textContent = teamLabel(v);
+        select.appendChild(o);
+      });
+    }
+    select.value = String(cfg.workers);
   }
 
   function setStrategyUi() {
@@ -226,13 +253,13 @@
       ? (isDefaultModel ? `${cfg.modelName} · 默认` : cfg.modelName)
       : `默认 ${DEFAULT_MODEL.modelName}`;
     $("#quickTopology").textContent = strategy.label;
-    $("#quickTeam").textContent = `${cfg.workers.toLocaleString("en-US")} agents`;
+    $("#quickTeam").textContent = teamLabel(cfg.workers);
     $("#quickBudget").textContent = cfg.budget;
     $("#quickRef").textContent = QUICK_REFS[cfg.task] || "custom task";
     syncQuickSelect("task", cfg.task, cfg.task);
     syncQuickSelect("harness", cfg.harness, harnessLabel);
     syncQuickSelect("topology", cfg.strategy, strategy.label);
-    syncQuickSelect("team", String(cfg.workers), `${cfg.workers.toLocaleString("en-US")} agents`);
+    syncTeamOptions();
     syncQuickSelect("budget", cfg.budget, cfg.budget);
     syncModelSelect();
   }
@@ -247,7 +274,7 @@
     $("#previewModel").textContent = cfg.modelName
       ? (cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl ? `${cfg.modelName} · 默认` : cfg.modelName)
       : `默认 ${DEFAULT_MODEL.modelName}`;
-    $("#previewTeam").textContent = `${cfg.workers.toLocaleString("en-US")} agents`;
+    $("#previewTeam").textContent = teamLabel(cfg.workers);
     $("#previewBudget").textContent = cfg.budget;
     renderPreviewNodes();
     setQuickUi();
@@ -295,6 +322,7 @@
     });
   });
   $("#workers").addEventListener("input", (event) => {
+    if (SCALING_TASK[cfg.task]) return;           // scaling tasks: use the TEAM dropdown
     cfg.workers = Math.max(2, Math.min(12, Number(event.target.value) || 8));
     setWorkerUi();
     updatePreview();
@@ -328,7 +356,7 @@
       if (field === "task") { cfg.task = value; applyTaskDefaults(); }
       else if (field === "harness") cfg.harness = value;
       else if (field === "topology") cfg.strategy = value;
-      else if (field === "team") cfg.workers = Math.max(1, Math.min(1024, Number(value) || 8));
+      else if (field === "team") cfg.workers = SCALING_TASK[cfg.task] ? Number(value) || 1024 : Number(value) || 8;
       else if (field === "budget") cfg.budget = value;
       refresh();
     });
