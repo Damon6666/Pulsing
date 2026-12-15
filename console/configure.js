@@ -43,11 +43,15 @@
     "pulsing/interval_merge": "7/7 acceptance · fast demo",
   };
 
+  /* Default model: Pulsing's own 30B (Qwen3-Coder-30B-A3B) on the P800 replica.
+     A visitor can put their own gateway in the fields; if both are cleared, launch falls back to this. */
+  const DEFAULT_MODEL = { modelUrl: "http://10.201.6.48:8717/v1", modelName: "qwen3-coder-30b" };
+
   const CASE = {
     task: "commit0/sqlparse",
     harness: "codex",
-    modelUrl: "http://127.0.0.1:8717/v1",
-    modelName: "qwen3-coder-30b",
+    modelUrl: DEFAULT_MODEL.modelUrl,
+    modelName: DEFAULT_MODEL.modelName,
     strategy: "board",
     workers: 8,
     budget: "6h",
@@ -75,8 +79,8 @@
       : "claude --print --output-format stream-json · MCP via --mcp-config";
     $("#wirePill").textContent = codex ? "/responses" : "/v1/messages";
     $("#modelHint").textContent = codex
-      ? "Your gateway + model stay in this browser · per-run codex-home config"
-      : "Your gateway + model stay in this browser · ANTHROPIC_BASE_URL per run";
+      ? "留空 = 默认用 Pulsing 后台的 Qwen3-Coder-30B · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)"
+      : "留空 = 默认用 Pulsing 后台的 Qwen3-Coder-30B · 填自己的端点会覆盖 · ANTHROPIC_BASE_URL per run";
   }
 
   function setTaskUi() {
@@ -165,7 +169,10 @@
     $("#quickDesc").textContent = strategy.desc;
     $("#quickTask").textContent = cfg.task;
     $("#quickHarness").textContent = harnessLabel;
-    $("#quickModel").textContent = cfg.modelName || "Not configured";
+    const isDefaultModel = cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl;
+    $("#quickModel").textContent = cfg.modelName
+      ? (isDefaultModel ? `${cfg.modelName} · 默认` : cfg.modelName)
+      : `默认 ${DEFAULT_MODEL.modelName}`;
     $("#quickTopology").textContent = strategy.label;
     $("#quickTeam").textContent = `${cfg.workers} agents`;
     $("#quickBudget").textContent = cfg.budget;
@@ -185,7 +192,9 @@
     $("#previewDesc").textContent = strategy.desc;
     $("#previewTask").textContent = cfg.task;
     $("#previewHarness").textContent = cfg.harness === "codex" ? "Codex" : "Claude Code";
-    $("#previewModel").textContent = cfg.modelName || "Not configured";
+    $("#previewModel").textContent = cfg.modelName
+      ? (cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl ? `${cfg.modelName} · 默认` : cfg.modelName)
+      : `默认 ${DEFAULT_MODEL.modelName}`;
     $("#previewTeam").textContent = `${cfg.workers} agents`;
     $("#previewBudget").textContent = cfg.budget;
     renderPreviewNodes();
@@ -310,8 +319,13 @@
   toggleMore.addEventListener("click", () => setMore(morePanel.hidden));
 
   function launchRun(button) {
-    const url = cfg.modelUrl.trim();
-    const name = cfg.modelName.trim();
+    let url = cfg.modelUrl.trim();
+    let name = cfg.modelName.trim();
+    if (!url && !name) {
+      // nothing configured: fall back to the Pulsing 30B backend
+      url = DEFAULT_MODEL.modelUrl;
+      name = DEFAULT_MODEL.modelName;
+    }
     if (!url || !/^https?:\/\//i.test(url)) {
       if (advancedPanel.hidden) setAdvanced(true);
       $("#modelUrl").focus();

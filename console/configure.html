@@ -40,7 +40,7 @@
         <div class="cfg-intro">
           <span class="micro">NEW RUN</span>
           <h1>Start with a <em>case.</em></h1>
-          <p>Choose a task, harness and topology below. Add your own model gateway in Customize — it stays in this browser and is never published.</p>
+          <p>Choose a task, harness and topology below. The default model is our Qwen3-Coder-30B; add your own gateway in Customize — it stays in this browser and is never published.</p>
         </div>
 
         <section class="quick-case" id="quickCase">
@@ -126,7 +126,7 @@
               <span>Scaling demo · 简单版 / 多步推理版 →</span>
             </a>
           </div>
-          <p class="quick-note">Demo model prefilled (qwen3-coder-30b) — launch works right away; change it in Customize. Your endpoint and model name stay in this browser.</p>
+          <p class="quick-note">默认模型是我们的 Qwen3-Coder-30B（qwen3-coder-30b）—— 直接 Launch 即可；留空也回落到它。填自己的网关会覆盖，且只存在本浏览器。</p>
         </section>
 
         <div class="advanced-panel" id="advancedPanel" hidden>
@@ -168,15 +168,15 @@
           <div class="cfg-model">
             <label class="input-wrap">
               <span class="input-icon">◇</span>
-              <input id="modelUrl" value="" placeholder="https://your-gateway/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
+              <input id="modelUrl" value="" placeholder="http://10.201.6.48:8717/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
             </label>
             <label class="input-wrap">
               <span class="input-icon">▸</span>
-              <input id="modelName" value="" placeholder="your-model-name" spellcheck="false" autocomplete="off" aria-label="Model name">
+              <input id="modelName" value="" placeholder="qwen3-coder-30b" spellcheck="false" autocomplete="off" aria-label="Model name">
             </label>
             <span class="wire-pill" id="wirePill">/responses</span>
           </div>
-          <p class="hint" id="modelHint">Key stays server-side · per-run codex-home config</p>
+          <p class="hint" id="modelHint">留空 = 默认用 Pulsing 后台的 Qwen3-Coder-30B · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)</p>
         </section>
 
         <section class="cfg-section">
@@ -323,6 +323,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261215m"></script>
+  <script src="configure.js?v=20261215n"></script>
 </body>
 </html>

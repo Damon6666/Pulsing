@@ -1909,6 +1909,9 @@
       setHarness("codex");
       S.workers = Number($("#workers").value);
     }
+    // no model configured? default to Pulsing's own 30B backend
+    if (!$("#modelUrl").value.trim()) $("#modelUrl").value = "http://10.201.6.48:8717/v1";
+    if (!$("#modelName").value.trim()) $("#modelName").value = "qwen3-coder-30b";
     updateRunIdentity();
     const backlink = $(".backlink");
     if (backlink) backlink.classList.toggle("hidden", !/\/console(\/|$)/.test(location.pathname));
