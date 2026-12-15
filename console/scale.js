@@ -330,7 +330,7 @@
         `<span class="n"><b>${fmtLevel(lv)}</b> 个 agent</span>` +
         `<span class="p">${d.pct.toFixed(1)}%</span>` +
         `<span class="s">${sub}</span><i class="bar"></i>`;
-      b.addEventListener("click", () => selectLevel(lv, true));
+      b.addEventListener("click", () => selectLevel(lv, false));
       ladderEl.appendChild(b);
     });
   }
@@ -423,7 +423,7 @@
 
     $$("#taskSeg button").forEach((b) => {
       b.classList.toggle("on", b.dataset.task === state.task);
-      b.addEventListener("click", () => selectTask(b.dataset.task, true));
+      b.addEventListener("click", () => selectTask(b.dataset.task, false));
     });
     $("#btnRun").addEventListener("click", () => startRun());
 
