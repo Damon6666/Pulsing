@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing · Scaling demo — 1 → 1,024 agents</title>
+  <meta name="description" content="Pulsing multi-agent scaling demo: 简单版 80,000 单元 / 多步推理版 60,000 单元，1 → 1,024 个 agent，同一道题、同一个 30B、同样 15 分钟。">
+  <meta name="theme-color" content="#06070a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%235df2c2' stroke-opacity='.45' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%236f8dff' stroke-opacity='.65' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%235df2c2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="scale.css?v=20261215a">
+</head>
+<body>
+  <div class="sc-bg" aria-hidden="true">
+    <div class="sc-glow g1"></div>
+    <div class="sc-glow g2"></div>
+    <div class="sc-glow g3"></div>
+    <div class="sc-grid"></div>
+    <div class="sc-grain"></div>
+  </div>
+
+  <header class="sc-top">
+    <a class="sc-brand" href="index.html" aria-label="Pulsing Console">
+      <span class="sc-mark" aria-hidden="true"><i></i><i></i><b></b></span>
+      <span class="sc-word"><b>PULSING</b><em>SCALING DEMO</em></span>
+    </a>
+    <nav class="sc-nav">
+      <a href="console.html">Console</a>
+      <a href="index.html">Home</a>
+      <a href="https://damon6666.github.io/Pulsing/overview/" target="_blank" rel="noopener">Docs ↗</a>
+    </nav>
+  </header>
+
+  <main class="sc-main">
+    <section class="sc-hero">
+      <div class="sc-kicker">PULSING · 多 agent 规模扩展</div>
+      <h1>一条模型流 = 一个 agent。<br><em>1 → 1,024，同一道题、同一个 30B、同样 15 分钟。</em></h1>
+    </section>
+
+    <section class="sc-control">
+      <div class="sc-seg" id="taskSeg" role="tablist" aria-label="题目">
+        <button type="button" data-task="easy" class="on" role="tab">
+          <b>简单版</b>
+          <span>80,000 个单元 · 800,000 个一行函数</span>
+        </button>
+        <button type="button" data-task="hard" role="tab">
+          <b>多步推理版</b>
+          <span>60,000 个单元 · 30 个多步模板</span>
+        </button>
+      </div>
+      <div class="sc-run-group">
+        <button type="button" class="sc-run" id="btnRun">
+          <span class="sc-run-ico" id="runIco">▶</span>
+          <span id="runLabel">运行</span>
+        </button>
+        <span class="sc-hint" id="runHint">选一个 agent 数，或直接点下方任意一档</span>
+      </div>
+    </section>
+
+    <section class="sc-stage" id="stageWrap" aria-label="多 agent 规模扩展可视化">
+      <canvas id="stageCanvas"></canvas>
+
+      <div class="hud hud-tl">
+        <span class="k">TASK</span><b id="hTask">简单版</b>
+        <span class="k sep">AGENTS</span><b id="hAgents">1,024</b>
+      </div>
+      <div class="hud hud-tr">
+        <span class="k">通过</span>
+        <b id="hPassed">0</b>
+        <span class="of">/ 80,000</span>
+        <em id="hPct">0.0%</em>
+      </div>
+      <div class="hud hud-bl">
+        <span class="k">TIME</span><b id="hTime">00:00</b><span class="of">/ 15:00</span>
+        <span class="k sep">相对单 agent</span><b id="hRatio">—</b>
+      </div>
+      <div class="hud hud-br" id="hModel">30B · 7 个副本 · 每个 agent 一条模型流 · 池化模式</div>
+
+      <div class="stamp" id="stamp" aria-live="polite">
+        <b id="stampMain">—</b>
+        <span id="stampSub"></span>
+      </div>
+    </section>
+
+    <section class="sc-ladder-wrap">
+      <div class="sc-ladder" id="ladder" role="group" aria-label="agent 数档位"></div>
+      <p class="sc-foot">
+        每个光点 = 一个通过题目测试的单元（点亮顺序从中心向外扩散）。数字来自 2026-12-15 的六档实测：同一份代码、同一份题、同一份预算，只变 agent 数。
+      </p>
+    </section>
+  </main>
+
+  <script src="scale.js?v=20261215a"></script>
+</body>
+</html>
