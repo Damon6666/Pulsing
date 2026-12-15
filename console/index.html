@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f6f2ea">
   <meta name="description" content="Pulsing is a runtime for teams of agents: durable mailboxes, a shared board with leases, and every trajectory written to Doris.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f6f2ea'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%235b4bff' stroke-opacity='.45' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%23ff6b4a' stroke-opacity='.6' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%235b4bff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="landing.css?v=20261215c">
+  <link rel="stylesheet" href="landing.css?v=20261215d">
 </head>
 <body class="lp">
   <div class="lp-paper" aria-hidden="true"></div>
@@ -162,39 +162,20 @@
     </section>
 
     <section class="lp-story" id="how">
-      <div class="lp-story-inner">
-        <div class="lp-story-copy">
-          <span class="lp-kicker">HOW IT WORKS</span>
-          <div class="lp-story-steps">
-            <article class="lp-story-step is-active" data-step="0">
-              <span class="lp-step-no">01 / LETTERS</span>
-              <h2>Every message<br>is durable.</h2>
-              <p>A letter lands in an append-only journal before it is delivered. Restart the process, replay the run, and the conversation is still there.</p>
-              <span class="lp-step-foot">mailbox · journal · replay</span>
-            </article>
-            <article class="lp-story-step" data-step="1">
-              <span class="lp-step-no">02 / LEASES</span>
-              <h2>Work is a lease.<br>Not a guess.</h2>
-              <p>Claims expire. If an agent stalls, another takes over. No duplicated half-finished work, no silent ownership.</p>
-              <span class="lp-step-foot">board · claim · takeover</span>
-            </article>
-            <article class="lp-story-step" data-step="2">
-              <span class="lp-step-no">03 / TRAJECTORIES</span>
-              <h2>Every run becomes<br>a record.</h2>
-              <p>Messages, reasoning, tool calls, observations and tokens land in Doris. Query the run long after the process exits.</p>
-              <span class="lp-step-foot">pulsing_step · agent_sessions · compare</span>
-            </article>
-          </div>
-          <div class="lp-story-progress">
-            <span class="lp-story-count"><b>01</b> / 03</span>
-            <div class="lp-story-bar"><i></i></div>
-            <div class="lp-story-dots"><b class="is-active"></b><b></b><b></b></div>
-          </div>
-        </div>
+      <div class="lp-story-head">
+        <span class="lp-kicker">HOW IT WORKS</span>
+      </div>
 
-        <div class="lp-story-visual">
+      <article class="lp-story-row">
+        <div class="lp-story-copy lp-reveal">
+          <span class="lp-step-no">01 / LETTERS</span>
+          <h2>Every message<br>is durable.</h2>
+          <p>A letter lands in an append-only journal before it is delivered. Restart the process, replay the run, and the conversation is still there.</p>
+          <span class="lp-step-foot">mailbox · journal · replay</span>
+        </div>
+        <div class="lp-story-visual lp-reveal">
           <div class="lp-story-glow" aria-hidden="true"></div>
-          <div class="lp-story-card is-active" data-card="0">
+          <div class="lp-story-card" data-card="0">
             <div class="lp-card-bar"><span>LETTER · 03:42</span><em>DURABLE</em></div>
             <div class="lp-mail-route"><span>director</span><i>→</i><span>writer</span></div>
             <div class="lp-mail-subject">round 2 · parser edge cases</div>
@@ -202,7 +183,18 @@
             <div class="lp-mail-attachment"><span>DIFF</span><b>+42 −17</b><em>filters/tokens.py</em></div>
             <div class="lp-mail-meta"><span>seq 041</span><span>append-only journal</span><span>delivered · 03:42</span></div>
           </div>
+        </div>
+      </article>
 
+      <article class="lp-story-row">
+        <div class="lp-story-copy lp-reveal">
+          <span class="lp-step-no">02 / LEASES</span>
+          <h2>Work is a lease.<br>Not a guess.</h2>
+          <p>Claims expire. If an agent stalls, another takes over. No duplicated half-finished work, no silent ownership.</p>
+          <span class="lp-step-foot">board · claim · takeover</span>
+        </div>
+        <div class="lp-story-visual lp-reveal">
+          <div class="lp-story-glow" aria-hidden="true"></div>
           <div class="lp-story-card" data-card="1">
             <div class="lp-card-bar"><span>BOARD · LEASE 600s</span><em>2 TAKEOVERS</em></div>
             <div class="lp-board-cols">
@@ -227,7 +219,18 @@
             <div class="lp-board-meter"><span>LEASE</span><div><i></i></div><em>07:32</em></div>
             <div class="lp-board-foot"><span>lease expired · unit:engine returned to open</span><b>takeover → w2</b></div>
           </div>
+        </div>
+      </article>
 
+      <article class="lp-story-row">
+        <div class="lp-story-copy lp-reveal">
+          <span class="lp-step-no">03 / TRAJECTORIES</span>
+          <h2>Every run becomes<br>a record.</h2>
+          <p>Messages, reasoning, tool calls, observations and tokens land in Doris. Query the run long after the process exits.</p>
+          <span class="lp-step-foot">pulsing_step · agent_sessions · compare</span>
+        </div>
+        <div class="lp-story-visual lp-reveal">
+          <div class="lp-story-glow" aria-hidden="true"></div>
           <div class="lp-story-card" data-card="2">
             <div class="lp-card-bar"><span>PULSING_STEP · DORIS</span><em>22 STEPS</em></div>
             <div class="lp-story-query"><span>SELECT</span> agent_role, count(*) <span>FROM</span> pulsing_step <span>GROUP BY</span> agent_role;</div>
@@ -241,7 +244,7 @@
             <div class="lp-story-trace-foot"><span>2 runs · 22 steps · 20 letters</span><b>pulsing_meta</b></div>
           </div>
         </div>
-      </div>
+      </article>
     </section>
 
     <section class="lp-runtime lp-reveal">
@@ -492,6 +495,6 @@ asyncio.<span class="fn">run</span>(<span class="fn">main</span>())</code></pre>
     </nav>
   </footer>
 
-  <script src="landing.js?v=20261215c"></script>
+  <script src="landing.js?v=20261215d"></script>
 </body>
 </html>
