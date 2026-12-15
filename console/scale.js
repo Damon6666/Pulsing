@@ -36,6 +36,7 @@
     ],
   };
   const SOLVER_TASK = { easy: "简单版 · 10 个一行函数", hard: "多步推理版 · 多步模板" };
+  const TASK_TITLE = { easy: "简单版 · 80,000 个单元", hard: "多步推理版 · 60,000 个单元" };
 
   const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
   const fmtClock = (s) => {
@@ -330,7 +331,7 @@
         `<span class="n"><b>${fmtLevel(lv)}</b> 个 agent</span>` +
         `<span class="p">${d.pct.toFixed(1)}%</span>` +
         `<span class="s">${sub}</span><i class="bar"></i>`;
-      b.addEventListener("click", () => selectLevel(lv, false));
+      b.addEventListener("click", () => selectLevel(lv, true));
       ladderEl.appendChild(b);
     });
   }
@@ -346,8 +347,6 @@
     state.running = false;
     resetLit();
     stageEl.classList.remove("done");
-    $("#runLabel").textContent = "运行";
-    $("#runIco").textContent = "▶";
     updateHud();
   }
 
@@ -357,15 +356,11 @@
     stageEl.classList.remove("done");
     state.startedAt = null;
     state.running = true;
-    $("#runLabel").textContent = "运行中";
-    $("#runIco").textContent = "◉";
     updateHud();
   }
 
   function onFinished() {
     stageEl.classList.add("done");
-    $("#runLabel").textContent = "重播";
-    $("#runIco").textContent = "↻";
   }
 
   function selectLevel(lv, run) {
@@ -419,26 +414,22 @@
     const q = new URLSearchParams(location.search);
     if (q.get("task") && data.tasks[q.get("task")]) state.task = q.get("task");
     if (q.get("level") && LEVELS.includes(q.get("level"))) state.level = q.get("level");
-    state.auto = q.get("auto") === "1";   // only auto-run when asked (e.g. arriving from configure)
-
-    $$("#taskSeg button").forEach((b) => {
-      b.classList.toggle("on", b.dataset.task === state.task);
-      b.addEventListener("click", () => selectTask(b.dataset.task, false));
-    });
-    $("#btnRun").addEventListener("click", () => startRun());
 
     resize();
     $("#hTask").textContent = data.tasks[state.task].name;
+    const title = TASK_TITLE[state.task] || data.tasks[state.task].name;
+    $("#hTitle").textContent = title;
+    document.title = title + " · Pulsing Scaling Demo";
     setLevelLabels(state.level);
     buildLadder();
     resetRun();
+    stageEl.addEventListener("click", () => { if (!state.running) startRun(); });
 
     if ("ResizeObserver" in window) new ResizeObserver(() => resize()).observe(stageEl);
     else window.addEventListener("resize", resize);
 
     const tParam = q.get("t");
     if (tParam !== null && tParam !== "" && !isNaN(parseFloat(tParam))) {
-      state.auto = false;
       state.t = clamp(parseFloat(tParam), 0, 1);
       resetLit();
       setLitInstant();
@@ -446,7 +437,7 @@
       if (state.t >= 1) onFinished();
     }
     state.raf = requestAnimationFrame(frame);
-    if (state.auto) setTimeout(() => startRun(), 450);
+    if (tParam === null) setTimeout(() => startRun(), 450);   // the run page runs on arrival
   }
 
   boot().catch((err) => {

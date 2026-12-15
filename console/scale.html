@@ -25,16 +25,8 @@
   <main>
     <section class="hero">
       <span class="kicker">AGENT SCALING</span>
-      <h1>一条模型流 = 一个 agent。</h1>
-      <p>1 → 1,024 个 agent · 同一道题 · 同一个 30B · 同样 15 分钟</p>
-    </section>
-
-    <section class="controls">
-      <div class="tabs" id="taskSeg" role="tablist" aria-label="题目">
-        <button type="button" data-task="easy" class="on" role="tab">简单版<em>80,000 个单元</em></button>
-        <button type="button" data-task="hard" role="tab">多步推理版<em>60,000 个单元</em></button>
-      </div>
-      <button type="button" class="run-btn" id="btnRun"><span id="runIco">▶</span><span id="runLabel">运行</span></button>
+      <h1 id="hTitle">简单版 · 80,000 个单元</h1>
+      <p>一条模型流 = 一个 agent · 1 → 1,024 个 agent · 同一个 30B · 同样 15 分钟</p>
     </section>
 
     <section class="stage" id="stageWrap" aria-label="多 agent 规模扩展可视化">
@@ -66,6 +58,6 @@
     <p class="foot">每个点 = 一个通过题目测试的单元，铺在透视地面上、呼吸闪动；中间的卡片 = 一个单元被解出来的过程（规格 → 调模型 → 写文件 → 跑测试）。数字来自 2026-12-15 的六档实测：同一份代码、同一份题、同一份预算，只变 agent 数。</p>
   </main>
 
-  <script src="scale.js?v=20261215i"></script>
+  <script src="scale.js?v=20261215j"></script>
 </body>
 </html>

@@ -407,7 +407,7 @@
     $$("#quickLaunch, #launch, [data-launch]").forEach((el) => { el.disabled = true; });
     const lvl = [1, 8, 64, 256, 512, 1024].includes(Number(cfg.workers)) ? Number(cfg.workers) : 1024;
     const target = SCALING_TASK[cfg.task]
-      ? `scale.html?task=${SCALING_TASK[cfg.task]}&level=${lvl}&auto=1`
+      ? `scale.html?task=${SCALING_TASK[cfg.task]}&level=${lvl}`
       : "console.html?launch=1";
     setTimeout(() => {
       location.href = target;
