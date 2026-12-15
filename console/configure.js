@@ -46,8 +46,8 @@
   const CASE = {
     task: "commit0/sqlparse",
     harness: "codex",
-    modelUrl: "",
-    modelName: "",
+    modelUrl: "http://127.0.0.1:8717/v1",
+    modelName: "qwen3-coder-30b",
     strategy: "board",
     workers: 8,
     budget: "6h",
