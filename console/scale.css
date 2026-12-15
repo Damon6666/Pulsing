@@ -135,6 +135,34 @@ main { max-width: 1400px; margin: 0 auto; padding: 0 32px 64px; }
 
 .foot { margin: 18px 0 0; font-size: 12px; line-height: 1.7; color: var(--faint); max-width: 920px; }
 
+/* the unit solver card: one unit being solved (spec → model → file → test → pass) */
+.solver {
+  position: absolute; z-index: 3; left: 50%; top: 53%; transform: translate(-50%, -50%);
+  width: min(640px, 90%); padding: 15px 22px 13px; border-radius: 16px;
+  background: rgba(251, 249, 245, 0.90);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 50px rgba(21, 19, 15, 0.09), 0 2px 8px rgba(21, 19, 15, 0.04);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+.solver-top { display: flex; align-items: baseline; gap: 10px; }
+.solver-id { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.02em; }
+.solver-task { font-family: var(--font-mono); font-size: 10px; color: var(--faint); letter-spacing: 0.03em; }
+.solver-phase { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+.solver-spec { margin: 8px 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+.solver-spec .k { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--faint); margin-right: 8px; }
+.solver-steps { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+.solver-steps span { padding: 3px 7px; border-radius: 6px; transition: background 0.15s var(--ease), color 0.15s var(--ease); }
+.solver-steps span.on { background: rgba(91, 75, 255, 0.10); color: var(--accent); }
+.solver-steps span.done { color: var(--muted); }
+.solver-steps em { font-style: normal; color: var(--line-2); }
+.solver-code { margin: 10px 0 0; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.55; color: var(--ink); white-space: pre; overflow: hidden; max-height: 14.5em; }
+.solver-term { margin-top: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.solver-term .pr { color: var(--faint); }
+.solver-term .out { color: var(--faint); }
+.solver-term .out.ok { color: var(--accent); }
+.solver-term .out.bad { color: #b3261e; }
+
 @media (max-width: 900px) {
   .top { padding: 18px 16px 12px; }
   main { padding: 0 16px 40px; }

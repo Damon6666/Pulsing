@@ -18,6 +18,25 @@
   const SAPPHIRE = "91,75,255";   // #5b4bff — Pulsing's blue
   const INK = "21,19,15";          // #15130f
 
+  /* example units for the solver card: spec → code → test (specs taken from the task's specs.json) */
+  const SOLVER = {
+    easy: [
+      { id: "m041872", spec: "f1(x): Return x plus 1.", code: "def f1(x):\n    return x + 1" },
+      { id: "m041876", spec: "f4(x): Return x squared.", code: "def f4(x):\n    return x * x" },
+      { id: "m041881", spec: "f6(x): Return -1 for a negative x, 0 for 0, 1 for a positive x.", code: "def f6(x):\n    return (x > 0) - (x < 0)" },
+      { id: "m041902", spec: "f2(x): Return x times 2.", code: "def f2(x):\n    return x * 2" },
+    ],
+    hard: [
+      { id: "h00002", spec: "Return the Caesar-shifted string by 3 positions (letters only, case kept, other characters unchanged).",
+        code: "def f(x):\n    out = []\n    for ch in x:\n        if ch.isalpha():\n            b = 65 if ch.isupper() else 97\n            out.append(chr((ord(ch) - b + 3) % 26 + b))\n        else:\n            out.append(ch)\n    return \"\".join(out)" },
+      { id: "h00021", spec: "Return x rounded to 1 decimal place with ties to even (banker's rounding): 1.25 -> 1.2, 1.35 -> 1.4.",
+        code: "def f(x):\n    return round(x, 1)", retry: true },
+      { id: "h00028", spec: "Given (list, k), return the maximum of every window of size k, left to right.",
+        code: "def f(x):\n    a, k = x\n    return [max(a[i:i + k]) for i in range(len(a) - k + 1)]" },
+    ],
+  };
+  const SOLVER_TASK = { easy: "简单版 · 10 个一行函数", hard: "多步推理版 · 多步模板" };
+
   const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
   const fmtClock = (s) => {
     const v = Math.max(0, Math.min(BUDGET_S, s));
@@ -83,7 +102,7 @@
         // jitter so the dots read as scattered (not a stamped grid)
         X[k] = vx + (i - (C - 1) / 2) * sp + (hash(k * 1.31 + 0.7) - 0.5) * sp * 0.6;
         Y[k] = yy + (hash(k * 0.73 + 2.1) - 0.5) * dy * 0.75;
-        RR[k] = 0.75 + 2.15 * Math.pow(t, 1.3);
+        RR[k] = 0.50 + 1.45 * Math.pow(t, 1.4);
         PH[k] = hash(k * 0.91 + 3.7) * TAU;
         SP[k] = 0.00055 + 0.00095 * hash(k * 1.17 + 5.3);
         k++;
@@ -182,12 +201,12 @@
         const tw = Math.sin(now * dots.sp[k] + dots.ph[k]);    // twinkle −1..1
         if (dots.rank[k] < litN) {
           const fl = Math.max(0, 1 - (now - dots.litAt[k]) / 650);   // ignition flash
-          const a = clamp((0.62 + 0.30 * tw) * breathe + 0.35 * fl, 0.15, 1);
+          const a = clamp((0.70 + 0.27 * tw) * breathe + 0.33 * fl, 0.2, 1);
           const rr = r * (1 + 0.16 * tw + 0.5 * fl);
-          if (fl > 0.02 || r > 1.4) {
+          if (fl > 0.02) {
             ctx.beginPath();
-            ctx.arc(x, y, rr * 2.6, 0, TAU);
-            ctx.fillStyle = `rgba(${SAPPHIRE},${(0.10 + 0.16 * fl).toFixed(3)})`;
+            ctx.arc(x, y, rr * 2.4, 0, TAU);
+            ctx.fillStyle = `rgba(${SAPPHIRE},${(0.22 * fl).toFixed(3)})`;
             ctx.fill();
           }
           ctx.beginPath();
@@ -195,7 +214,7 @@
           ctx.fillStyle = `rgba(${SAPPHIRE},${a.toFixed(3)})`;
           ctx.fill();
         } else {
-          const a = 0.16 + 0.07 * tw;
+          const a = 0.22 + 0.08 * tw;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, TAU);
           ctx.fillStyle = `rgba(${INK},${a.toFixed(3)})`;
@@ -204,6 +223,64 @@
       }
     }
     drawRail();
+  }
+
+  /* ------------------------------------------------------------------ the unit-solver card */
+  const solver = { idx: 0, t0: 0 };
+  const sEls = {
+    id: $("#sId"), task: $("#sTask2"), phase: $("#sPhase"), spec: $("#sSpec"),
+    code: $("#sCode"), cmd: $("#sCmdid"), out: $("#sOut"), chips: $$("#sSteps span"),
+  };
+  let sKey = "";
+
+  function updateSolver(now) {
+    if (!sEls.id) return;
+    const items = SOLVER[state.task] || [];
+    if (!items.length) return;
+    if (!solver.t0) solver.t0 = now;
+    let it = items[solver.idx % items.length];
+    const dur = it.retry ? 4600 : 3600;
+    let el = now - solver.t0;
+    if (el > dur) {
+      solver.t0 = now;
+      solver.idx = (solver.idx + 1) % items.length;
+      it = items[solver.idx];
+      el = 0;
+    }
+
+    let phase = "① 调模型", chip = 0, out = "";
+    if (!it.retry) {
+      if (el < 600) { phase = "① 调模型"; chip = 0; out = ""; }
+      else if (el < 1650) { phase = "② 写文件"; chip = 1; out = ""; }
+      else if (el < 2500) { phase = "③ 跑测试"; chip = 2; out = ""; }
+      else if (el < 2750) { phase = "③ 跑测试"; chip = 2; out = "pass"; }
+      else { phase = "④ 通过"; chip = 3; out = "pass"; }
+    } else {
+      if (el < 600) { phase = "① 调模型"; chip = 0; out = ""; }
+      else if (el < 1650) { phase = "② 写文件"; chip = 1; out = ""; }
+      else if (el < 2300) { phase = "③ 跑测试"; chip = 2; out = "fail"; }
+      else if (el < 3100) { phase = "带报错重写一次"; chip = 2; out = "fail"; }
+      else if (el < 4000) { phase = "③ 跑测试"; chip = 2; out = "pass"; }
+      else { phase = "④ 通过"; chip = 3; out = "pass"; }
+    }
+
+    const outText = out === "pass" ? `→ ${it.id}: pass` : out === "fail" ? `→ ${it.id}: fail 2` : "";
+    const key = [state.task, it.id, phase, chip, out].join("|");
+    if (key === sKey) return;
+    sKey = key;
+    sEls.id.textContent = it.id;
+    sEls.task.textContent = SOLVER_TASK[state.task] || "";
+    sEls.phase.textContent = phase;
+    sEls.spec.textContent = it.spec;
+    sEls.code.textContent = it.code;
+    sEls.cmd.textContent = it.id;
+    sEls.out.textContent = outText;
+    sEls.out.className = "out" + (out === "pass" ? " ok" : out === "fail" ? " bad" : "");
+    sEls.chips.forEach((c) => {
+      const k = Number(c.dataset.k);
+      c.classList.toggle("on", k === chip);
+      c.classList.toggle("done", k < chip);
+    });
   }
 
   function frame(now) {
@@ -219,6 +296,7 @@
     }
     updateHud();
     render(now);
+    updateSolver(now);
     state.raf = requestAnimationFrame(frame);
   }
 
@@ -301,6 +379,7 @@
   function selectTask(key, run) {
     if (!state.data.tasks[key]) return;
     state.task = key;
+    solver.idx = 0; solver.t0 = 0; sKey = "";
     $$("#taskSeg button").forEach((b) => b.classList.toggle("on", b.dataset.task === key));
     $("#hTask").textContent = state.data.tasks[key].name;
     buildDots();
