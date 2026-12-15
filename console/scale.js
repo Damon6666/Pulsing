@@ -1,7 +1,8 @@
-/* Pulsing · Scaling demo — flat dot lattice (light, minimal)
-   - every dot on the plane is a unit of the task; dots turn orange as units pass the task's test (sweep left → right)
-   - the rail under the lattice is the team: one tick per agent (one model stream each)
-   - the numbers come from data/scaling-demo.json: six measured levels for each of the two tasks */
+/* Pulsing · Scaling demo — a 2D field of dots seen in 3D perspective.
+   - every dot = a unit of the task, scattered on a ground plane in perspective (近大远小)
+   - dots breathe and twinkle; as units pass the task's test they turn sapphire (#5b4bff) with a quick flash
+   - the rail under the field is the team: one tick per agent (one model stream each)
+   Numbers: data/scaling-demo.json — six measured levels for each of the two tasks. */
 (() => {
   "use strict";
 
@@ -12,9 +13,10 @@
   const TAU = Math.PI * 2;
 
   const LEVELS = ["1", "8", "64", "256", "512", "1024"];
-  const RUN_MS = 18000;        // 15 minutes of wall-clock, compressed
+  const RUN_MS = 18000;
   const BUDGET_S = 900;
-  const ACCENT = "#db3504";
+  const SAPPHIRE = "91,75,255";   // #5b4bff — Pulsing's blue
+  const INK = "21,19,15";          // #15130f
 
   const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
   const fmtClock = (s) => {
@@ -25,15 +27,6 @@
   };
   const fmtLevel = (lv) => (lv === "1024" ? "1,024" : lv);
 
-  function mulberry32(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
   const hash = (k) => {
     const x = Math.sin(k * 12.9898 + 78.233) * 43758.5453;
     return x - Math.floor(x);
@@ -57,90 +50,82 @@
 
   let cw = 0, ch = 0, dpr = 1;
 
-  /* ------------------------------------------------------------------ the dot lattice */
-  const mos = { n: 0, base: null, lit: null, litCtx: null, litCount: 0, order: null, px: null, py: null, r: 1.2 };
+  /* ------------------------------------------------------------------ the perspective field of dots */
+  const dots = { n: 0, x: null, y: null, r: null, ph: null, sp: null, order: null, rank: null, litAt: null, litCount: 0 };
 
-  function buildMosaic() {
+  function buildDots() {
     if (!cw || !ch || !state.data) return;
-    const spacing = cw < 700 ? 8 : cw < 1100 ? 9 : 10;
-    const pad = spacing;
-    // the field sits between two quiet bands that carry the HUD (no dots under the text)
-    const topBand = 66, botBand = 58;
-    const fieldH = Math.max(40, ch - topBand - botBand);
-    const cols = Math.max(6, Math.floor((cw - 2 * pad) / spacing) + 1);
-    const rows = Math.max(3, Math.floor((fieldH - 2 * pad) / spacing) + 1);
-    const ox = (cw - (cols - 1) * spacing) / 2;
-    const oy = topBand + (fieldH - (rows - 1) * spacing) / 2;
-    const n = cols * rows;
+    const vy = Math.round(ch * 0.20);             // the horizon line
+    const floorBottom = ch - 56;
+    const floorH = Math.max(60, floorBottom - vy);
+    const vx = cw / 2;
+    const W = cw * 1.02;                           // width of the plane at the near edge
 
-    const px = new Float32Array(n), py = new Float32Array(n);
-    const score = new Float32Array(n);
-    const order = new Uint32Array(n);
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const k = j * cols + i;
-        px[k] = ox + i * spacing;
-        py[k] = oy + j * spacing;
-        // sweep: left → right, with a slight diagonal lean and a ragged edge
-        score[k] = i + (j / Math.max(1, rows - 1)) * 1.5 + (hash(k + 0.37) - 0.5) * 3.4;
-        order[k] = k;
+    const R = Math.max(16, Math.min(36, Math.round(floorH / 12.5)));   // rows, far → near
+    const C = Math.max(18, Math.round(W / 30) + 1);
+    const n = R * C;
+
+    const X = new Float32Array(n), Y = new Float32Array(n), RR = new Float32Array(n);
+    const PH = new Float32Array(n), SP = new Float32Array(n);
+    const rowY = [];
+    for (let j = 0; j < R; j++) {
+      const t = (j + 0.5) / R;                     // 0 = horizon … 1 = near edge
+      rowY.push(vy + floorH * Math.pow(t, 1.55));
+    }
+    let k = 0;
+    for (let j = 0; j < R; j++) {
+      const t = (j + 0.5) / R;
+      const yy = rowY[j];
+      const dy = j > 0 ? yy - rowY[j - 1] : (R > 1 ? rowY[1] - rowY[0] : 12);
+      const spread = W * (0.78 + 0.22 * t);        // rows are wider near the viewer
+      const sp = spread / (C - 1);
+      for (let i = 0; i < C; i++) {
+        // jitter so the dots read as scattered (not a stamped grid)
+        X[k] = vx + (i - (C - 1) / 2) * sp + (hash(k * 1.31 + 0.7) - 0.5) * sp * 0.6;
+        Y[k] = yy + (hash(k * 0.73 + 2.1) - 0.5) * dy * 0.75;
+        RR[k] = 0.75 + 2.15 * Math.pow(t, 1.3);
+        PH[k] = hash(k * 0.91 + 3.7) * TAU;
+        SP[k] = 0.00055 + 0.00095 * hash(k * 1.17 + 5.3);
+        k++;
       }
     }
-    order.sort((a, b) => score[a] - score[b]);
+    dots.n = n; dots.x = X; dots.y = Y; dots.r = RR; dots.ph = PH; dots.sp = SP;
 
-    mos.n = n; mos.px = px; mos.py = py; mos.order = order;
-    mos.r = Math.max(1.15, spacing * 0.135);
-
-    // base: every dot, quiet grey
-    mos.base = document.createElement("canvas");
-    mos.base.width = canvas.width; mos.base.height = canvas.height;
-    const b = mos.base.getContext("2d");
-    b.setTransform(dpr, 0, 0, dpr, 0, 0);
-    b.fillStyle = "rgba(27,25,22,0.20)";
-    for (let k = 0; k < n; k++) {
-      b.beginPath();
-      b.arc(px[k], py[k], mos.r, 0, TAU);
-      b.fill();
-    }
-
-    // lit: starts empty, dots are added as the run passes units
-    mos.lit = document.createElement("canvas");
-    mos.lit.width = canvas.width; mos.lit.height = canvas.height;
-    mos.litCtx = mos.lit.getContext("2d");
-    mos.litCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    mos.litCount = 0;
-    syncLit();
+    // ignition order: scattered all over the plane, not a sweep
+    const order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) order[i] = i;
+    order.sort((a, b) => hash(a * 1.7 + 0.31) - hash(b * 1.7 + 0.31));
+    const rank = new Uint32Array(n);
+    for (let i = 0; i < n; i++) rank[order[i]] = i;
+    dots.order = order; dots.rank = rank;
+    dots.litAt = new Float64Array(n).fill(-1e9);
+    dots.litCount = 0;
+    setLitInstant();
   }
 
-  function clearLit() {
-    if (!mos.litCtx) return;
-    mos.litCtx.save();
-    mos.litCtx.setTransform(1, 0, 0, 1, 0, 0);
-    mos.litCtx.clearRect(0, 0, mos.lit.width, mos.lit.height);
-    mos.litCtx.restore();
-    mos.litCount = 0;
+  function resetLit() {
+    if (!dots.litAt) return;
+    dots.litAt.fill(-1e9);
+    dots.litCount = 0;
   }
 
-  function lightMore(count) {
-    const c = mos.litCtx;
-    const { order, n, px, py, r } = mos;
-    c.fillStyle = ACCENT;
-    for (let i = 0; i < count && mos.litCount < n; i++) {
-      const k = order[mos.litCount++];
-      const rr = r * (1.02 + 0.22 * hash(k + 1.3));
-      c.beginPath();
-      c.arc(px[k], py[k], rr, 0, TAU);
-      c.fill();
-    }
-  }
-
-  function syncLit() {
-    if (!mos.n || !state.data) return;
+  function setLitInstant() {
+    if (!dots.n) return;
     const task = state.data.tasks[state.task];
     const v = valueAt(state.t);
-    const target = Math.min(mos.n, Math.floor((v / task.units) * mos.n));
-    if (target < mos.litCount) clearLit();
-    if (target > mos.litCount) lightMore(target - mos.litCount);
+    dots.litCount = Math.min(dots.n, Math.floor((v / task.units) * dots.n));
+  }
+
+  function syncLit(now) {
+    const task = state.data.tasks[state.task];
+    const v = valueAt(state.t);
+    const target = Math.min(dots.n, Math.floor((v / task.units) * dots.n));
+    if (target > dots.litCount) {
+      for (let i = dots.litCount; i < target; i++) dots.litAt[dots.order[i]] = now;
+    } else if (target < dots.litCount) {
+      for (let i = target; i < dots.litCount; i++) dots.litAt[dots.order[i]] = -1e9;
+    }
+    dots.litCount = target;
   }
 
   /* ------------------------------------------------------------------ value over time */
@@ -158,7 +143,7 @@
     return lerp(C[i], C[i + 1], clamp(f, 0, 1));
   }
 
-  /* ------------------------------------------------------------------ streams rail (one tick / dot per agent) */
+  /* ------------------------------------------------------------------ streams rail */
   function drawRail() {
     const N = parseInt(state.level, 10);
     const wRail = Math.min(460, cw * 0.34);
@@ -166,7 +151,7 @@
     const y = ch - 24;
     if (N <= 64) {
       const step = N > 1 ? wRail / (N - 1) : 0;
-      ctx.fillStyle = ACCENT;
+      ctx.fillStyle = `rgb(${SAPPHIRE})`;
       for (let i = 0; i < N; i++) {
         const x = N > 1 ? x0 + i * step : cw / 2;
         ctx.beginPath();
@@ -174,7 +159,7 @@
         ctx.fill();
       }
     } else {
-      ctx.fillStyle = "rgba(27,25,22,0.45)";
+      ctx.fillStyle = `rgba(${INK},0.45)`;
       const step = wRail / N;
       const tw = Math.max(0.5, Math.min(1.1, step * 0.62));
       for (let i = 0; i < N; i++) {
@@ -183,13 +168,41 @@
     }
   }
 
-  /* ------------------------------------------------------------------ render loop */
-  function render() {
+  /* ------------------------------------------------------------------ render */
+  function render(now) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (mos.base) ctx.drawImage(mos.base, 0, 0, cw, ch);
-    if (mos.lit) ctx.drawImage(mos.lit, 0, 0, cw, ch);
+
+    if (dots.n) {
+      const litN = dots.litCount;
+      const breathe = 0.9 + 0.1 * Math.sin(now * 0.0013);     // a slow global pulse
+      for (let k = 0; k < dots.n; k++) {
+        const x = dots.x[k], y = dots.y[k], r = dots.r[k];
+        const tw = Math.sin(now * dots.sp[k] + dots.ph[k]);    // twinkle −1..1
+        if (dots.rank[k] < litN) {
+          const fl = Math.max(0, 1 - (now - dots.litAt[k]) / 650);   // ignition flash
+          const a = clamp((0.62 + 0.30 * tw) * breathe + 0.35 * fl, 0.15, 1);
+          const rr = r * (1 + 0.16 * tw + 0.5 * fl);
+          if (fl > 0.02 || r > 1.4) {
+            ctx.beginPath();
+            ctx.arc(x, y, rr * 2.6, 0, TAU);
+            ctx.fillStyle = `rgba(${SAPPHIRE},${(0.10 + 0.16 * fl).toFixed(3)})`;
+            ctx.fill();
+          }
+          ctx.beginPath();
+          ctx.arc(x, y, rr, 0, TAU);
+          ctx.fillStyle = `rgba(${SAPPHIRE},${a.toFixed(3)})`;
+          ctx.fill();
+        } else {
+          const a = 0.16 + 0.07 * tw;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, TAU);
+          ctx.fillStyle = `rgba(${INK},${a.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+    }
     drawRail();
   }
 
@@ -198,14 +211,14 @@
       if (state.startedAt == null) state.startedAt = now;
       const el = now - state.startedAt;
       state.t = clamp(el / RUN_MS, 0, 1);
-      syncLit();
+      syncLit(now);
       if (state.t >= 1) {
         state.running = false;
         onFinished();
       }
     }
     updateHud();
-    render();
+    render(now);
     state.raf = requestAnimationFrame(frame);
   }
 
@@ -253,7 +266,7 @@
   function resetRun() {
     state.t = 0;
     state.running = false;
-    clearLit();
+    resetLit();
     stageEl.classList.remove("done");
     $("#runLabel").textContent = "运行";
     $("#runIco").textContent = "▶";
@@ -262,7 +275,7 @@
 
   function startRun() {
     state.t = 0;
-    clearLit();
+    resetLit();
     stageEl.classList.remove("done");
     state.startedAt = null;
     state.running = true;
@@ -290,7 +303,7 @@
     state.task = key;
     $$("#taskSeg button").forEach((b) => b.classList.toggle("on", b.dataset.task === key));
     $("#hTask").textContent = state.data.tasks[key].name;
-    buildMosaic();
+    buildDots();
     buildLadder();
     setLevelLabels(state.level);
     resetRun();
@@ -307,7 +320,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
-    if (state.data) buildMosaic();
+    if (state.data) buildDots();
   }
 
   /* ------------------------------------------------------------------ boot */
@@ -348,7 +361,8 @@
     if (tParam !== null && tParam !== "" && !isNaN(parseFloat(tParam))) {
       state.auto = false;
       state.t = clamp(parseFloat(tParam), 0, 1);
-      syncLit();
+      resetLit();
+      setLitInstant();
       updateHud();
       if (state.t >= 1) onFinished();
     }
