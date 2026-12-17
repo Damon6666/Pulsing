@@ -49,13 +49,13 @@
             <span class="quick-ref" id="quickRef">54.0 vs 44.7 @ 100 agents</span>
           </div>
           <h2 id="quickTitle">科学创意生成：10 题。</h2>
-          <p id="quickDesc">物质科学 10 题（化学 3 · 材料 3 · 物理 2 · 地球 2）：每题给出 1 个开放研究问题与文献截止日期，要求提出 10 条彼此有实质区别、可以独立发展的研究路线（idea），每条需说明核心主张与检验方法。</p>
+          <p id="quickDesc">物质科学 10 题（化学 3 · 材料 3 · 物理 2 · 地球 2）：每题给出 1 个开放研究问题与文献截止日期，要求提出 10 条彼此有实质区别、可以独立发展的研究路线（idea），每条需说明核心主张与检验方法。推荐 agent 数：100。</p>
           <dl class="quick-facts">
             <div class="quick-pick">
               <dt>TASK</dt>
-              <dd><span id="quickTask" aria-hidden="true">科学创意生成 · 10 题 · 1 → 100 agents</span></dd>
+              <dd><span id="quickTask" aria-hidden="true">科学创意生成 · 10 题</span></dd>
               <select class="quick-select" data-quick="task" aria-label="Task">
-                <option value="pulsing/science-scaling">科学创意生成 · 10 题 · 1 → 100 agents</option>
+                <option value="pulsing/science-scaling">科学创意生成 · 10 题</option>
                 <option value="pulsing/scaling-simple">简单版 · 80,000 个单元</option>
                 <option value="pulsing/scaling-hard">多步推理版 · 60,000 个单元</option>
                 <option value="commit0/sqlparse">commit0 / sqlparse</option>
@@ -130,7 +130,7 @@
             <div><b>Task</b><small>What the team works on</small></div>
           </div>
           <div class="chips cfg-tasks" id="tasks">
-            <button class="active" data-task="pulsing/science-scaling">科学创意生成 · ms10（1 → 100 agents）</button>
+            <button class="active" data-task="pulsing/science-scaling">科学创意生成 · 10 题</button>
             <button data-task="pulsing/scaling-simple">简单版 · 80,000 个单元</button>
             <button data-task="pulsing/scaling-hard">多步推理版 · 60,000 个单元</button>
             <button data-task="commit0/sqlparse">commit0 / sqlparse</button>
@@ -314,7 +314,7 @@
             <div class="preview-core" id="previewCore">BOARD</div>
           </div>
           <dl class="preview-meta">
-            <div><dt>TASK</dt><dd id="previewTask">科学创意生成 · 10 题 · 1 → 100 agents</dd></div>
+            <div><dt>TASK</dt><dd id="previewTask">科学创意生成 · 10 题</dd></div>
             <div><dt>HARNESS</dt><dd id="previewHarness">Codex</dd></div>
             <div><dt>MODEL</dt><dd id="previewModel">Not configured</dd></div>
             <div><dt>TEAM</dt><dd id="previewTeam">100 agents</dd></div>
@@ -330,6 +330,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261217d"></script>
+  <script src="configure.js?v=20261217e"></script>
 </body>
 </html>

@@ -41,7 +41,7 @@
   };
 
   const TASK_LABELS = {
-    "pulsing/science-scaling": "科学创意生成 · 10 题 · 1 → 100 agents",
+    "pulsing/science-scaling": "科学创意生成 · 10 题",
     "pulsing/scaling-simple": "简单版 · 80,000 个单元",
     "pulsing/scaling-hard": "多步推理版 · 60,000 个单元",
     "commit0/sqlparse": "commit0 / sqlparse",
@@ -50,7 +50,7 @@
   };
 
   const TASK_DESCS = {
-    "pulsing/science-scaling": "物质科学 10 题（化学 3 · 材料 3 · 物理 2 · 地球 2）：每题给出 1 个开放研究问题与文献截止日期，要求提出 10 条彼此有实质区别、可以独立发展的研究路线（idea），每条需说明核心主张与检验方法。",
+    "pulsing/science-scaling": "物质科学 10 题（化学 3 · 材料 3 · 物理 2 · 地球 2）：每题给出 1 个开放研究问题与文献截止日期，要求提出 10 条彼此有实质区别、可以独立发展的研究路线（idea），每条需说明核心主张与检验方法。推荐 agent 数：100。",
     "pulsing/scaling-simple": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试（不过带报错重试一次）。单 agent 0.6% → 1,024 个 agent 74.9%。",
     "pulsing/scaling-hard": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试。单 agent 0.5% → 1,024 个 agent 83.3%。",
   };
