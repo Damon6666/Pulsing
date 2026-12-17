@@ -93,9 +93,9 @@
     "pulsing/interval_merge": "7/7 acceptance · fast demo",
   };
 
-  /* Default model: Pulsing's own 30B (Qwen3-Coder-30B-A3B) on the P800 replica.
+  /* Default model: DeepSeek-V4.1-Flash on the 178 backend (OpenAI-compatible vLLM endpoint).
      A visitor can put their own gateway in the fields; if both are cleared, launch falls back to this. */
-  const DEFAULT_MODEL = { modelUrl: "http://10.201.6.48:8717/v1", modelName: "qwen3-coder-30b" };
+  const DEFAULT_MODEL = { modelUrl: "http://10.140.66.178:8000/v1", modelName: "deepseek-v4.1-flash" };
 
   const CASE = {
     task: "pulsing/scaling-simple",
@@ -116,10 +116,12 @@
   if (query.get("strategy") && STRATEGIES[query.get("strategy")]) {
     cfg.strategy = query.get("strategy");
   }
+  // TEAM is a free numeric input: ?workers=N (or ?agents=N) wins; otherwise the task default applies
+  const qWorkers = parseInt(query.get("workers") || query.get("agents") || "", 10);
+  const qAgents = Number.isFinite(qWorkers) && qWorkers >= 1 ? Math.min(100000, qWorkers) : null;
   if (SCALING_TASK[cfg.task]) {
     const lv = levelsFor(cfg.task);
-    cfg.workers = Number(cfg.workers) || lv[lv.length - 1];
-    if (!lv.includes(cfg.workers)) cfg.workers = lv[lv.length - 1];
+    cfg.workers = qAgents !== null ? qAgents : lv[lv.length - 1];
     if (cfg.task === "pulsing/science-scaling") {
       if (!["2h", "6h", "12h"].includes(cfg.budget)) cfg.budget = "2h";
     } else if (!["15m", "2h", "6h", "12h"].includes(cfg.budget)) {
@@ -128,7 +130,7 @@
     if (cfg.strategy !== "pool") cfg.strategy = "pool";
   } else {
     if (cfg.strategy === "pool") cfg.strategy = "board";
-    cfg.workers = Math.max(2, Math.min(12, Number(cfg.workers) || 8));
+    cfg.workers = qAgents !== null ? qAgents : 8;
     if (!["2h", "6h", "12h"].includes(cfg.budget)) cfg.budget = "6h";
   }
 
@@ -156,8 +158,8 @@
       : "claude --print --output-format stream-json · MCP via --mcp-config";
     $("#wirePill").textContent = codex ? "/responses" : "/v1/messages";
     $("#modelHint").textContent = codex
-      ? "留空 = 默认用 Pulsing 后台的 Qwen3-Coder-30B · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)"
-      : "留空 = 默认用 Pulsing 后台的 Qwen3-Coder-30B · 填自己的端点会覆盖 · ANTHROPIC_BASE_URL per run";
+      ? "留空 = 默认用 178 后端的 DeepSeek-V4.1-Flash · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)"
+      : "留空 = 默认用 178 后端的 DeepSeek-V4.1-Flash · 填自己的端点会覆盖 · ANTHROPIC_BASE_URL per run";
   }
 
   function setTaskUi() {
@@ -180,20 +182,11 @@
   }
 
   function syncTeamOptions() {
-    const select = $('.quick-select[data-quick="team"]');
-    if (!select) return;
-    const values = SCALING_TASK[cfg.task] ? levelsFor(cfg.task) : TEAM_LEVELS;
-    const current = Array.from(select.options).map((o) => Number(o.value));
-    if (current.length !== values.length || current.some((v, i) => v !== values[i])) {
-      select.innerHTML = "";
-      values.forEach((v) => {
-        const o = document.createElement("option");
-        o.value = String(v);
-        o.textContent = teamLabel(v);
-        select.appendChild(o);
-      });
-    }
-    select.value = String(cfg.workers);
+    // the TEAM quick field is a free numeric input (#quickAgents): mirror cfg.workers into it
+    const input = $("#quickAgents");
+    if (!input) return;
+    const want = String(cfg.workers);
+    if (input.value !== want && document.activeElement !== input) input.value = want;
   }
 
   function setStrategyUi() {
@@ -271,7 +264,8 @@
       ? (isDefaultModel ? `${cfg.modelName} · 默认` : cfg.modelName)
       : `默认 ${DEFAULT_MODEL.modelName}`;
     $("#quickTopology").textContent = strategy.label;
-    $("#quickTeam").textContent = teamLabel(cfg.workers);
+    const teamInput = $("#quickAgents");
+    if (teamInput) teamInput.value = String(cfg.workers);
     $("#quickBudget").textContent = cfg.budget;
     $("#quickRef").textContent = QUICK_REFS[cfg.task] || "custom task";
     syncQuickSelect("task", cfg.task, cfg.task);
@@ -388,6 +382,26 @@
       updatePreview();
     });
   });
+  // TEAM (agents) is a free numeric input: accept any positive integer
+  const teamAgentsInput = $("#quickAgents");
+  if (teamAgentsInput) {
+    teamAgentsInput.addEventListener("input", () => {
+      const n = parseInt(teamAgentsInput.value, 10);
+      if (Number.isFinite(n) && n >= 1) {
+        cfg.workers = Math.min(100000, n);
+        updatePreview();
+      }
+    });
+    const commitAgents = () => {
+      let n = parseInt(teamAgentsInput.value, 10);
+      if (!Number.isFinite(n) || n < 1) n = SCALING_TASK[cfg.task] ? levelsFor(cfg.task).slice(-1)[0] : 8;
+      cfg.workers = Math.min(100000, n);
+      teamAgentsInput.value = String(cfg.workers);
+      updatePreview();
+    };
+    teamAgentsInput.addEventListener("change", commitAgents);
+    teamAgentsInput.addEventListener("blur", commitAgents);
+  }
   const advancedPanel = $("#advancedPanel");
   const toggleAdvanced = $("#toggleAdvanced");
   const morePanel = $("#morePanel");
@@ -454,11 +468,14 @@
     button.querySelector(".start-label").textContent = "Launching…";
     $$("#quickLaunch, #launch, [data-launch]").forEach((el) => { el.disabled = true; });
     const levels = levelsFor(cfg.task);
-    const lvl = levels.includes(Number(cfg.workers)) ? Number(cfg.workers) : levels[levels.length - 1];
+    const agents = Math.max(1, Math.round(Number(cfg.workers) || 0));
+    // scale.html only holds the six measured bands → snap to the nearest band (log distance)
+    const near = levels.reduce((a, b) =>
+      Math.abs(Math.log(b) - Math.log(agents)) < Math.abs(Math.log(a) - Math.log(agents)) ? b : a, levels[0]);
     const target = SCALING_TASK[cfg.task]
       ? (cfg.task === "pulsing/science-scaling"
-        ? `science.html?level=${lvl}`
-        : `scale.html?task=${SCALING_TASK[cfg.task]}&level=${lvl}`)
+        ? `science.html?level=${agents}`
+        : `scale.html?task=${SCALING_TASK[cfg.task]}&level=${near}`)
       : "console.html?launch=1";
     setTimeout(() => {
       location.href = target;

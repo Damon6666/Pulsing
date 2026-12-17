@@ -40,7 +40,7 @@
         <div class="cfg-intro">
           <span class="micro">NEW RUN</span>
           <h1>Start with a <em>case.</em></h1>
-          <p>Choose a task, harness and topology below. The default model is our Qwen3-Coder-30B; add your own gateway in Customize — it stays in this browser and is never published.</p>
+          <p>Choose a task, harness and topology below. The default model is DeepSeek-V4.1-Flash on our backend; add your own gateway in Customize — it stays in this browser and is never published.</p>
           <p style="margin:10px 0 0;font-size:13px"><a href="science.html" style="color:var(--violet);text-decoration:none;font-weight:600">新 · 科学创意生成 scaling 实测（1 → 100 agents，44.7 → 54.0）→</a></p>
         </div>
 
@@ -90,26 +90,9 @@
                 <option value="planner">Planner / Decomposition</option>
               </select>
             </div>
-            <div class="quick-pick">
+            <div class="quick-pick quick-pick-num">
               <dt>TEAM</dt>
-              <dd><span id="quickTeam" aria-hidden="true">8 agents</span></dd>
-              <select class="quick-select" data-quick="team" aria-label="Team size">
-                <option value="2">2 agents</option>
-                <option value="3">3 agents</option>
-                <option value="4">4 agents</option>
-                <option value="5">5 agents</option>
-                <option value="6">6 agents</option>
-                <option value="7">7 agents</option>
-                <option value="8">8 agents</option>
-                <option value="9">9 agents</option>
-                <option value="10">10 agents</option>
-                <option value="11">11 agents</option>
-                <option value="12">12 agents</option>
-                <option value="64">64 agents</option>
-                <option value="256">256 agents</option>
-                <option value="512">512 agents</option>
-                <option value="1024">1,024 agents</option>
-              </select>
+              <dd class="quick-agents"><input class="quick-number" id="quickAgents" data-quick="team" type="number" min="1" max="100000" step="1" inputmode="numeric" aria-label="Number of agents" autocomplete="off"><span class="quick-agents-unit">agents</span></dd>
             </div>
             <div class="quick-pick">
               <dt>BUDGET</dt>
@@ -133,7 +116,7 @@
               <span>Customize this run</span>
             </button>
           </div>
-          <p class="quick-note">默认模型是我们的 Qwen3-Coder-30B（qwen3-coder-30b）—— 直接 Launch 即可；留空也回落到它。填自己的网关会覆盖，且只存在本浏览器。</p>
+          <p class="quick-note">默认模型是 178 后端的 DeepSeek-V4.1-Flash（deepseek-v4.1-flash）—— 直接 Launch 即可；留空也回落到它。填自己的网关会覆盖，且只存在本浏览器。</p>
         </section>
 
         <div class="advanced-panel" id="advancedPanel" hidden>
@@ -178,15 +161,15 @@
           <div class="cfg-model">
             <label class="input-wrap">
               <span class="input-icon">◇</span>
-              <input id="modelUrl" value="" placeholder="http://10.201.6.48:8717/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
+              <input id="modelUrl" value="" placeholder="http://10.140.66.178:8000/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
             </label>
             <label class="input-wrap">
               <span class="input-icon">▸</span>
-              <input id="modelName" value="" placeholder="qwen3-coder-30b" spellcheck="false" autocomplete="off" aria-label="Model name">
+              <input id="modelName" value="" placeholder="deepseek-v4.1-flash" spellcheck="false" autocomplete="off" aria-label="Model name">
             </label>
             <span class="wire-pill" id="wirePill">/responses</span>
           </div>
-          <p class="hint" id="modelHint">留空 = 默认用 Pulsing 后台的 Qwen3-Coder-30B · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)</p>
+          <p class="hint" id="modelHint">留空 = 默认用 178 后端的 DeepSeek-V4.1-Flash · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)</p>
         </section>
 
         <section class="cfg-section">

@@ -105,6 +105,20 @@
   position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
   opacity: 0; cursor: pointer; border: 0; outline: 0; -webkit-appearance: none; appearance: none;
 }
+/* free numeric agents input (TEAM quick field) — typed by the user, any positive integer */
+.quick-pick-num::after { display: none; }
+.quick-agents { display: flex; align-items: baseline; gap: 5px; overflow: visible; }
+.quick-number {
+  width: 6ch; min-width: 0; padding: 0; margin: 0; border: 0; outline: 0; background: transparent;
+  font-family: var(--font-mono); font-size: 9px; color: var(--text-soft);
+  -webkit-appearance: none; appearance: textfield; -moz-appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+.quick-number::-webkit-outer-spin-button, .quick-number::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.quick-agents-unit { font-family: var(--font-mono); font-size: 9px; color: var(--text-soft); }
+@supports (field-sizing: content) {
+  .quick-number { width: auto; min-width: 3ch; field-sizing: content; }
+}
 .quick-hit {
   position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
   border: 0; background: transparent; cursor: pointer; outline: 0;
