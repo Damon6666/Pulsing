@@ -35,6 +35,29 @@
       </div>
     </section>
 
+    <section class="panel live" id="live">
+      <div class="live-top">
+        <div>
+          <h2>LIVE 实跑 <span class="live-badge" id="liveBadge">待机</span></h2>
+          <p class="sub">点「实跑」会真的调用 <b>178 的 deepseek-v4.1-flash</b>：当前题 <b id="livePid">—</b> · <b id="liveAgents">—</b> 位独立研究者并行各提 3 条 → 1 位 selector 选/整合出 10 条。演示模式关闭 thinking 以加速（实测 100 位研究者 ≈ 22 s · selector ≈ 30 s）。</p>
+        </div>
+        <div class="live-controls">
+          <label class="live-n">研究者数 <input id="liveN" type="number" min="1" max="100" step="1" inputmode="numeric" aria-label="实跑研究者数"></label>
+          <button class="btn primary" id="liveStart" type="button">▶ 实跑</button>
+        </div>
+      </div>
+      <div class="live-track">
+        <div class="live-bar"><i id="liveBar"></i></div>
+        <div class="live-status" id="liveStatus">待机 · 运行中会显示每一位研究者返回的进度</div>
+      </div>
+      <div class="live-grid" id="liveGrid" aria-label="研究者进度"></div>
+      <div class="live-result" id="liveResult" hidden>
+        <div class="live-rhead"><span>实跑结果 · <b id="liveElapsed">—</b> · <b id="liveCount">0</b> 条 idea</span><span class="live-rhint">来自本次实时调用（不是录制数据）</span></div>
+        <div class="live-rbody ans-body" id="liveBody"></div>
+      </div>
+      <div class="live-err" id="liveErr" hidden></div>
+    </section>
+
     <section class="cards" id="cards" aria-label="rubric 分数总览"></section>
 
     <section class="panel" id="curve">

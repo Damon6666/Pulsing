@@ -294,8 +294,161 @@
     state.problem = pid;
     $$("#ansProblems button").forEach((b) => b.classList.toggle("on", b.dataset.pid === pid));
     $$("#heatTable tr").forEach((tr) => tr.classList.toggle("sel", tr.dataset.pid === pid));
+    const lp = $("#livePid");
+    if (lp) lp.textContent = pid;
     renderCols();
     if (scroll) $("#answers").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ------------------------------------------------------------------ LIVE run (real calls to 178 DeepSeek via the local demo proxy) */
+  const liveState = { running: false };
+
+  async function resolveLiveBase() {
+    const cands = [];
+    if (/^https?:$/.test(location.protocol)) cands.push(location.origin);
+    cands.push("http://127.0.0.1:8103");
+    for (const base of cands) {
+      try {
+        const r = await fetch(base + "/v1/models", { cache: "no-store" });
+        if (r.ok) {
+          const j = await r.json();
+          if (j && Array.isArray(j.data)) return base;
+        }
+      } catch (e) { /* try next */ }
+    }
+    return null;
+  }
+
+  function setLiveBadge(kind, text) {
+    const b = $("#liveBadge");
+    if (!b) return;
+    b.className = "live-badge" + (kind ? " " + kind : "");
+    b.textContent = text;
+  }
+
+  function syncLiveLabels() {
+    const pidEl = $("#livePid");
+    if (pidEl && state.problem) pidEl.textContent = state.problem;
+    const agEl = $("#liveAgents");
+    const nEl = $("#liveN");
+    if (agEl && nEl) agEl.textContent = String(Math.min(100, Math.max(1, parseInt(nEl.value, 10) || 10)));
+  }
+
+  function applyLiveEvent(e, ui) {
+    const st = $("#liveStatus");
+    if (e.event === "phase") {
+      if (e.phase === "researchers") {
+        ui.phaseText = `研究者并行中：0 / ${ui.n} 已返回`;
+      } else if (e.phase === "selector") {
+        $("#liveBar").style.width = "82%";
+        ui.phaseText = `selector 正在从 ${ui.usable} 位研究者的候选中选出 10 条 …`;
+      }
+    } else if (e.event === "worker") {
+      const cell = ui.cells[e.i - 1];
+      if (cell) cell.className = "live-cell " + (e.ok ? "ok" : "err");
+      ui.done += 1;
+      $("#liveBar").style.width = (70 * ui.done / ui.n).toFixed(1) + "%";
+      ui.phaseText = `研究者已返回 ${ui.done} / ${ui.n}（最近一位 ${e.seconds}s${e.ok ? "" : " · 失败"}）`;
+    } else if (e.event === "candidates") {
+      ui.usable = e.usable;
+      ui.phaseText = `候选齐了：${e.usable} / ${ui.n} 位研究者有产出 → 进入 selector`;
+    } else if (e.event === "result") {
+      ui.finished = true;
+      $("#liveBar").style.width = "100%";
+      const cnt = ((e.content || "").match(/^#{2,4}\s*Idea\s+\d+/gim) || []).length;
+      $("#liveCount").textContent = String(cnt);
+      $("#liveElapsed").textContent = `${e.total_seconds} s`;
+      $("#liveBody").innerHTML = mdToHtml(e.content || "");
+      $("#liveResult").hidden = false;
+      st.textContent = `完成：${ui.done} / ${ui.n} 位研究者 · selector ${e.seconds}s → ${cnt} 条 idea · 总用时 ${e.total_seconds} s`;
+      setLiveBadge("done", "已完成");
+    } else if (e.event === "error") {
+      const box = $("#liveErr");
+      box.hidden = false;
+      box.textContent = "实跑出错：" + e.message;
+    } else if (e.event === "done") {
+      if (!ui.finished) {
+        st.textContent = `完成 · 总用时 ${e.total_seconds} s`;
+        setLiveBadge("done", "已完成");
+      }
+    }
+    if (typeof ui.paint === "function") ui.paint();
+  }
+
+  async function startLive() {
+    if (liveState.running) return;
+    const pid = state.problem;
+    const p = state.data.problems.find((x) => x.id === pid);
+    let n = parseInt($("#liveN").value, 10);
+    if (!Number.isFinite(n) || n < 1) n = 10;
+    n = Math.min(100, n);
+    $("#liveN").value = String(n);
+    liveState.running = true;
+    $("#liveStart").disabled = true;
+    $("#liveResult").hidden = true;
+    $("#liveErr").hidden = true;
+    $("#liveBody").innerHTML = "";
+    $("#liveCount").textContent = "0";
+    $("#liveElapsed").textContent = "—";
+    const grid = $("#liveGrid");
+    grid.innerHTML = Array.from({ length: n }, () => '<i class="live-cell"></i>').join("");
+    const cells = Array.from(grid.children);
+    $("#liveBar").style.width = "0%";
+    setLiveBadge("run", "运行中");
+    const t0 = performance.now();
+    const ui = {
+      n, t0, cells, done: 0, usable: 0, finished: false,
+      phaseText: `正在连接 178 的 deepseek-v4.1-flash · 题 ${pid} · ${n} 位研究者 …`,
+    };
+    ui.paint = () => {
+      if (ui.finished) return;
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      $("#liveStatus").textContent = `${ui.phaseText} · 已用 ${sec} s`;
+    };
+    ui.paint();
+    const timer = setInterval(ui.paint, 250);
+    try {
+      const base = await resolveLiveBase();
+      if (!base) {
+        throw new Error("未找到本地演示服务（127.0.0.1:8103）。LIVE 实跑需要在演示机上运行 live_demo_server.py（静态托管无法直接调用 178 的模型 API）。");
+      }
+      const resp = await fetch(base + "/v1/live-run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problem_id: pid, problem_text: p.question, cutoff: p.cutoff, n, model: "deepseek-v4.1-flash" }),
+      });
+      if (!resp.ok) throw new Error("live-run HTTP " + resp.status);
+      const reader = resp.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const rd = await reader.read();
+        if (rd.done) break;
+        buf += dec.decode(rd.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) >= 0) {
+          const block = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          for (const line of block.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            let e;
+            try { e = JSON.parse(line.slice(5).trim()); } catch { continue; }
+            applyLiveEvent(e, ui);
+          }
+        }
+      }
+      if (!ui.finished) setLiveBadge("done", "已完成");
+    } catch (err) {
+      setLiveBadge("err", "未连接");
+      const box = $("#liveErr");
+      box.hidden = false;
+      box.textContent = "实跑未启动：" + (err && err.message ? err.message : String(err));
+      $("#liveStatus").textContent = "待机";
+    } finally {
+      liveState.running = false;
+      $("#liveStart").disabled = false;
+      clearInterval(timer);
+    }
   }
 
   /* ------------------------------------------------------------------ boot */
@@ -328,6 +481,18 @@
     renderProblems();
     renderArmSelects();
     renderCols();
+
+    // LIVE run wiring: ?live=1 auto-starts; ?agents=N or ?level=N sets the researcher count
+    let liveN = 10;
+    if (lvl === 100) liveN = 100;
+    else if (lvl === 8 || lvl === 1) liveN = lvl;
+    const liveAgentsParam = parseInt(q.get("agents") || "", 10);
+    if (Number.isFinite(liveAgentsParam) && liveAgentsParam >= 1) liveN = Math.min(100, liveAgentsParam);
+    $("#liveN").value = String(liveN);
+    syncLiveLabels();
+    $("#liveN").addEventListener("input", syncLiveLabels);
+    $("#liveStart").addEventListener("click", () => startLive());
+    if (q.get("live") === "1") setTimeout(() => startLive(), 250);
 
     $("#foot").innerHTML =
       "数据来自 2026-12-17 的实测：模型 deepseek-v4.1-flash（vLLM · 8×A800）· 数据同 console/data/science-scaling.json 与 science-answers.json。" +

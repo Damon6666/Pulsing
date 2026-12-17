@@ -487,7 +487,7 @@
       Math.abs(Math.log(b) - Math.log(agents)) < Math.abs(Math.log(a) - Math.log(agents)) ? b : a, levels[0]);
     const target = SCALING_TASK[cfg.task]
       ? (cfg.task === "pulsing/science-scaling"
-        ? `science.html?level=${agents}`
+        ? `science.html?level=${agents}&agents=${agents}&live=1`
         : `scale.html?task=${SCALING_TASK[cfg.task]}&level=${near}`)
       : "console.html?launch=1";
     setTimeout(() => {
