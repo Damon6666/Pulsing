@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing · Science scaling — 1 → 100 agents (ms10)</title>
+  <meta name="description" content="物质科学 10 题研究创意生成：同一模型、同一 rubric，单 agent 44.7 → pulsing-100（100 workers + 10 selectors）54.0。">
+  <meta name="theme-color" content="#f6f2ea">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='25' fill='%23efefef'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%231b1916' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23db3504'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="science.css?v=20261217a">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="Pulsing Console">
+      <span class="mark" aria-hidden="true"><i></i></span>
+      <span class="word"><b>PULSING</b><em>SCIENCE SCALING</em></span>
+    </a>
+    <nav class="nav">
+      <a href="configure.html">Configure</a>
+      <a href="console.html">Console</a>
+      <a href="index.html">Home</a>
+      <a href="https://damon6666.github.io/Pulsing/overview/" target="_blank" rel="noopener">Docs ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="kicker">AGENT SCALING · 物质科学 10 题（ms10）· 研究创意生成</span>
+      <h1 id="heroTitle">同一个问题，1 → 100 个 agent。</h1>
+      <p id="heroSub">10 道开放科研题 · 每题 10 条研究 idea · 同一模型 deepseek-v4.1-flash · 同一 rubric —— 单 agent 44.7，8 个 agent 没有收益（41.7 / 40.3），100 个 agent 54.0。</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#answers">看答案对照 ↓</a>
+        <a class="btn" href="#curve">规模曲线</a>
+        <a class="btn" href="configure.html">← Configure</a>
+      </div>
+    </section>
+
+    <section class="cards" id="cards" aria-label="rubric 分数总览"></section>
+
+    <section class="panel" id="curve">
+      <h2>规模曲线：1 → 8 → 100</h2>
+      <p class="sub" id="curveSub">y 轴为 rubric 分（10 题平均，35–60 放大显示差异）· x 轴为 agent 数（对数刻度）。pulsing-100 相对单 agent <b>+9.3 分（p = 0.005，10 题配对检验）</b>。</p>
+      <svg id="curveChart" class="chart" viewBox="0 0 1000 360" role="img" aria-label="rubric 分数随 agent 数变化"></svg>
+    </section>
+
+    <section class="panel" id="breakdown">
+      <h2>指标分解（10 题平均）</h2>
+      <p class="sub">rubric = 0.5 ×（重发现 + 开放式覆盖）。节点四态：target_full / target_partial / parallel / none。墙钟为整组 10 题的实际运行时间。</p>
+      <div class="heatwrap"><table class="metrics" id="metricsTable"></table></div>
+    </section>
+
+    <section class="panel" id="heat">
+      <h2>逐题对照（10 题 × 5 臂）</h2>
+      <p class="sub">每格 = 该题 rubric 分（蓝框为该题最高）。点击任意一行，下方答案对照切到该题 ↓</p>
+      <div class="heatwrap"><table class="metrics heat" id="heatTable"></table></div>
+    </section>
+
+    <section class="panel" id="how">
+      <h2>100-agent 版本怎么跑</h2>
+      <p class="sub">pulsing-100 = <b>10 题 × 10 位独立研究者 + 10 位 selector = 110 个 agent 进程</b>；不是让 100 个 agent 互相协调，而是「多提多选」（每题 30 条候选 → 选 10 条）。</p>
+      <div class="flow" id="flow" aria-label="100-agent 流程"></div>
+      <ul class="facts" id="facts"></ul>
+    </section>
+
+    <section class="panel" id="answers">
+      <h2>答案对照</h2>
+      <p class="sub">同一道题，两个臂的 10 条 idea 原文并排（由 LLM rubric judge 按题目的 ground-truth rubric 判分）。</p>
+      <div class="ans-problems" id="ansProblems" role="tablist" aria-label="题目"></div>
+      <div class="ans-arms">
+        <label>左 <select class="armSel" id="armL" aria-label="左侧臂"></select></label>
+        <label>右 <select class="armSel" id="armR" aria-label="右侧臂"></select></label>
+      </div>
+      <div class="qbox" id="qbox"></div>
+      <div class="ans-grid">
+        <article class="ans-col" aria-label="左侧答案">
+          <div class="ans-head" id="headL"></div>
+          <div class="ans-body" id="bodyL"></div>
+        </article>
+        <article class="ans-col" aria-label="右侧答案">
+          <div class="ans-head" id="headR"></div>
+          <div class="ans-body" id="bodyR"></div>
+        </article>
+      </div>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <script src="science.js?v=20261217a"></script>
+</body>
+</html>

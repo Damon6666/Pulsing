@@ -29,6 +29,7 @@
         <span><i>02</i>Live console</span>
       </div>
       <div class="cfg-nav">
+        <a href="science.html">Science scaling demo ↗</a>
         <a href="console.html">Skip to console ↗</a>
         <a href="index.html">← Home</a>
       </div>
@@ -40,6 +41,7 @@
           <span class="micro">NEW RUN</span>
           <h1>Start with a <em>case.</em></h1>
           <p>Choose a task, harness and topology below. The default model is our Qwen3-Coder-30B; add your own gateway in Customize — it stays in this browser and is never published.</p>
+          <p style="margin:10px 0 0;font-size:13px"><a href="science.html" style="color:var(--violet);text-decoration:none;font-weight:600">新 · 科学创意生成 scaling 实测（1 → 100 agents，44.7 → 54.0）→</a></p>
         </div>
 
         <section class="quick-case" id="quickCase">
@@ -54,6 +56,7 @@
               <dt>TASK</dt>
               <dd><span id="quickTask" aria-hidden="true">commit0 / sqlparse</span></dd>
               <select class="quick-select" data-quick="task" aria-label="Task">
+                <option value="pulsing/science-scaling">科学创意生成 · 10 题 · 1 → 100 agents</option>
                 <option value="pulsing/scaling-simple">简单版 · 80,000 个单元</option>
                 <option value="pulsing/scaling-hard">多步推理版 · 60,000 个单元</option>
                 <option value="commit0/sqlparse">commit0 / sqlparse</option>
@@ -145,6 +148,7 @@
             <div><b>Task</b><small>What the team works on</small></div>
           </div>
           <div class="chips cfg-tasks" id="tasks">
+            <button data-task="pulsing/science-scaling">科学创意生成 · ms10（1 → 100 agents）</button>
             <button class="active" data-task="pulsing/scaling-simple">简单版 · 80,000 个单元</button>
             <button data-task="pulsing/scaling-hard">多步推理版 · 60,000 个单元</button>
             <button data-task="commit0/sqlparse">commit0 / sqlparse</button>

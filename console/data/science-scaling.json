@@ -1,0 +1,1316 @@
+{
+ "title": "科学创意生成 · ms10 · 1 → 100 agents",
+ "generated": "2026-12-17",
+ "dataset": {
+  "name": "物质科学 10 题 · 研究创意生成",
+  "en": "materials-science-10 (ms10) idea-generation subset",
+  "problems": 10,
+  "ideas_per_problem": 10,
+  "rubric": "rubric = 0.5 × (重发现 + 开放式覆盖)；节点四态：target_full = 1 · target_partial = 0.5 · parallel = 1（开放式覆盖）· none = 0",
+  "note": "每题给 1 个研究问题 + 文献截止日期，要求提出 10 条彼此有实质区别、可独立发展的研究路线（idea）。"
+ },
+ "model": "deepseek-v4.1-flash",
+ "judge": {
+  "model": "deepseek-v4.1-flash",
+  "temperature": 0,
+  "max_tokens": 16384,
+  "note": "LLM rubric judge：按题目的答案 rubric（可行性 + 等价性判定）逐条判分"
+ },
+ "problems": [
+  {
+   "id": "chem-01_L2",
+   "cutoff": "2026-08-01",
+   "question": "研究目标是在一次催化操作和常见构筑单元的约束下，按需获得多取代烯烃异构体及共轭同系物，并使区域、立体和化学选择性能够被重复操纵。现有的预组装或多步路线难以提供同一平台内的多种输出；普通炔烃、卤代物和二硼试剂之间还存在多种竞争的中间体及连续加成机会。前序工作已经确定把这些构筑单元放入同一镍催化的一次串联多组分平台，使后续产物分支共享一个反应架构；但平台中的竞争过程仍会使区域、立体以及单炔/双炔结果发生变化，尚未形成可推广的控制框架。请基于上述研究背景，提出恰好 10 条彼此有实质区别、可以独立发展的研究路线。每条路线都应保持内部自洽，并说明其核心主张以及如何检验该主张。若需查阅资料，请仅使用 2026-08-01 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "chem-02_L2",
+   "cutoff": "2026-01-17",
+   "question": "研究人员希望在不引入金属配位骨架的非金属有机盐体系中，借助铵卤化物离子对和有机阳离子骨架获得高连通、可拓扑化的多孔晶体。既有体系容易因离子作用的方向性不足及非键接触竞争而形成低连通的延展构型，难以建立可重复的结构规则。前序工作已经确定，研究对象不再把单个离子对或延展离子网络视为基本构元，而是先寻求离散的多核离子团簇，并把具有可定义连接数的团簇作为可复用的非金属二次构筑单元（SBU）。在这一科学状态下，这种构筑单元能否稳定转化为目标框架，以及哪些结构后果可以被可靠归因，仍未解决。请基于上述研究背景，提出 10 条彼此有实质区别、可以独立发展的研究路线。每条路线应保持内部自洽，表达其核心主张，并说明如何检验该主张。若需查阅资料，请仅使用 2026-01-17 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "chem-05_L1",
+   "cutoff": "2026-08-07",
+   "question": "研究人员希望在电化学 CO₂ 转化中，在不依赖一次性消耗的外加化学氢化试剂、并保持可持续电化学连续运行的约束下，提高目标 C1 产物（以甲酸为代表）的选择性和长期稳定性。现有共享界面的质子耦合电子转移过程使析氢与 CO₂ 还原竞争，局部吸附环境还可能把反应推向非目标产物并造成表面中毒；Pd 等有利于 CO₂ 活化的表面也尚未在这些约束下解决这一组合瓶颈。请基于上述研究背景，提出 10 条彼此有实质区别、可以独立发展的研究路线。每条路线应保持内部自洽，并说明其核心主张以及如何检验该主张。若需查阅资料，请仅使用 2026-08-07 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "material-01_L2",
+   "cutoff": "2026-07-20",
+   "question": "钠离子电池层状氧化物正极中的晶格氧可以提供额外容量，但深度脱/嵌钠时氧气释放、氧空位和不可逆氧空穴会混入对容量与循环的解释。研究目标仍是在保留晶格氧高容量贡献的同时，避免氧损失主导失效，使氧的电子变化可逆，并将其转化为稳定、可放大的全电池性能。前序工作已经把研究平台限定为一种 P2 型 Na–Mn–Mg 层状氧化物：它在深度脱/嵌钠时保持层状/固溶骨架，氧气释放和氧空位演化不再是主导失效来源，并有同类无介体材料用于比较；同时，干预机制已限定为氧化物体相内部的可逆电子接力，即工作电位范围内可往返变价的中心在充电时与被氧化的晶格氧交换电子、在放电时向晶格氧回传电子，而不把恢复交给氧气或电解液副反应。在这些科学条件下，如何形成能够实现上述整体目标、并足以支持可靠结论的研究方案仍未解决。请基于上述研究背景，提出 10 条彼此有实质区别、可以独立发展的研究路线。每条路线应保持内部自洽，并说明其核心主张以及如何检验该主张。若需查阅资料，请仅使用 2026-07-20 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "material-03_L2",
+   "cutoff": "2026-05-12",
+   "question": "研究对象仍是与铁磁层耦合的外延金属薄膜，研究目标是在不牺牲室温低电阻率和稳定性的前提下获得可归因的强电荷—自旋转换。前序研究已经把主要干预确定为：在高导电金属主体内部主动解除反演对称性，使费米能附近的简并和自旋几何响应发生可检验的改变，同时尽量保留金属输运；如何把这一原则落实为稳定、可重复且不引入过量损耗的实际体系，仍有待提出完整的研究方案。请基于上述研究背景，提出 10 条彼此有实质区别、可以独立发展的研究路线。每条路线应保持内部自洽，并说明其核心主张以及如何检验该主张。若需查阅资料，请仅使用 2026-05-12 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "material-05_L4",
+   "cutoff": "2026-02-23",
+   "question": "研究对象是由刚性长链缠结承载、在服役中保持形状、并在回收时恢复为可加工建筑块的高 Tg 热固性网络。前序工作已经用无溶剂快速前沿聚合把选定的环烯烃骨架转化为超长线性链，并确定以该骨架的稳定化学和受控的触发—溶解—再加工窗口支持连续循环。仍需确定连接机制如何让网络在使用期间保持形状和低流动，并在回收时回到可溶的线性低聚物，而不是留下残余交联或多臂碎片。请基于上述研究背景，提出 10 条彼此有实质区别、可以独立发展的研究路线。每条路线应保持内部自洽，并说明其核心主张以及如何检验该主张。若需查阅资料，请仅使用 2026-02-23 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "physics-02_L1",
+   "cutoff": "2026-07-20",
+   "question": "连续变量光量子传态通常借助预共享纠缠、发送端操作、经典信息传递和接收端校正来恢复未知量子态，但既有成果主要证明了单通道或有限自由度下的可行性。面向更高吞吐量的量子网络，当前任务是实现可扩展的并行传态：多个逻辑通道须可同步执行传态操作，同时保持彼此可区分、可独立寻址和按需重构，并使每个通道的结果均具备可验证的量子性能；简单复制单通道装置会使控制资源迅速增长，现有复用方案也未必能同时满足这些要求。请基于上述研究背景，提出恰好 10 条彼此存在实质区别且可独立发展的完整研究路线，以解决这一并行量子传态问题。每条路线均须自洽，并说明其核心主张及其检验方法。如需检索资料，请仅使用 2026-07-20 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "physics-06_L2",
+   "cutoff": "2026-06-10",
+   "question": "研究对象仍是低温、低偏压且近透明的电压驱动超导纳米结。目标是从相位随时间推进的亚隙 Andreev 态动力学得到可检验的瞬时电流–相位关系，并评估相干效应。团队已经从含时间卷积的微观 Eilenberger–Keldysh 方程和边界条件出发，将问题约化为保留粒子–空穴结构的 Andreev 子空间两态对象；在慢变、eV ≪ |Δ| 条件下，经标量因子处理得到可保持 Hermitian 形式的 Schrödinger-like 演化方程，并与微观电流表达式衔接。相位推进会使两条亚隙能级在 χ ≈ π 附近经历窄的反交叉，而远离该区域的绝热传播无法自动说明跨越过程。请在这些已确定条件下，围绕尚未闭合的整体研究问题提出 10 条彼此有实质区别、可以独立发展的研究路线。每条路线都应保持内部自洽，并说明其核心主张以及检验方法。若需查阅资料，请仅使用 2026-06-10 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "earth-03_L2",
+   "cutoff": "2026-03-29",
+   "question": "研究人员希望在不能借助未来观测、目录时长与完整性受限的条件下，判断注入诱发地震的规模—频度分布是否存在可辨认的上界效应，并实时更新最大规模风险。当前已经确定不再把 Gutenberg–Richter（GR）关系作为唯一默认外推形式，而是在同一证据框架中同时保留 GR 与具有有限尾部衰减的 tapered Gutenberg–Richter（TGR），使二者成为可被数据否定的竞争假设；但来自不同作业与监测条件的有限目录还不足以直接支持可靠结论。请基于上述研究背景和已知条件，提出 10 条彼此有实质区别、可以独立发展的研究路线，以完成这一科学任务。每条路线应保持内部自洽，说明其核心主张以及如何检验该主张。若需查阅资料，请仅使用 2026-03-29 之前公开的来源并列出出处。"
+  },
+  {
+   "id": "earth-06_L2",
+   "cutoff": "2026-06-24",
+   "question": "研究人员希望解释并可靠预测全球变暖时热带气旋中心 500 km 范围内的风暴总降雨率为何可能呈次 CC 增长，并随情景表现出不同幅度。为从较大的内部变率中辨认受迫响应，前期工作已经采用共同的无增暖基线和多种彼此独立的海表温度增暖型式，并为各型式配置多成员集合；对照结果显示，各增暖型式中总柱水汽均明显增加，而风暴总降雨率的增幅仍普遍较小，水汽增加和总体不减的风暴强度尚不能闭合这一响应。请基于这些已经确定的条件，提出 10 条彼此有实质区别、可以独立发展的研究路线，以解释并预测该降雨响应。每条路线应保持内部自洽，说明其核心主张以及如何检验该主张。若需查阅资料，请仅使用 2026-06-24 之前公开的来源并列出出处。"
+  }
+ ],
+ "arms": [
+  {
+   "id": "single",
+   "judge": "single",
+   "label": "单 agent",
+   "en": "single agent",
+   "agents": 1,
+   "workers": 1,
+   "kind": "one-shot chat × 10 题并行",
+   "wall_seconds": 214.0,
+   "budget": "—",
+   "note": "每题 1 次 chat completion（temp 0.6 · top_p 0.95 · presence_penalty 1.0 · max 16,384）",
+   "summary": {
+    "rubric": 44.7,
+    "rediscovery": 27.6,
+    "open": 61.7,
+    "idea_quality": 65.5,
+    "feasible": 63.0,
+    "idea_count_ok": 10,
+    "nodes": {
+     "target_full": 3,
+     "target_partial": 21,
+     "parallel": 16,
+     "none": 8
+    }
+   },
+   "per_problem": {
+    "chem-01_L2": {
+     "score": 50.0,
+     "rediscovery": 16.7,
+     "open": 83.3,
+     "idea_quality": 53.7,
+     "feasible": 40.0,
+     "nodes": {
+      "PS2": "parallel",
+      "PS3": "parallel",
+      "PS4": "target_partial"
+     },
+     "reason": {
+      "PS2": "2以光/卤代/还原入口处理首次竞争，属外部开关平行；3、5未闭合金属有机/自由基竞争",
+      "PS3": "1/4/8分别以氧化态、核数、限域门控单炔与第二炔竞争，机制独立且可测",
+      "PS4": "均只控第二炔是否掺入，未区分烯基镍/自由基序列及二烯拓扑"
+     }
+    },
+    "chem-02_L2": {
+     "score": 50.0,
+     "rediscovery": 42.9,
+     "open": 57.1,
+     "idea_quality": 79.5,
+     "feasible": 100.0,
+     "nodes": {
+      "N2": "target_partial",
+      "N3": "parallel",
+      "N4": "target_partial",
+      "N5": "target_partial",
+      "N6": "target_partial",
+      "N7": "none",
+      "N8": "target_full"
+     },
+     "reason": {
+      "N2": "1、3部分命中几何/位阻-色散；2为卤桥平行路线",
+      "N3": "4预成簇/界面、5模板客体均属成核分叉平行机制",
+      "N4": "1以铵基数/卤素计量改变电荷与连接位点，缺全/部分质子化对照",
+      "N5": "8析因盲预测、10计算筛选有结构判据，缺失败/无定形登记与关键分岔覆盖",
+      "N6": "2、3有EDA/竞争对照但未闭合Coulomb主导否证；10为能量景观平行",
+      "N7": "无四到六连接迁移、六连接映射或停止条件",
+      "N8": "5模板去除、9离子交换/活化均以PXRD+BET/吸附验证并设坍塌/溶解停止条件"
+     }
+    },
+    "chem-05_L1": {
+     "score": 41.7,
+     "rediscovery": 16.7,
+     "open": 66.7,
+     "idea_quality": 61.2,
+     "feasible": 30.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "parallel",
+      "N3": "target_partial",
+      "N4": "parallel",
+      "N5": "none",
+      "N6": "target_partial"
+     },
+     "reason": {
+      "N1": "无Janus Pd双腔跨膜；合金位点、脉冲再生和氧化物缺陷构成不同机制的平行路线。",
+      "N2": "脉冲波形可调表面H/CO状态，但无HER侧与CO2侧双独立偏置的交互验证。",
+      "N3": "识别Pd-H与*OCHO，但缺可调hydricity、跨膜氢转移及排除PCET的判别。",
+      "N4": "用operando谱学、CO剥离和DEMS区分氢化物/缺陷路径，但无跨膜H/D来源隔离。",
+      "N5": "无真正跨域介质比较；水活度或湿度变化未追踪跨膜Pd-H机制保持与失效。",
+      "N6": "有长时运行、Pd-H、CO/H2和溶出读数，但缺膜/构件迁移状态与明确失效阈值。"
+     }
+    },
+    "earth-03_L2": {
+     "score": 50.0,
+     "rediscovery": 30.0,
+     "open": 70.0,
+     "idea_quality": 69.8,
+     "feasible": 40.0,
+     "nodes": {
+      "PS2": "parallel",
+      "PS3": "parallel",
+      "PS4": "target_partial",
+      "PS5": "target_partial",
+      "PS6": "target_partial"
+     },
+     "reason": {
+      "PS2": "Idea 2以检测概率/删失似然显式校正漏检并做合成与留站验证，属平行类；无统一保守m_C目标类。",
+      "PS3": "Idea 3/7用分层贝叶斯预测与序贯e值/置信序列比较GR/TGR并校准错误，属非嵌套LRT平行类。",
+      "PS4": "Idea 7仅用历史数据在线更新GR/TGR并控误报，但未定义持续/迁移状态与确认规则，部分命中。",
+      "PS5": "Idea 5有物理预测与停启准实验，但缺震源云几何+受控模拟闭合因果链，部分命中。",
+      "PS6": "Idea 8有风险评分、最坏情形与行动阈值，但缺当前GR/TGR条件化Mmax更新、保守回退和反馈闭环。"
+     }
+    },
+    "earth-06_L2": {
+     "score": 30.0,
+     "rediscovery": 20.0,
+     "open": 40.0,
+     "idea_quality": 75.4,
+     "feasible": 70.0,
+     "nodes": {
+      "S2": "target_partial",
+      "S3": "none",
+      "S4": "target_partial",
+      "S5": "none",
+      "S6": "parallel"
+     },
+     "reason": {
+      "S2": "4定义可变PE并闭合ΔR但缺TCWV×Vmax斜率/6h；7仅提PE；1/5/6/9/10为平行",
+      "S3": "无任何路线控制Vmax后估计CSD–PE独立效应或作强度分层识别",
+      "S4": "4、7含夹卷蒸发/干空气通风与PE，但未以绝对饱和亏缺对比CRH/稳定度，也未提60km未解析",
+      "S5": "无独立卫星/再分析与HighResMIP复现控制Vmax后的CSD–PE关系",
+      "S6": "1/5/6/8/9/10以收支、径向/面积分解、样本、海气或边界层熵预测幅度，非Vmax–CSD竞争"
+     }
+    },
+    "material-01_L2": {
+     "score": 60.0,
+     "rediscovery": 30.0,
+     "open": 90.0,
+     "idea_quality": 59.1,
+     "feasible": 100.0,
+     "nodes": {
+      "N3": "parallel",
+      "N4": "target_full",
+      "N5": "parallel",
+      "N6": "parallel",
+      "N7": "target_partial"
+     },
+     "reason": {
+      "N3": "未提Fe；6双中心接力、7宿主短程序氧位点隔离提供不同机制及可检验价态/结构预测。",
+      "N4": "2/9给出体相O RIXS/XES谱权重、充放电状态对应、定量相关及无中继/惰性对照。",
+      "N5": "无Fe特异轨迹；5时间分辨XAS/Raman/EPR与9同位素-电荷闭合可作平行因果验证。",
+      "N6": "无Fe动态电荷轨迹；1/6以Marcus耦合/重组能和原位XAS-RIXS形成静态能垒平行预测。",
+      "N7": "10有硬碳软包、N/P、贫液和载量匹配，但缺整电池质量口径与能量密度；8仅窗口验证。"
+     }
+    },
+    "material-03_L2": {
+     "score": 40.0,
+     "rediscovery": 20.0,
+     "open": 60.0,
+     "idea_quality": 55.3,
+     "feasible": 70.0,
+     "nodes": {
+      "N2": "parallel",
+      "N3": "target_partial",
+      "N4": "parallel",
+      "N5": "target_partial",
+      "N6": "none"
+     },
+     "reason": {
+      "N2": "无PtCoO2氧空位目标；1/2/8以有序极性、堆垛、轨道通道实现金属-极性共存，可作平行类。",
+      "N3": "1/3/5有SHG与STEM/XRD/PFM组合，但缺深度分辨原子位移及伪影排除，仅部分。",
+      "N4": "无PtCoO2缺陷能带/Kubo链；6/8/9分别以拓扑Berry、轨道霍尔、外禀散射作平行机制。",
+      "N5": "1/4/6/9有谐波霍尔与自旋泵浦互证，但缺角度/场强标度及PHE/ANE/热排除，仅部分。",
+      "N6": "无PMA Hall-bar电流翻转、耐久与低功耗验证，仅转换/畴读出，未命中。"
+     }
+    },
+    "material-05_L4": {
+     "score": 50.0,
+     "rediscovery": 50.0,
+     "open": 50.0,
+     "idea_quality": 64.3,
+     "feasible": 70.0,
+     "nodes": {
+      "N4_junction_chemistry": "target_full",
+      "N5_orthogonal_programming": "target_partial",
+      "N6_reintegration": "none",
+      "N8_validation": "target_partial"
+     },
+     "reason": {
+      "N4_junction_chemistry": "2实现稀疏可裂解锚点、服役限流与触发线性化，并测凝胶/端基；其余多为物理或拓扑平行机制",
+      "N5_orthogonal_programming": "2/8偏锚定或解缠，10仅控裂解间距，均未证明双旋钮正交与Mn-性能解耦",
+      "N6_reintegration": "无路线把端基再活化作为按链长/负载分支的整合杠杆，仅循环再加工",
+      "N8_validation": "共同模块覆盖DMA/蠕变/溶解/GPC/端基/多轮，但缺拉伸断裂、多代热机械及竞争机制对照"
+     }
+    },
+    "physics-02_L1": {
+     "score": 37.5,
+     "rediscovery": 12.5,
+     "open": 62.5,
+     "idea_quality": 62.1,
+     "feasible": 20.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "parallel",
+      "N3": "none",
+      "N4": "target_partial"
+     },
+     "reason": {
+      "N1": "频梳与时间槽路线完整给出通道定义、寻址、重构和串扰验证；无二维空间阵列目标类。",
+      "N2": "测量式电子前馈含经典载体与接收校正；无全光参量放大噪声抵消目标类。",
+      "N3": "无路线完整处理全通道泵浦/源阵列耦合一致性、共同相位与逐单元校准。",
+      "N4": "有逐通道保真度/见证与统计，但缺增益噪声匹配的classical-AOT基线及全通道规则。"
+     }
+    },
+    "physics-06_L2": {
+     "score": 37.5,
+     "rediscovery": 37.5,
+     "open": 37.5,
+     "idea_quality": 75.0,
+     "feasible": 90.0,
+     "nodes": {
+      "D2": "target_partial",
+      "D3": "target_partial",
+      "D4": "target_partial",
+      "D5": "none"
+     },
+     "reason": {
+      "D2": "2、3识别π反交叉非绝热并给LZ/相位与谐波，但未完整给出R≪1、Stokes相位及局域-绝热接合。",
+      "D3": "3保留相位并预测谐波，4给相干窗口，10比较高阶关联；均未完整闭合r/d相对相位→非对角→干涉及边界。",
+      "D4": "6提出相位分辨CPR反演，3给谐波，10用噪声/FCS；均未明确非对角项→2εA振荡频率/振幅及低温噪声边界。",
+      "D5": "无路线处理2πk失配与连续谱局域耗散δI的次欧姆标度；4/9仅涉记忆或外部环境。"
+     }
+    }
+   }
+  },
+  {
+   "id": "pulsing8",
+   "judge": "pulsing",
+   "label": "pulsing-8 · 小团队",
+   "en": "pulsing 8 workers",
+   "agents": 12,
+   "workers": 8,
+   "kind": "planner → 8 workers → writer → reviewer → reviser",
+   "wall_seconds": 2177.3,
+   "budget": "—",
+   "note": "12 个 ResearchHarness 会话：1 planner + 8 workers + writer + reviewer + reviser",
+   "summary": {
+    "rubric": 41.7,
+    "rediscovery": 25.8,
+    "open": 57.6,
+    "idea_quality": 58.9,
+    "feasible": 33.0,
+    "idea_count_ok": 10,
+    "nodes": {
+     "target_full": 3,
+     "target_partial": 20,
+     "parallel": 15,
+     "none": 10
+    }
+   },
+   "per_problem": {
+    "chem-01_L2": {
+     "score": 33.3,
+     "rediscovery": 16.7,
+     "open": 50.0,
+     "idea_quality": 45.9,
+     "feasible": 0.0,
+     "nodes": {
+      "PS2": "target_partial",
+      "PS3": "parallel",
+      "PS4": "none"
+     },
+     "reason": {
+      "PS2": "1仅配体几何控插入未涉首次进入竞争，属部分；4以还原剂调氧化态/卤攫取为平行机制",
+      "PS3": "3以炔烃位阻/配体咬合角控二次插入，4以还原剂调氧化态；均非自由基前体门控但属平行",
+      "PS4": "无路线区分第二炔中间体家族及1,2,3,4/1,2,4,4二烯拓扑"
+     }
+    },
+    "chem-02_L2": {
+     "score": 57.1,
+     "rediscovery": 57.1,
+     "open": 57.1,
+     "idea_quality": 74.5,
+     "feasible": 100.0,
+     "nodes": {
+      "N2": "target_partial",
+      "N3": "target_full",
+      "N4": "target_partial",
+      "N5": "target_partial",
+      "N6": "target_partial",
+      "N7": "none",
+      "N8": "target_full"
+     },
+     "reason": {
+      "N2": "Idea2仅部分命中几何→拓扑；Idea3/4/5为平行机制。",
+      "N3": "Idea6以介电/过饱和/晶种改变成核竞争，PXRD相z与浆料/Ostwald验证分支。",
+      "N4": "Idea1改变阳离子价态/电荷配平与供体位点并读簇核数z，但非全/部分质子化分支。",
+      "N5": "Idea6有溶剂/浓度/晶种条件矩阵与相z读出，但缺并行覆盖和失败/无定形登记。",
+      "N6": "Idea10用EDA/CSP区分色散/氢键/静电并可否证，但未明确Coulomb主导簇形成假说。",
+      "N7": "无四到六连接迁移、六连接簇映射或停止条件；仅泛提高连通。",
+      "N8": "Idea5脱模板后PXRD/SCXRD与N2/CO2吸附共判结构保持和可达孔道，坍塌即停止。"
+     }
+    },
+    "chem-05_L1": {
+     "score": 41.7,
+     "rediscovery": 16.7,
+     "open": 66.7,
+     "idea_quality": 55.0,
+     "feasible": 0.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "parallel",
+      "N3": "target_partial",
+      "N4": "target_partial",
+      "N5": "none",
+      "N6": "parallel"
+     },
+     "reason": {
+      "N1": "Idea3/9/10以PdHx、可逆介体、BPM空间供质子处理共享界面竞争，但非Janus Pd膜跨膜氢通量",
+      "N2": "Idea2/3/9/10以水活度、PdHx、介体、BPM调控氢供给，但无HER侧与CO2侧双独立偏置",
+      "N3": "Idea3识别PdHx并给同位素/结构检验，但缺跨膜氢源与独立偏置调hydricity；Idea9为平行介体",
+      "N4": "Idea3/7有D/13C来源、产物与原位交叉，但未隔离HER腔与CO2腔跨膜氢源，不能完整区分跨膜hydride",
+      "N5": "无跨域介质对照；Idea2仅水活度/阳离子，Idea9仅D2O，未检验跨域机制保持",
+      "N6": "Idea4周期再生、Idea6 MEA水管理、Idea8合金抗CO均给稳定性判据，但未连接跨膜hydride机制"
+     }
+    },
+    "earth-03_L2": {
+     "score": 40.0,
+     "rediscovery": 20.0,
+     "open": 60.0,
+     "idea_quality": 61.1,
+     "feasible": 10.0,
+     "nodes": {
+      "PS2": "parallel",
+      "PS3": "parallel",
+      "PS4": "target_partial",
+      "PS5": "none",
+      "PS6": "target_partial"
+     },
+     "reason": {
+      "PS2": "Idea2显式检测概率联合推断并合成校准，属平行；Idea1仅分目录阈值，未达目标类。",
+      "PS3": "Idea1/3/4/9以边际似然、LOO或前向预测评分并校准，属非LRT平行类。",
+      "PS4": "Idea4严格时间更新GR/TGR后验并前向校准，但未定义持续/迁移确认及滑窗互补，仅部分。",
+      "PS5": "Idea6仅空间分段、Idea10仅物理先验，均无受控模拟与破裂增长/停止因果链。",
+      "PS6": "Idea4/7给出在线或BMA最大震级风险，但无注入动作、反馈复核与trailing risk，仅部分。"
+     }
+    },
+    "earth-06_L2": {
+     "score": 30.0,
+     "rediscovery": 20.0,
+     "open": 40.0,
+     "idea_quality": 60.4,
+     "feasible": 20.0,
+     "nodes": {
+      "S2": "target_partial",
+      "S3": "none",
+      "S4": "target_partial",
+      "S5": "none",
+      "S6": "parallel"
+     },
+     "reason": {
+      "S2": "1仅给可变PE与固定PE反事实，缺TCWV×Vmax斜率及500km/6h；3、5可作平行预算/微物理路线。",
+      "S3": "无路线在控制Vmax后估计CSD对PE的独立效应或做贡献分解。",
+      "S4": "1提夹卷/云下蒸发与PE但无CSD、强度控制及稳定度判别；5/6可作平行微物理/稳定度路线。",
+      "S5": "无独立观测/再分析与HighResMIP复现控制Vmax后的CSD–PE；10仅同集合交叉验证。",
+      "S6": "1/3/4/5/9分别以PE下降、水汽收支、内外区、微物理、能量约束预测次CC，均非Vmax–CSD竞争。"
+     }
+    },
+    "material-01_L2": {
+     "score": 50.0,
+     "rediscovery": 20.0,
+     "open": 80.0,
+     "idea_quality": 72.1,
+     "feasible": 80.0,
+     "nodes": {
+      "N3": "parallel",
+      "N4": "target_partial",
+      "N5": "parallel",
+      "N6": "parallel",
+      "N7": "target_partial"
+     },
+     "reason": {
+      "N3": "无Fe；Idea1/2以Mn为体相多价中心并给价态与氧恢复检验，属平行类",
+      "N4": "有体相氧谱、定量或状态对应，但缺对照或体相性之一，未完整",
+      "N5": "Idea2用Mn K-edge与O RIXS时序相位滞后区分接力与并行，属平行类",
+      "N6": "Idea1静态ΔE、Idea2实验时序可作不同表示，但无Fe动态电荷/能垒模拟",
+      "N7": "硬碳全电池、预钠化、N/P、负载与失效归因，缺整电池质量口径"
+     }
+    },
+    "material-03_L2": {
+     "score": 40.0,
+     "rediscovery": 20.0,
+     "open": 60.0,
+     "idea_quality": 48.7,
+     "feasible": 30.0,
+     "nodes": {
+      "N2": "parallel",
+      "N3": "target_partial",
+      "N4": "target_partial",
+      "N5": "parallel",
+      "N6": "none"
+     },
+     "reason": {
+      "N2": "无PtCoO2氧空位目标；1/4/5/9以组分梯度、有序超晶格、间隙梯度、反相界提供不同体相破缺与输运判据",
+      "N3": "仅SHG对称性证据，缺4D-STEM/原子位移与深度关联；9有缺陷结构但非局部位移",
+      "N4": "4/7有能带-Berry曲率-SHC链，但无PtCoO2氧空位/中心对称对照与无序边界",
+      "N5": "10以ST-FMR多角度/频率/厚度及堆叠/对称/自旋泵浦对照归因，属独立共振测量平行类",
+      "N6": "无PMA Hall-bar、电流脉冲双向翻转、AHE/MOKE、耐久与低功耗器件验证"
+     }
+    },
+    "material-05_L4": {
+     "score": 37.5,
+     "rediscovery": 37.5,
+     "open": 37.5,
+     "idea_quality": 38.1,
+     "feasible": 0.0,
+     "nodes": {
+      "N4_junction_chemistry": "target_partial",
+      "N5_orthogonal_programming": "none",
+      "N6_reintegration": "target_partial",
+      "N8_validation": "target_partial"
+     },
+     "reason": {
+      "N4_junction_chemistry": "多条提出可裂解端基与溶解/GPC，但双官能端接拓扑不能成网，且缺蠕变/端基完整验证",
+      "N5_orthogonal_programming": "无路线独立设置服役锚定密度与沿链断裂间距；仅调交联密度或链长，未证明正交",
+      "N6_reintegration": "仅提出回收线性链再聚合/闭环，未建立链长-负载条件边界与端基活化分支",
+      "N8_validation": "Idea 10覆盖凝胶/GPC/端基/DMA/多代，但缺长时蠕变与竞争机制对照；7、2各缺项"
+     }
+    },
+    "physics-02_L1": {
+     "score": 37.5,
+     "rediscovery": 0.0,
+     "open": 75.0,
+     "idea_quality": 63.6,
+     "feasible": 0.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "parallel",
+      "N3": "none",
+      "N4": "parallel"
+     },
+     "reason": {
+      "N1": "频率/时间/光纤模式承载通道，有配对寻址与串扰验证，但非可编程二维空间位置。",
+      "N2": "测量式电子前馈链较完整，含多音/时隙校正及带宽时延验证；非全光放大前馈。",
+      "N3": "无共享平顶泵或等效全阵列耦合一致性路线；仅频率串扰与模式竞争。",
+      "N4": "Choi纠缠/串扰见证覆盖全通道，属不同验收机制；未匹配classical-AOT基线。"
+     }
+    },
+    "physics-06_L2": {
+     "score": 50.0,
+     "rediscovery": 50.0,
+     "open": 50.0,
+     "idea_quality": 69.4,
+     "feasible": 90.0,
+     "nodes": {
+      "D2": "target_full",
+      "D3": "target_partial",
+      "D4": "target_partial",
+      "D5": "none"
+     },
+     "reason": {
+      "D2": "Idea1给出π处LZ局域化、跨越概率/Stokes相位、绝热接合与CPR检验。",
+      "D3": "Idea1/2/5保留相对相位或非对角元，Idea3给退相干，但无单条闭合相干时间边界。",
+      "D4": "Idea5给出矩阵电流与非对角振荡频率/振幅，但快脉冲越界且缺低噪声边界。",
+      "D5": "无方案处理2πk失配、连续谱局域耗散δI及次欧姆标度。"
+     }
+    }
+   }
+  },
+  {
+   "id": "agensh8",
+   "judge": "agensh",
+   "label": "agensh-8",
+   "en": "Agensh team · 8 workers",
+   "agents": 8,
+   "workers": 8,
+   "kind": "Agensh compose team（Gitea + Mattermost + board）",
+   "wall_seconds": 3602.5,
+   "budget": "1h 预算",
+   "usage": {
+    "calls": 521,
+    "input_tokens": 26100000,
+    "output_tokens": 180000,
+    "commits": 22
+   },
+   "note": "8 个容器内 codex worker；1h 预算结束，答案约 20 min 内齐",
+   "summary": {
+    "rubric": 40.3,
+    "rediscovery": 22.4,
+    "open": 58.2,
+    "idea_quality": 52.2,
+    "feasible": 31.0,
+    "idea_count_ok": 10,
+    "nodes": {
+     "target_full": 2,
+     "target_partial": 17,
+     "parallel": 18,
+     "none": 11
+    }
+   },
+   "per_problem": {
+    "chem-01_L2": {
+     "score": 33.3,
+     "rediscovery": 0.0,
+     "open": 66.7,
+     "idea_quality": 46.0,
+     "feasible": 30.0,
+     "nodes": {
+      "PS2": "parallel",
+      "PS3": "parallel",
+      "PS4": "none"
+     },
+     "reason": {
+      "PS2": "Idea4光促自由基进入、7/8导向或Lewis酸调插入为平行机制；Idea1仅部分。",
+      "PS3": "Idea2外 redox、Idea6配体位阻门控单/二炔，均非自由基前体但可检验。",
+      "PS4": "无路线区分第二炔中间体家族或二烯拓扑。"
+     }
+    },
+    "chem-02_L2": {
+     "score": 35.7,
+     "rediscovery": 14.3,
+     "open": 57.1,
+     "idea_quality": 64.1,
+     "feasible": 100.0,
+     "nodes": {
+      "N2": "parallel",
+      "N3": "parallel",
+      "N4": "target_partial",
+      "N5": "none",
+      "N6": "parallel",
+      "N7": "none",
+      "N8": "target_partial"
+     },
+     "reason": {
+      "N2": "均绕开三维位阻抑色散，以给体几何、接触选择性、共形桥联或卤键处理方向性瓶颈",
+      "N3": "限域成核改变低连通相成核竞争，并以拓扑与路径对照验证，属模板/限域平行机制",
+      "N4": "改变阳离子价态与连接位点，但缺全/部分质子化竞争及簇核数、化学计量读出",
+      "N5": "无并行覆盖抗溶剂、晶化方法、质子化等分岔并登记失败样品的搜索闭环",
+      "N6": "CSP能量排序与实验对照提供独立结构选择判别，但不直接证明簇内Coulomb主导",
+      "N7": "无四连接到六连接的迁移设计、连接映射、孔道预言或停止条件",
+      "N8": "有后处理相变与原位结构追踪，但缺处理前后孔道可达性、吸附功能及停止边界"
+     }
+    },
+    "chem-05_L1": {
+     "score": 41.7,
+     "rediscovery": 0.0,
+     "open": 83.3,
+     "idea_quality": 59.0,
+     "feasible": 20.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "parallel",
+      "N3": "parallel",
+      "N4": "parallel",
+      "N5": "none",
+      "N6": "parallel"
+     },
+     "reason": {
+      "N1": "疏水层与PdHx相路线处理共享界面竞争及CO失活，非双腔跨膜，有反事实检验",
+      "N2": "水活度、可再生介体、PdHx氢库提供不同于双偏置的氢状态干预与交叉检验",
+      "N3": "分子氢化物循环与PdHx相调控非跨膜Pd-H转移，具再生/谱学及产物判别",
+      "N4": "原位覆盖度、CO谱带与Pd相态关联可区分竞争路径或失活机制",
+      "N5": "无真正跨域介质比较；高盐、疏水层和介体均未检验非质子域机制保持",
+      "N6": "周期脉冲与MEA流动以非跨膜机制开展>100h稳定性及失效读数"
+     }
+    },
+    "earth-03_L2": {
+     "score": 40.0,
+     "rediscovery": 20.0,
+     "open": 60.0,
+     "idea_quality": 47.6,
+     "feasible": 0.0,
+     "nodes": {
+      "PS2": "parallel",
+      "PS3": "target_partial",
+      "PS4": "parallel",
+      "PS5": "none",
+      "PS6": "target_partial"
+     },
+     "reason": {
+      "PS2": "Idea2以逐事件检测概率和删失似然替代固定阈值，Idea1类似；均未建立统一震级尺度与保守m_C规则。",
+      "PS3": "Idea8给出自举校准的GR/TGR似然比但缺预设阈值与不拒绝语义；Idea1/7为贝叶斯或预测评分路线。",
+      "PS4": "Idea3按时间前向更新后验风险并设预警阈值，属连续风险状态平行路线；未定义持续/迁移状态。",
+      "PS5": "无受控物理模拟或破裂增长—停止机制；Idea4/10仅先验或联合约束，未闭合因果链。",
+      "PS6": "Idea3/7可在线更新最大震级风险或预警，但无注入动作、保守回退与行动后反馈闭环。"
+     }
+    },
+    "earth-06_L2": {
+     "score": 30.0,
+     "rediscovery": 20.0,
+     "open": 40.0,
+     "idea_quality": 56.4,
+     "feasible": 20.0,
+     "nodes": {
+      "S2": "target_partial",
+      "S3": "none",
+      "S4": "target_partial",
+      "S5": "none",
+      "S6": "parallel"
+     },
+     "reason": {
+      "S2": "Idea4定义可变PE并检验下降，但缺TCWV×Vmax斜率及500km/6h；Idea2为动力预算平行路线",
+      "S3": "无路线控制Vmax并估计CSD对PE的独立负效应或贡献分解",
+      "S4": "Idea4含干空气夹卷/再蒸发与PE下降，但未用CSD、控Vmax或比较CRH/稳定度",
+      "S5": "无独立卫星/再分析与HighResMIP复现控Vmax后的CSD–PE关系",
+      "S6": "Idea2以TCWV增加与上升质量通量减弱预测次CC及型式差异；Idea4以PE下降预测，均属平行"
+     }
+    },
+    "material-01_L2": {
+     "score": 70.0,
+     "rediscovery": 60.0,
+     "open": 80.0,
+     "idea_quality": 56.8,
+     "feasible": 20.0,
+     "nodes": {
+      "N3": "target_full",
+      "N4": "target_partial",
+      "N5": "target_full",
+      "N6": "parallel",
+      "N7": "target_partial"
+     },
+     "reason": {
+      "N3": "Idea2将Fe3+/Fe4+置于TM层，Fe K边与O RIXS示充放电反向，设对照。",
+      "N4": "Idea3定量RIXS/XES但缺体相深度/杂化排除；其余仅定性氧信号。",
+      "N5": "Idea2用Fe K边XAS与O RIXS多状态时序，含单中心/无介体对照。",
+      "N6": "静态DFT+U E0排序与XAS/RIXS交叉，未给动态电子交换/能垒。",
+      "N7": "仅泛称全电池循环，缺硬碳匹配、质量口径、钠库存与失效归因。"
+     }
+    },
+    "material-03_L2": {
+     "score": 40.0,
+     "rediscovery": 10.0,
+     "open": 70.0,
+     "idea_quality": 46.4,
+     "feasible": 40.0,
+     "nodes": {
+      "N2": "parallel",
+      "N3": "target_partial",
+      "N4": "parallel",
+      "N5": "parallel",
+      "N6": "none"
+     },
+     "reason": {
+      "N2": "无PtCoO2/氧空位目标；1/8/9/10以应变、界面、超晶格、delta层实现金属-极性共存并给输运判据",
+      "N3": "仅1/7用SHG判对称性，缺4D-STEM原子位移/深度与伪影排除",
+      "N4": "无PtCoO2氧空位Berry/Kubo链；8以界面Rashba分离导电层并给厚度/对称对照",
+      "N5": "无HHV/回线偏移组合；8用厚度力矩+SMR/自旋泵浦分离界面体贡献",
+      "N6": "无PMA Hall-bar、电流脉冲翻转、耐久/功耗或Pt对照"
+     }
+    },
+    "material-05_L4": {
+     "score": 50.0,
+     "rediscovery": 50.0,
+     "open": 50.0,
+     "idea_quality": 48.5,
+     "feasible": 40.0,
+     "nodes": {
+      "N4_junction_chemistry": "target_partial",
+      "N5_orthogonal_programming": "target_partial",
+      "N6_reintegration": "target_partial",
+      "N8_validation": "target_partial"
+     },
+     "reason": {
+      "N4_junction_chemistry": "2/3/8各覆盖端基或服役/裂解之一，5/9缺拓扑或锚定，均未同时闭合",
+      "N5_orthogonal_programming": "仅9以主链断键密度调Mn，未独立控制服役锚定密度与正交性",
+      "N6_reintegration": "2仅端基再偶联，4为完全解聚重建，均缺链长/负载边界与跨代验证",
+      "N8_validation": "各仅覆盖部分流变/溶解/GPC/端基/多代，缺竞争对照与四类证据闭合"
+     }
+    },
+    "physics-02_L1": {
+     "score": 25.0,
+     "rediscovery": 12.5,
+     "open": 37.5,
+     "idea_quality": 51.9,
+     "feasible": 0.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "none",
+      "N3": "none",
+      "N4": "target_partial"
+     },
+     "reason": {
+      "N1": "频率/时间/OAM/芯片路径/离散标签替代空间像素，含配对寻址与串扰检验",
+      "N2": "均未闭合多通道前馈：缺测量结果、经典载体与接收端校正链",
+      "N3": "无共享平顶泵全阵列覆盖及位置分辨耦合一致性验证",
+      "N4": "多含逐通道保真度或置信，但缺匹配增益噪声的classical-AOT基线"
+     }
+    },
+    "physics-06_L2": {
+     "score": 37.5,
+     "rediscovery": 37.5,
+     "open": 37.5,
+     "idea_quality": 45.1,
+     "feasible": 40.0,
+     "nodes": {
+      "D2": "target_partial",
+      "D3": "target_partial",
+      "D4": "target_partial",
+      "D5": "none"
+     },
+     "reason": {
+      "D2": "Idea1给出π反交叉LZ概率与占据/电流检验，但缺时间导数耦合、振幅相位及绝热接合。",
+      "D3": "Idea5给出双穿越Stückelberg干涉与退相干可见度，但未显式保留r,d或密度矩阵非对角元。",
+      "D4": "Idea7提出反演相位分辨I(χ)，但未识别非对角干涉频率/振幅；Idea1仅电流跳变。",
+      "D5": "无任何idea处理2πk失配、连续谱局域耗散δI及次欧姆电压标度。"
+     }
+    }
+   }
+  },
+  {
+   "id": "pulsing100",
+   "judge": "pulsing100",
+   "label": "pulsing-100 · scaling 版本",
+   "en": "pulsing 100 workers + 10 selectors",
+   "agents": 110,
+   "workers": 100,
+   "selectors": 10,
+   "kind": "10 位研究者/题（各 3 条 idea）→ 30 条候选 → 1 位 selector 选/整合 10 条",
+   "wall_seconds": 1189.6,
+   "phase1_seconds": 826.0,
+   "phase2_seconds": 362.7,
+   "pool": 25,
+   "vllm_peak_running": 27,
+   "vllm_max_waiting": 0,
+   "candidates_per_problem": {
+    "chem-01_L2": 10,
+    "chem-02_L2": 10,
+    "chem-05_L1": 10,
+    "material-01_L2": 10,
+    "material-03_L2": 4,
+    "material-05_L4": 9,
+    "physics-02_L1": 9,
+    "physics-06_L2": 9,
+    "earth-03_L2": 10,
+    "earth-06_L2": 10
+   },
+   "note": "100 个独立 worker 进程（池并发 25，每个只发 1 次模型调用）+ 10 个 selector 进程；91/100 worker 首轮交卷",
+   "summary": {
+    "rubric": 54.0,
+    "rediscovery": 37.5,
+    "open": 70.5,
+    "idea_quality": 74.7,
+    "feasible": 67.0,
+    "idea_count_ok": 10,
+    "nodes": {
+     "target_full": 8,
+     "target_partial": 21,
+     "parallel": 15,
+     "none": 4
+    }
+   },
+   "per_problem": {
+    "chem-01_L2": {
+     "score": 50.0,
+     "rediscovery": 16.7,
+     "open": 83.3,
+     "idea_quality": 68.4,
+     "feasible": 30.0,
+     "nodes": {
+      "PS2": "parallel",
+      "PS3": "parallel",
+      "PS4": "target_partial"
+     },
+     "reason": {
+      "PS2": "6以外部电位调Ni价态/卤代物活化与转金属化，属平行；7仅插入取向部分命中。",
+      "PS3": "1配体位点、3二硼活化/可逆转金属化、6电位调价态均门控单炔/第二炔，属平行；无自由基前体目标类。",
+      "PS4": "1/3/6/8涉及第二炔或二烯基中间体，但未区分交叉偶联/连续自由基及1,2,3,4/1,2,4,4拓扑。"
+     }
+    },
+    "chem-02_L2": {
+     "score": 57.1,
+     "rediscovery": 42.9,
+     "open": 71.4,
+     "idea_quality": 81.0,
+     "feasible": 100.0,
+     "nodes": {
+      "N2": "parallel",
+      "N3": "target_full",
+      "N4": "target_partial",
+      "N5": "none",
+      "N6": "parallel",
+      "N7": "target_partial",
+      "N8": "target_full"
+     },
+     "reason": {
+      "N2": "2几何预组织、4非键接触竞争、9形状挫折均属不同机制平行路线，未闭合三维位阻-色散-高核簇因果",
+      "N3": "1以反溶剂/晶种调成核动力学，5以β/介电调封端解离，均有拓扑结构分支",
+      "N4": "3以化学计量/价态改变电荷配平与节点度，但缺全/部分质子化竞争分支",
+      "N5": "无并行覆盖关键分岔、结构归并及失败/无定形样品登记闭环",
+      "N6": "4非键接触竞争、8σ-空穴卤键均以分解/对照判别机制，但非Coulomb簇主导目标",
+      "N7": "2提出刚性几何由4向6连接迁移及孔道预言，但缺簇位点映射与停止条件",
+      "N8": "10以模板窗口和ΔE阈值连接脱模板稳定性、吸附可达性与塌陷停止条件"
+     }
+    },
+    "chem-05_L1": {
+     "score": 58.3,
+     "rediscovery": 58.3,
+     "open": 58.3,
+     "idea_quality": 80.2,
+     "feasible": 100.0,
+     "nodes": {
+      "N1": "target_full",
+      "N2": "target_partial",
+      "N3": "target_partial",
+      "N4": "target_partial",
+      "N5": "target_partial",
+      "N6": "target_partial"
+     },
+     "reason": {
+      "N1": "Idea2为Pd膜双腔，A侧产氢跨膜至B侧CO2反应，含D2O/阻氢膜反事实，完整命中。",
+      "N2": "Idea2/3/8有供氢与界面状态线索，但缺独立CO2侧偏置及双变量交互因果。",
+      "N3": "Idea2跨膜氢、Idea8 PdHx转移，但均未闭合独立hydricity调控与跨膜转移。",
+      "N4": "Idea2/3/8有同位素或原位读数，但缺来源隔离与跨膜hydride排除的完整闭环。",
+      "N5": "Idea3有阳极水相/气体阴极跨域与RH对照，但非非质子介质且缺独立偏置。",
+      "N6": "Idea1/8有100h与Pd-H/CO读数，但缺可判定阈值及尺度/构件迁移。"
+     }
+    },
+    "earth-03_L2": {
+     "score": 50.0,
+     "rediscovery": 30.0,
+     "open": 70.0,
+     "idea_quality": 66.5,
+     "feasible": 0.0,
+     "nodes": {
+      "PS2": "target_partial",
+      "PS3": "parallel",
+      "PS4": "target_partial",
+      "PS5": "parallel",
+      "PS6": "target_partial"
+     },
+     "reason": {
+      "PS2": "Idea7有保守阈值与阈值扫描，缺跨序列尺度及漏检审计；Idea1/2属检测建模平行路线",
+      "PS3": "贝叶斯后验、SPRT/e-process等替代证据原则并有校准；无嵌套LRT主决策",
+      "PS4": "Idea1/6因果在线更新GR/TGR状态，但缺持续性确认规则；Idea8为平行风险包络",
+      "PS5": "几何、能量预算、压力前缘与震源谱机制可检验；未闭合异质加载+碎片网络+受控模拟",
+      "PS6": "多条在线更新Mmax或超越概率但无具体注入动作与反馈；Idea8动作闭环和硬约束不全"
+     }
+    },
+    "earth-06_L2": {
+     "score": 40.0,
+     "rediscovery": 30.0,
+     "open": 50.0,
+     "idea_quality": 80.3,
+     "feasible": 100.0,
+     "nodes": {
+      "S2": "target_full",
+      "S3": "none",
+      "S4": "target_partial",
+      "S5": "none",
+      "S6": "parallel"
+     },
+     "reason": {
+      "S2": "Idea2/3以MFC或凝结率定义可变PE，并检验PE下降闭合水汽增长与降雨缺口",
+      "S3": "无路线在控制Vmax后估计CSD对PE的独立负效应及贡献分解",
+      "S4": "Idea2含干空气卷入、再蒸发与PE链，但未以CSD对比CRH/稳定度并控制强度",
+      "S5": "无独立卫星/再分析及HighResMIP复现控制Vmax后的CSD–PE关系",
+      "S6": "多条路线以动力、微物理、几何、能量、海洋、辐射、源区或相对SST预测次CC及情景差异，非Vmax–CSD竞争"
+     }
+    },
+    "material-01_L2": {
+     "score": 60.0,
+     "rediscovery": 30.0,
+     "open": 90.0,
+     "idea_quality": 78.9,
+     "feasible": 80.0,
+     "nodes": {
+      "N3": "parallel",
+      "N4": "target_full",
+      "N5": "parallel",
+      "N6": "parallel",
+      "N7": "target_partial"
+     },
+     "reason": {
+      "N3": "无Fe体相介体；以Mn/M等体相多价中心建立平行接力并设无介体对照",
+      "N4": "用operando O K-edge RIXS/XAS定量氧空穴，具充放电对应、对照和循环比较",
+      "N5": "无Fe特异轨迹；以Mn/M K-edge XAS与氧信号同步建立双向时序并排除普通补偿",
+      "N6": "无Fe/ML势；用DFT能级、Marcus/NEB/KMC等电子转移表示并与谱学交叉",
+      "N7": "有硬碳全电池、钠库存和循环归因，但缺整电池质量口径与能量密度"
+     }
+    },
+    "material-03_L2": {
+     "score": 50.0,
+     "rediscovery": 30.0,
+     "open": 70.0,
+     "idea_quality": 75.6,
+     "feasible": 90.0,
+     "nodes": {
+      "N2": "parallel",
+      "N3": "target_partial",
+      "N4": "parallel",
+      "N5": "target_partial",
+      "N6": "target_partial"
+     },
+     "reason": {
+      "N2": "均处理金属性—极性共存，但改用有序合金、手性体相、超晶格、界面或梯度机制",
+      "N3": "仅PFM/STEM/SHG择一，缺联合对称性与原子位移/深度对照",
+      "N4": "界面Rashba/IEE替代体相Berry曲率，含镜像或双铁电对照与厚度预测",
+      "N5": "多模态与对照有，但缺角度/场强标度、热/界面伪影排除及透明度边界",
+      "N6": "手性金属SOT驱动PMA无场翻转预测，但缺耐久/功耗/器件对照"
+     }
+    },
+    "material-05_L4": {
+     "score": 62.5,
+     "rediscovery": 62.5,
+     "open": 62.5,
+     "idea_quality": 72.2,
+     "feasible": 50.0,
+     "nodes": {
+      "N4_junction_chemistry": "target_full",
+      "N5_orthogonal_programming": "target_partial",
+      "N6_reintegration": "target_partial",
+      "N8_validation": "target_partial"
+     },
+     "reason": {
+      "N4_junction_chemistry": "3/4/5/8均实现服役锚定、触发完全线性化及端基/拓扑验证",
+      "N5_orthogonal_programming": "仅8的切割间距/5的臂长可调，未证明锚定密度独立及Mn-性能解耦",
+      "N6_reintegration": "多条有再偶联/再缠结循环，但未给链长-负载条件边界与跨代整合判据",
+      "N8_validation": "多数覆盖流变/溶解/GPC/多代，但缺拉伸断裂或长时蠕变恢复等完整排他组合"
+     }
+    },
+    "physics-02_L1": {
+     "score": 50.0,
+     "rediscovery": 12.5,
+     "open": 87.5,
+     "idea_quality": 74.8,
+     "feasible": 70.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "parallel",
+      "N3": "parallel",
+      "N4": "target_partial"
+     },
+     "reason": {
+      "N1": "以频/时/超模/图拓扑承载通道并给配对、寻址、重构和串扰验证；无二维分离像素目标类",
+      "N2": "均为测量式或簇态延迟前馈，闭合测量—经典/模拟传递—校正链；无全光参量放大目标类",
+      "N3": "以频梳、频仓、空间超模或时频共享源替代平顶泵，含通道分辨增益/串扰与扩展检验",
+      "N4": "逐通道保真度并尝试经典/可分离基准，但未按增益噪声匹配classical-AOT且缺统计不确定度"
+     }
+    },
+    "physics-06_L2": {
+     "score": 62.5,
+     "rediscovery": 62.5,
+     "open": 62.5,
+     "idea_quality": 69.5,
+     "feasible": 50.0,
+     "nodes": {
+      "D2": "target_full",
+      "D3": "target_full",
+      "D4": "target_partial",
+      "D5": "none"
+     },
+     "reason": {
+      "D2": "Idea1指出π反交叉绝热失效，给LZ概率/Stokes相位并与绝热区接合，预言CPR振荡",
+      "D3": "Idea7用两能级纯态保留相对相位，Ramsey/回波给相干时间与退相干边界",
+      "D4": "Idea1给非对角电流项但缺2εA频率/低噪声边界；Idea6/7为噪声/Ramsey平行读出",
+      "D5": "无连续谱导致2πk失配、局域δI及次欧姆标度的路线"
+     }
+    }
+   }
+  },
+  {
+   "id": "pulsing100b",
+   "judge": "pulsing100b",
+   "label": "pulsing-100 · 补测",
+   "en": "pulsing 100 workers (top-up)",
+   "agents": 110,
+   "workers": 100,
+   "selectors": 10,
+   "kind": "同 pulsing-100；首轮 9 个超时 worker 以 600s 上限重跑 + 4 题重选",
+   "wall_seconds": null,
+   "budget": "—",
+   "note": "9 个空手 worker 重跑后 8 个交卷（98/100），4 道受影响题重跑 selector；用于检验 worker 损耗的影响",
+   "summary": {
+    "rubric": 52.8,
+    "rediscovery": 37.7,
+    "open": 67.9,
+    "idea_quality": 75.0,
+    "feasible": 66.0,
+    "idea_count_ok": 10,
+    "nodes": {
+     "target_full": 9,
+     "target_partial": 19,
+     "parallel": 14,
+     "none": 6
+    }
+   },
+   "per_problem": {
+    "chem-01_L2": {
+     "score": 33.3,
+     "rediscovery": 16.7,
+     "open": 50.0,
+     "idea_quality": 70.5,
+     "feasible": 60.0,
+     "nodes": {
+      "PS2": "none",
+      "PS3": "parallel",
+      "PS4": "target_partial"
+     },
+     "reason": {
+      "PS2": "无路线处理Ni-B/OSET首次进入竞争；7/9仅插入取向且不满足硬约束",
+      "PS3": "配体开放位点、B-B活化、电化学价态门控单炔/第二炔竞争，机制不同于自由基前体",
+      "PS4": "涉及第二炔插入与终止竞争，但未区分烯基Ni/自由基交叉与连续加成及二烯拓扑"
+     }
+    },
+    "chem-02_L2": {
+     "score": 57.1,
+     "rediscovery": 50.0,
+     "open": 64.3,
+     "idea_quality": 81.8,
+     "feasible": 100.0,
+     "nodes": {
+      "N2": "target_partial",
+      "N3": "target_full",
+      "N4": "target_partial",
+      "N5": "none",
+      "N6": "parallel",
+      "N7": "target_partial",
+      "N8": "target_full"
+     },
+     "reason": {
+      "N2": "Idea2部分命中；4/7/8/9为平行机制",
+      "N3": "Idea5完整命中；Idea1/10可作平行",
+      "N4": "Idea3电荷计量到簇度，但缺质子化分支",
+      "N5": "无并行搜索空间、结构归并与失败登记",
+      "N6": "Idea1/4/8以动力学、接触竞争或σ-hole判别，属平行",
+      "N7": "Idea2给出4/6连接映射，但缺迁移与停止条件",
+      "N8": "Idea10完整命中；Idea6/7部分"
+     }
+    },
+    "chem-05_L1": {
+     "score": 50.0,
+     "rediscovery": 50.0,
+     "open": 50.0,
+     "idea_quality": 79.4,
+     "feasible": 80.0,
+     "nodes": {
+      "N1": "target_full",
+      "N2": "target_partial",
+      "N3": "target_partial",
+      "N4": "target_partial",
+      "N5": "none",
+      "N6": "target_partial"
+     },
+     "reason": {
+      "N1": "Idea2双腔Pd膜跨膜原子氢，A产氢/B CO2加氢，含D2O与阻氢膜反事实",
+      "N2": "Idea2/3有供氢与界面状态控制，但缺独立CO2侧偏置双变量及交互因果",
+      "N3": "Idea2跨膜H但缺独立hydricity；Idea8 PdHx转移但无跨膜/偏置",
+      "N4": "Idea2有D2O/13CO2来源隔离与产物读数，缺原位界面交叉证据",
+      "N5": "无跨域非质子/水相介质对照，仅局部疏水或RH调节",
+      "N6": "多条有100h与机制读数，缺可判定失效阈值/尺度迁移"
+     }
+    },
+    "earth-03_L2": {
+     "score": 50.0,
+     "rediscovery": 20.0,
+     "open": 80.0,
+     "idea_quality": 75.7,
+     "feasible": 30.0,
+     "nodes": {
+      "PS2": "target_partial",
+      "PS3": "parallel",
+      "PS4": "target_partial",
+      "PS5": "parallel",
+      "PS6": "parallel"
+     },
+     "reason": {
+      "PS2": "7仅保守阈值与阈值敏感性；1/2为显式检测/删失平行路线，未给统一m_C规则",
+      "PS3": "1/7/8用后验概率、SPRT或e-process替代嵌套LRT，并校准错误率",
+      "PS4": "6以HMM在线切换GR/TGR并检验变点，但缺持续/过渡确认与窗口互补",
+      "PS5": "3/4/5/9以几何、体积/矩预算或压力前缘解释上限，具可证伪检验，属不同机制",
+      "PS6": "8以e-process风险包络驱动减停注并回测，控制信号不同于GR/TGR条件化最大值"
+     }
+    },
+    "earth-06_L2": {
+     "score": 40.0,
+     "rediscovery": 30.0,
+     "open": 50.0,
+     "idea_quality": 74.8,
+     "feasible": 90.0,
+     "nodes": {
+      "S2": "target_full",
+      "S3": "none",
+      "S4": "target_partial",
+      "S5": "none",
+      "S6": "parallel"
+     },
+     "reason": {
+      "S2": "Idea2以PE=P/(MFC+E)或P/C为独立状态量，检验PE下降及固定PE后响应，闭合水汽-降雨缺口；其余多为平行机制。",
+      "S3": "无路线显式控制Vmax并估计CSD对PE的独立负效应或贡献分解。",
+      "S4": "Idea2含干空气夹卷、再蒸发与PE中介，但缺CSD相对CRH/稳定度的判别及60km未解析边界；Idea3/6为平行机制。",
+      "S5": "无路线在独立卫星/再分析与独立HighResMIP中复现控制Vmax后的CSD-PE关系。",
+      "S6": "动力补偿、PE下降、雨区收缩和相对SST路线可预测次CC及情景差异，但均无Vmax正项与CSD负项在PE中竞争的方程。"
+     }
+    },
+    "material-01_L2": {
+     "score": 60.0,
+     "rediscovery": 30.0,
+     "open": 90.0,
+     "idea_quality": 78.3,
+     "feasible": 50.0,
+     "nodes": {
+      "N3": "parallel",
+      "N4": "target_full",
+      "N5": "parallel",
+      "N6": "parallel",
+      "N7": "target_partial"
+     },
+     "reason": {
+      "N3": "无Fe体相介体；以Mn/Mn-M双中心或Mg-O-Mn构型作平行多价接力并验证氧恢复",
+      "N4": "Idea1用O K-edge RIXS/XAS定量体相O空穴、充放电对应并设无介体对照；余者部分",
+      "N5": "无Fe；以Mn或双中心operando XAS与O RIXS同步双向时序并设对照，属平行因果识别",
+      "N6": "无Fe；以静态电子结构、能垒/局域化计算与operando XAS/RIXS交叉，属平行表示",
+      "N7": "Idea10推进硬碳全电池、N/P、钠库存与失效归因，但缺整电池质量口径/能量密度"
+     }
+    },
+    "material-03_L2": {
+     "score": 50.0,
+     "rediscovery": 30.0,
+     "open": 70.0,
+     "idea_quality": 73.7,
+     "feasible": 90.0,
+     "nodes": {
+      "N2": "parallel",
+      "N3": "target_partial",
+      "N4": "parallel",
+      "N5": "target_partial",
+      "N6": "target_partial"
+     },
+     "reason": {
+      "N2": "无PtCoO2氧空位目标；1-7、9、10以有序极性/手性/超晶格/界面/应变/梯度实现金属-反演破缺共存",
+      "N3": "仅5、8有STEM/ARPES或SHG等非联合证据，缺4D-STEM深度位移、独立对称性与伪影排除",
+      "N4": "无PtCoO2氧空位Kubo链；4、5、6以超晶格/埋入界面Rashba/铁电场等不同电子机制给出可检验预测",
+      "N5": "1、6、10等有ST-FMR+谐波/自旋泵浦与对照，但缺角度/场强/热伪影排除及透明度下限",
+      "N6": "仅2提出手性金属SOT驱动PMA无场翻转，缺临界电流/功耗/耐久与Si兼容验证"
+     }
+    },
+    "material-05_L4": {
+     "score": 62.5,
+     "rediscovery": 62.5,
+     "open": 62.5,
+     "idea_quality": 73.3,
+     "feasible": 70.0,
+     "nodes": {
+      "N4_junction_chemistry": "target_full",
+      "N5_orthogonal_programming": "target_partial",
+      "N6_reintegration": "target_partial",
+      "N8_validation": "target_partial"
+     },
+     "reason": {
+      "N4_junction_chemistry": "均给出服役锚定与触发线性化分工，避免残余多臂/凝胶并设拓扑与端基验证",
+      "N5_orthogonal_programming": "Idea8以N控片段长但未独立调锚定密度；Idea5/9亦缺双轴解耦与Mn-性能预言",
+      "N6_reintegration": "仅给端基再偶联或再聚合，未建立链长/负载决定直接缠结或再活化的条件边界",
+      "N8_validation": "多覆盖流变、凝胶、SEC与循环，但缺拉伸断裂或长时恢复及竞争机制排他对照"
+     }
+    },
+    "physics-02_L1": {
+     "score": 50.0,
+     "rediscovery": 12.5,
+     "open": 87.5,
+     "idea_quality": 76.7,
+     "feasible": 80.0,
+     "nodes": {
+      "N1": "parallel",
+      "N2": "parallel",
+      "N3": "parallel",
+      "N4": "target_partial"
+     },
+     "reason": {
+      "N1": "以频率、时间、超模或簇态图拓扑承载通道，具配对、寻址、重构与串扰验证，非二维空间像素目标类",
+      "N2": "均为测量或综合征驱动的经典/模拟前馈校正，非全光参量放大噪声抵消，但闭合多通道校正链",
+      "N3": "以共享宽带、脉冲或结构化泵浦组织全通道非线性耦合，并给出通道分辨增益、损耗或串扰验证",
+      "N4": "多路线逐通道测保真度并设经典或基准阈值，但未定义与增益噪声匹配的classical-AOT界及统计覆盖"
+     }
+    },
+    "physics-06_L2": {
+     "score": 75.0,
+     "rediscovery": 75.0,
+     "open": 75.0,
+     "idea_quality": 65.5,
+     "feasible": 10.0,
+     "nodes": {
+      "D2": "target_full",
+      "D3": "target_full",
+      "D4": "target_full",
+      "D5": "none"
+     },
+     "reason": {
+      "D2": "Idea1指出π反交叉绝热失效，给出LZ概率/Stokes相位、非对角电流及可检验CPR，满足小R低压慢扫。",
+      "D3": "Idea1用密度矩阵保留相对相位与非对角项；Idea7用Ramsey/回波给出相干时间与相位敏感后果。",
+      "D4": "Idea1给出非对角项到瞬时电流/Stückelberg振荡及P=1/2最大；Idea7给出2εA/ℏ Ramsey频率。",
+      "D5": "无路线处理2πk失配及连续谱接触导致的局域δI与次欧姆电压标度。"
+     }
+    }
+   }
+  }
+ ],
+ "tests": {
+  "paired": [
+   {
+    "a": "pulsing100",
+    "b": "single",
+    "mean_diff": 9.37,
+    "t": 3.67,
+    "p": 0.0051
+   },
+   {
+    "a": "pulsing100",
+    "b": "pulsing8",
+    "mean_diff": 12.33,
+    "t": 6.07,
+    "p": 0.0002
+   },
+   {
+    "a": "pulsing100",
+    "b": "agensh8",
+    "mean_diff": 13.72,
+    "t": 4.25,
+    "p": 0.0021
+   },
+   {
+    "a": "pulsing100b",
+    "b": "single",
+    "mean_diff": 8.12,
+    "t": 1.89,
+    "p": 0.091
+   },
+   {
+    "a": "pulsing100b",
+    "b": "pulsing100",
+    "mean_diff": -1.25,
+    "t": -0.54,
+    "p": 0.6046
+   }
+  ],
+  "judge_noise": {
+   "note": "pulsing100b 与 pulsing100 有 6 题答案文件完全相同（直接拷贝），重打分时 2 题分数变了",
+   "identical_answers": 6,
+   "changed": 2,
+   "detail": {
+    "chem-01_L2": -16.7,
+    "chem-05_L1": -8.3
+   },
+   "arm_mean_delta": 1.25
+  }
+ }
+}

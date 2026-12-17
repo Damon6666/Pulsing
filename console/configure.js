@@ -32,6 +32,7 @@
   };
 
   const TASK_HINTS = {
+    "pulsing/science-scaling": "物质科学 10 题 · 每题 10 条 idea · rubric 分：单 agent 44.7 → 100 agents 54.0（+9.3, p=0.005）",
     "pulsing/scaling-simple": "80,000 个单元 · 800,000 个一行函数 · 单 agent 0.6% → 1,024 个 agent 74.9%（122 倍）",
     "pulsing/scaling-hard": "60,000 个单元 · 30 个多步模板 · 单 agent 0.5% → 1,024 个 agent 83.3%（172 倍）",
     "commit0/sqlparse": "408/463 on the reference run · hidden acceptance suite",
@@ -40,6 +41,7 @@
   };
 
   const TASK_LABELS = {
+    "pulsing/science-scaling": "科学创意生成 · 10 题 · 1 → 100 agents",
     "pulsing/scaling-simple": "简单版 · 80,000 个单元",
     "pulsing/scaling-hard": "多步推理版 · 60,000 个单元",
     "commit0/sqlparse": "commit0 / sqlparse",
@@ -48,17 +50,25 @@
   };
 
   const TASK_DESCS = {
+    "pulsing/science-scaling": "物质科学 10 题：每题给 1 个研究问题，要求 10 条研究 idea，同一 rubric 判分。100 个 agent = 每题 10 位独立研究者（各出 3 条）+ 1 位 selector；单 agent 44.7 → pulsing-100 54.0（p = 0.005）。8 个 agent 没有收益（41.7 / 40.3）。",
     "pulsing/scaling-simple": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试（不过带报错重试一次）。单 agent 0.6% → 1,024 个 agent 74.9%。",
     "pulsing/scaling-hard": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试。单 agent 0.5% → 1,024 个 agent 83.3%。",
   };
 
-  // the two scaling tasks run on the pool mode and launch into the scaling demo page (scale.html)
+  // the scaling tasks run on the pool mode and launch into their scaling demo page
+  // (scale.html for the two unit tasks, science.html for the ms10 science-idea task)
   const SCALING_TASK = {
+    "pulsing/science-scaling": "science",
     "pulsing/scaling-simple": "easy",
     "pulsing/scaling-hard": "hard",
   };
-  // the scaling tasks were measured at six agent counts only — the TEAM list offers exactly those
-  const SCALING_LEVELS = [1, 8, 64, 256, 512, 1024];
+  // the scaling tasks were measured at fixed agent counts only — the TEAM list offers exactly those
+  const SCALING_LEVELS_BY_TASK = {
+    "pulsing/science-scaling": [1, 8, 100],
+    "pulsing/scaling-simple": [1, 8, 64, 256, 512, 1024],
+    "pulsing/scaling-hard": [1, 8, 64, 256, 512, 1024],
+  };
+  const levelsFor = (task) => SCALING_LEVELS_BY_TASK[task] || [1, 8, 64, 256, 512, 1024];
   const TEAM_LEVELS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
   function teamLabel(n) {
@@ -66,6 +76,7 @@
   }
 
   const QUICK_TITLES = {
+    "pulsing/science-scaling": "科学创意生成：10 题，1 → 100 个 agent。",
     "pulsing/scaling-simple": "简单版：80,000 个单元，1,024 个 agent。",
     "pulsing/scaling-hard": "多步推理版：60,000 个单元，1,024 个 agent。",
     "commit0/sqlparse": "SQL parser, as a team.",
@@ -74,6 +85,7 @@
   };
 
   const QUICK_REFS = {
+    "pulsing/science-scaling": "54.0 vs 44.7 @ 100 agents",
     "pulsing/scaling-simple": "74.9% @ 1,024 agents",
     "pulsing/scaling-hard": "83.3% @ 1,024 agents",
     "commit0/sqlparse": "408/463 reference",
@@ -105,9 +117,14 @@
     cfg.strategy = query.get("strategy");
   }
   if (SCALING_TASK[cfg.task]) {
-    cfg.workers = Number(cfg.workers) || 1024;
-    if (!SCALING_LEVELS.includes(cfg.workers)) cfg.workers = 1024;
-    if (!["15m", "1h", "6h"].includes(cfg.budget)) cfg.budget = "15m";
+    const lv = levelsFor(cfg.task);
+    cfg.workers = Number(cfg.workers) || lv[lv.length - 1];
+    if (!lv.includes(cfg.workers)) cfg.workers = lv[lv.length - 1];
+    if (cfg.task === "pulsing/science-scaling") {
+      if (!["2h", "6h", "12h"].includes(cfg.budget)) cfg.budget = "2h";
+    } else if (!["15m", "2h", "6h", "12h"].includes(cfg.budget)) {
+      cfg.budget = "15m";
+    }
     if (cfg.strategy !== "pool") cfg.strategy = "pool";
   } else {
     if (cfg.strategy === "pool") cfg.strategy = "board";
@@ -118,9 +135,10 @@
   // a task change brings its own topology / team / budget defaults
   function applyTaskDefaults() {
     if (SCALING_TASK[cfg.task]) {
+      const lv = levelsFor(cfg.task);
       cfg.strategy = "pool";
-      cfg.workers = 1024;
-      cfg.budget = "15m";
+      cfg.workers = lv[lv.length - 1];
+      cfg.budget = cfg.task === "pulsing/science-scaling" ? "2h" : "15m";
     } else {
       if (cfg.strategy === "pool") cfg.strategy = "board";
       cfg.workers = 8;
@@ -164,7 +182,7 @@
   function syncTeamOptions() {
     const select = $('.quick-select[data-quick="team"]');
     if (!select) return;
-    const values = SCALING_TASK[cfg.task] ? SCALING_LEVELS : TEAM_LEVELS;
+    const values = SCALING_TASK[cfg.task] ? levelsFor(cfg.task) : TEAM_LEVELS;
     const current = Array.from(select.options).map((o) => Number(o.value));
     if (current.length !== values.length || current.some((v, i) => v !== values[i])) {
       select.innerHTML = "";
@@ -356,7 +374,9 @@
       if (field === "task") { cfg.task = value; applyTaskDefaults(); }
       else if (field === "harness") cfg.harness = value;
       else if (field === "topology") cfg.strategy = value;
-      else if (field === "team") cfg.workers = SCALING_TASK[cfg.task] ? Number(value) || 1024 : Number(value) || 8;
+      else if (field === "team") cfg.workers = SCALING_TASK[cfg.task]
+        ? (Number(value) || levelsFor(cfg.task).slice(-1)[0])
+        : Number(value) || 8;
       else if (field === "budget") cfg.budget = value;
       refresh();
     });
@@ -433,9 +453,12 @@
     button.classList.add("running");
     button.querySelector(".start-label").textContent = "Launching…";
     $$("#quickLaunch, #launch, [data-launch]").forEach((el) => { el.disabled = true; });
-    const lvl = [1, 8, 64, 256, 512, 1024].includes(Number(cfg.workers)) ? Number(cfg.workers) : 1024;
+    const levels = levelsFor(cfg.task);
+    const lvl = levels.includes(Number(cfg.workers)) ? Number(cfg.workers) : levels[levels.length - 1];
     const target = SCALING_TASK[cfg.task]
-      ? `scale.html?task=${SCALING_TASK[cfg.task]}&level=${lvl}`
+      ? (cfg.task === "pulsing/science-scaling"
+        ? `science.html?level=${lvl}`
+        : `scale.html?task=${SCALING_TASK[cfg.task]}&level=${lvl}`)
       : "console.html?launch=1";
     setTimeout(() => {
       location.href = target;
