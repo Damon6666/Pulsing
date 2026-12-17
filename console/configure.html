@@ -47,14 +47,14 @@
         <section class="quick-case" id="quickCase">
           <div class="quick-top">
             <span class="quick-badge">QUICK START</span>
-            <span class="quick-ref" id="quickRef">408/463 reference</span>
+            <span class="quick-ref" id="quickRef">54.0 vs 44.7 @ 100 agents</span>
           </div>
-          <h2 id="quickTitle">SQL parser, as a team.</h2>
-          <p id="quickDesc">A shared board is the work list. Workers claim items, finish with evidence, and a lease that runs out puts the item back for someone else.</p>
+          <h2 id="quickTitle">科学创意生成：10 题，1 → 100 个 agent。</h2>
+          <p id="quickDesc">物质科学 10 题：每题给 1 个研究问题，要求 10 条研究 idea，同一 rubric 判分。100 个 agent = 每题 10 位独立研究者（各出 3 条）+ 1 位 selector；单 agent 44.7 → pulsing-100 54.0（p = 0.005）。</p>
           <dl class="quick-facts">
             <div class="quick-pick">
               <dt>TASK</dt>
-              <dd><span id="quickTask" aria-hidden="true">commit0 / sqlparse</span></dd>
+              <dd><span id="quickTask" aria-hidden="true">科学创意生成 · 10 题 · 1 → 100 agents</span></dd>
               <select class="quick-select" data-quick="task" aria-label="Task">
                 <option value="pulsing/science-scaling">科学创意生成 · 10 题 · 1 → 100 agents</option>
                 <option value="pulsing/scaling-simple">简单版 · 80,000 个单元</option>
@@ -74,7 +74,7 @@
             </div>
             <div class="quick-pick">
               <dt>MODEL</dt>
-              <dd><span id="quickModel" aria-hidden="true">Not configured</span></dd>
+              <dd><span id="quickModel" aria-hidden="true">deepseek-v4.1-flash · 默认</span></dd>
               <select class="quick-select" data-quick="model" aria-label="Model">
                 <option value="" disabled selected>Set model…</option>
                 <option value="__custom__">Add or edit model…</option>
@@ -82,7 +82,7 @@
             </div>
             <div class="quick-pick">
               <dt>TOPOLOGY</dt>
-              <dd><span id="quickTopology" aria-hidden="true">Board / Emergent</span></dd>
+              <dd><span id="quickTopology" aria-hidden="true">Pool / Scaling</span></dd>
               <select class="quick-select" data-quick="topology" aria-label="Team topology">
                 <option value="pool">Pool / Scaling (1 → 1,024)</option>
                 <option value="board">Board / Emergent</option>
@@ -96,7 +96,7 @@
             </div>
             <div class="quick-pick">
               <dt>BUDGET</dt>
-              <dd><span id="quickBudget" aria-hidden="true">6h</span></dd>
+              <dd><span id="quickBudget" aria-hidden="true">2h</span></dd>
               <select class="quick-select" data-quick="budget" aria-label="Budget">
                 <option value="15m">15 min</option>
                 <option value="2h">2h</option>
@@ -131,8 +131,8 @@
             <div><b>Task</b><small>What the team works on</small></div>
           </div>
           <div class="chips cfg-tasks" id="tasks">
-            <button data-task="pulsing/science-scaling">科学创意生成 · ms10（1 → 100 agents）</button>
-            <button class="active" data-task="pulsing/scaling-simple">简单版 · 80,000 个单元</button>
+            <button class="active" data-task="pulsing/science-scaling">科学创意生成 · ms10（1 → 100 agents）</button>
+            <button data-task="pulsing/scaling-simple">简单版 · 80,000 个单元</button>
             <button data-task="pulsing/scaling-hard">多步推理版 · 60,000 个单元</button>
             <button data-task="commit0/sqlparse">commit0 / sqlparse</button>
             <button data-task="programbench/tinycc">ProgramBench / tinycc</button>
@@ -307,19 +307,19 @@
         <div class="cfg-preview">
           <div class="preview-head">
             <span class="micro">RUN PREVIEW</span>
-            <span class="preview-badge" id="previewBadge">EMERGENT</span>
+            <span class="preview-badge" id="previewBadge">POOL</span>
           </div>
-          <h2 id="previewStrategy">Board / Emergent</h2>
-          <p id="previewDesc">A shared board is the work list. Workers claim items, finish with evidence, and a lease that runs out puts the item back for another worker.</p>
+          <h2 id="previewStrategy">Pool / Scaling</h2>
+          <p id="previewDesc">Pooled mode: N lightweight workers, one model stream each. Every unit is one model call, one file write and one test run — retry once on failure.</p>
           <div class="preview-stage" id="previewStage" aria-hidden="true">
             <div class="preview-core" id="previewCore">BOARD</div>
           </div>
           <dl class="preview-meta">
-            <div><dt>TASK</dt><dd id="previewTask">commit0 / sqlparse</dd></div>
+            <div><dt>TASK</dt><dd id="previewTask">科学创意生成 · 10 题 · 1 → 100 agents</dd></div>
             <div><dt>HARNESS</dt><dd id="previewHarness">Codex</dd></div>
             <div><dt>MODEL</dt><dd id="previewModel">Not configured</dd></div>
-            <div><dt>TEAM</dt><dd id="previewTeam">8 agents</dd></div>
-            <div><dt>BUDGET</dt><dd id="previewBudget">6h</dd></div>
+            <div><dt>TEAM</dt><dd id="previewTeam">100 agents</dd></div>
+            <div><dt>BUDGET</dt><dd id="previewBudget">2h</dd></div>
             <div><dt>STORE</dt><dd>pulsing_meta</dd></div>
           </dl>
         </div>
@@ -331,6 +331,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261217a"></script>
+  <script src="configure.js?v=20261217b"></script>
 </body>
 </html>

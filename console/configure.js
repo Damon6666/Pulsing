@@ -98,13 +98,13 @@
   const DEFAULT_MODEL = { modelUrl: "http://10.140.66.178:8000/v1", modelName: "deepseek-v4.1-flash" };
 
   const CASE = {
-    task: "pulsing/scaling-simple",
+    task: "pulsing/science-scaling",
     harness: "codex",
     modelUrl: DEFAULT_MODEL.modelUrl,
     modelName: DEFAULT_MODEL.modelName,
     strategy: "pool",
-    workers: 1024,
-    budget: "15m",
+    workers: 100,
+    budget: "2h",
     planRequired: false,
     boardRequired: false,
   };
