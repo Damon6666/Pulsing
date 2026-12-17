@@ -334,24 +334,77 @@
     if (agEl && nEl) agEl.textContent = String(Math.min(100, Math.max(1, parseInt(nEl.value, 10) || 10)));
   }
 
+  function paintTraceSel(ui) {
+    if (!ui.trace) return;
+    ui.cells.forEach((c, idx) => c.classList.toggle("sel", ui.trace.view === idx + 1));
+  }
+
+  function paintTrace(ui) {
+    const tr = ui.trace;
+    const what = $("#ltWhat"), meta = $("#ltMeta"), promptEl = $("#ltPrompt"), out = $("#ltOut");
+    if (!tr || !what || !out) return;
+    if (tr.view === 0) {
+      what.textContent = "点上方任一格查看该研究者的轨迹";
+      meta.textContent = "";
+      promptEl.hidden = true;
+      out.textContent = "";
+      return;
+    }
+    if (tr.view === -1) {
+      what.textContent = "selector（汇总研究者）";
+      meta.textContent = tr.selText ? (tr.selText.length + " 字符") : "等待候选…";
+      promptEl.hidden = true;
+      out.textContent = tr.selText || "…";
+      out.scrollTop = out.scrollHeight;
+      return;
+    }
+    const i = tr.view;
+    const cell = ui.cells[i - 1];
+    const done = cell && cell.classList.contains("ok");
+    const err = cell && cell.classList.contains("err");
+    const txt = tr.texts[i] || "";
+    what.textContent = `研究者 #${i}`;
+    meta.textContent = `${done ? "完成" : err ? "失败" : "生成中…"} · ${txt.length} 字符`;
+    promptEl.hidden = false;
+    promptEl.textContent = tr.prompt || "";
+    out.textContent = txt || "…";
+    out.scrollTop = out.scrollHeight;
+  }
+
   function applyLiveEvent(e, ui) {
     const st = $("#liveStatus");
     if (e.event === "phase") {
       if (e.phase === "researchers") {
         ui.phaseText = `研究者并行中：0 / ${ui.n} 已返回`;
+        if (e.prompt && ui.trace) ui.trace.prompt = e.prompt;
       } else if (e.phase === "selector") {
         $("#liveBar").style.width = "82%";
         ui.phaseText = `selector 正在从 ${ui.usable} 位研究者的候选中选出 10 条 …`;
+        if (ui.trace) { ui.trace.view = -1; ui.trace.selText = ""; paintTraceSel(ui); paintTrace(ui); }
+      }
+    } else if (e.event === "delta") {
+      if (ui.trace) {
+        ui.trace.texts[e.i] = (ui.trace.texts[e.i] || "") + (e.text || "");
+        if (ui.trace.view === e.i) paintTrace(ui);
       }
     } else if (e.event === "worker") {
       const cell = ui.cells[e.i - 1];
-      if (cell) cell.className = "live-cell " + (e.ok ? "ok" : "err");
+      if (cell) cell.className = "live-cell " + (e.ok ? "ok" : "err") + (ui.trace && ui.trace.view === e.i ? " sel" : "");
       ui.done += 1;
       $("#liveBar").style.width = (70 * ui.done / ui.n).toFixed(1) + "%";
       ui.phaseText = `研究者已返回 ${ui.done} / ${ui.n}（最近一位 ${e.seconds}s${e.ok ? "" : " · 失败"}）`;
+      if (ui.trace) {
+        if (e.content) ui.trace.texts[e.i] = e.content;
+        if (ui.trace.view === e.i) paintTrace(ui);
+      }
     } else if (e.event === "candidates") {
       ui.usable = e.usable;
       ui.phaseText = `候选齐了：${e.usable} / ${ui.n} 位研究者有产出 → 进入 selector`;
+    } else if (e.event === "selector_delta") {
+      if (ui.trace) {
+        ui.trace.selText = (ui.trace.selText || "") + (e.text || "");
+        if (ui.trace.view === -1) paintTrace(ui);
+      }
     } else if (e.event === "result") {
       ui.finished = true;
       $("#liveBar").style.width = "100%";
@@ -362,6 +415,10 @@
       $("#liveResult").hidden = false;
       st.textContent = `完成：${ui.done} / ${ui.n} 位研究者 · selector ${e.seconds}s → ${cnt} 条 idea · 总用时 ${e.total_seconds} s`;
       setLiveBadge("done", "已完成");
+      if (ui.trace) {
+        ui.trace.selText = e.content || ui.trace.selText || "";
+        if (ui.trace.view === -1) paintTrace(ui);
+      }
     } else if (e.event === "error") {
       const box = $("#liveErr");
       box.hidden = false;
@@ -391,7 +448,8 @@
     $("#liveCount").textContent = "0";
     $("#liveElapsed").textContent = "—";
     const grid = $("#liveGrid");
-    grid.innerHTML = Array.from({ length: n }, () => '<i class="live-cell"></i>').join("");
+    grid.innerHTML = Array.from({ length: n }, (_, k) =>
+      `<button type="button" class="live-cell" title="研究者 #${k + 1}"></button>`).join("");
     const cells = Array.from(grid.children);
     $("#liveBar").style.width = "0%";
     setLiveBadge("run", "运行中");
@@ -399,7 +457,15 @@
     const ui = {
       n, t0, cells, done: 0, usable: 0, finished: false,
       phaseText: `正在连接 178 的 deepseek-v4.1-flash · 题 ${pid} · ${n} 位研究者 …`,
+      trace: { texts: new Array(n + 1).fill(""), selText: "", view: 0, prompt: "" },
     };
+    cells.forEach((c, idx) => c.addEventListener("click", () => {
+      ui.trace.view = idx + 1;
+      paintTraceSel(ui);
+      paintTrace(ui);
+    }));
+    paintTraceSel(ui);
+    paintTrace(ui);
     ui.paint = () => {
       if (ui.finished) return;
       const sec = ((performance.now() - t0) / 1000).toFixed(1);

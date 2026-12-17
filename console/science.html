@@ -51,6 +51,14 @@
         <div class="live-status" id="liveStatus">待机 · 运行中会显示每一位研究者返回的进度</div>
       </div>
       <div class="live-grid" id="liveGrid" aria-label="研究者进度"></div>
+      <div class="live-trace" id="liveTrace">
+        <div class="lt-head">
+          <span class="lt-title">轨迹 · <b id="ltWhat">点上方任一格查看该研究者的轨迹</b></span>
+          <span class="lt-meta" id="ltMeta"></span>
+        </div>
+        <div class="lt-prompt" id="ltPrompt" hidden></div>
+        <pre class="lt-out" id="ltOut"></pre>
+      </div>
       <div class="live-result" id="liveResult" hidden>
         <div class="live-rhead"><span>实跑结果 · <b id="liveElapsed">—</b> · <b id="liveCount">0</b> 条 idea</span><span class="live-rhint">来自本次实时调用（不是录制数据）</span></div>
         <div class="live-rbody ans-body" id="liveBody"></div>
