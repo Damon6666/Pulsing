@@ -401,6 +401,19 @@
     };
     teamAgentsInput.addEventListener("change", commitAgents);
     teamAgentsInput.addEventListener("blur", commitAgents);
+    teamAgentsInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); teamAgentsInput.blur(); }
+    });
+    // clicking anywhere on the TEAM cell focuses + selects the number (the input itself is small)
+    const teamCell = teamAgentsInput.closest(".quick-pick");
+    if (teamCell) {
+      teamCell.addEventListener("click", (event) => {
+        if (event.target !== teamAgentsInput) {
+          teamAgentsInput.focus();
+          teamAgentsInput.select();
+        }
+      });
+    }
   }
   const advancedPanel = $("#advancedPanel");
   const toggleAdvanced = $("#toggleAdvanced");
