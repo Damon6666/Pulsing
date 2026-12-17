@@ -222,6 +222,8 @@ select.armSel {
 }
 .live-controls .btn { cursor: pointer; font-family: var(--font-ui); }
 .live-controls .btn:disabled { opacity: .55; cursor: default; filter: none; }
+.live-controls .btn.live-cancel { background: transparent; color: var(--warm); border-color: rgba(219, 53, 4, 0.45); }
+.live-controls .btn.live-cancel:hover { border-color: var(--warm); background: rgba(219, 53, 4, 0.06); filter: none; }
 .live-track { margin-top: 12px; }
 .live-bar { height: 6px; border-radius: 3px; background: rgba(21, 19, 15, 0.08); overflow: hidden; }
 .live-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .25s var(--ease); }

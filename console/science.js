@@ -301,7 +301,7 @@
   }
 
   /* ------------------------------------------------------------------ LIVE run (real calls to 178 DeepSeek via the local demo proxy) */
-  const liveState = { running: false };
+  const liveState = { running: false, ctrl: null };
 
   async function resolveLiveBase() {
     const cands = [];
@@ -441,7 +441,9 @@
     n = Math.min(100, n);
     $("#liveN").value = String(n);
     liveState.running = true;
+    liveState.ctrl = new AbortController();
     $("#liveStart").disabled = true;
+    $("#liveCancel").hidden = false;
     $("#liveResult").hidden = true;
     $("#liveErr").hidden = true;
     $("#liveBody").innerHTML = "";
@@ -481,6 +483,7 @@
       const resp = await fetch(base + "/v1/live-run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: liveState.ctrl.signal,
         body: JSON.stringify({ problem_id: pid, problem_text: p.question, cutoff: p.cutoff, n, model: "deepseek-v4.1-flash" }),
       });
       if (!resp.ok) throw new Error("live-run HTTP " + resp.status);
@@ -505,14 +508,22 @@
       }
       if (!ui.finished) setLiveBadge("done", "已完成");
     } catch (err) {
-      setLiveBadge("err", "未连接");
-      const box = $("#liveErr");
-      box.hidden = false;
-      box.textContent = "实跑未启动：" + (err && err.message ? err.message : String(err));
-      $("#liveStatus").textContent = "待机";
+      if (err && err.name === "AbortError") {
+        setLiveBadge("", "已取消");
+        $("#liveStatus").textContent = `已取消 · 已用 ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+        if (typeof ui.paint === "function") ui.finished = true;
+      } else {
+        setLiveBadge("err", "未连接");
+        const box = $("#liveErr");
+        box.hidden = false;
+        box.textContent = "实跑未启动：" + (err && err.message ? err.message : String(err));
+        $("#liveStatus").textContent = "待机";
+      }
     } finally {
       liveState.running = false;
+      liveState.ctrl = null;
       $("#liveStart").disabled = false;
+      $("#liveCancel").hidden = true;
       clearInterval(timer);
     }
   }
@@ -558,6 +569,9 @@
     syncLiveLabels();
     $("#liveN").addEventListener("input", syncLiveLabels);
     $("#liveStart").addEventListener("click", () => startLive());
+    $("#liveCancel").addEventListener("click", () => {
+      if (liveState.ctrl) liveState.ctrl.abort();
+    });
     if (q.get("live") === "1") setTimeout(() => startLive(), 250);
 
     $("#foot").innerHTML =
