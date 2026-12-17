@@ -307,6 +307,7 @@
     const cands = [];
     if (/^https?:$/.test(location.protocol)) cands.push(location.origin);
     cands.push("http://127.0.0.1:8103");
+    cands.push("http://10.140.66.178:8103");
     for (const base of cands) {
       try {
         const r = await fetch(base + "/v1/models", { cache: "no-store" });
@@ -478,7 +479,7 @@
     try {
       const base = await resolveLiveBase();
       if (!base) {
-        throw new Error("未找到本地演示服务（127.0.0.1:8103）。LIVE 实跑需要在演示机上运行 live_demo_server.py（静态托管无法直接调用 178 的模型 API）。");
+        throw new Error("未找到演示服务（127.0.0.1:8103 与 10.140.66.178:8103 均不可达）。注意：GitHub Pages 的 https 页面无法调用 http 演示服务；要实跑请打开 http://10.140.66.178:8103/science.html 或本机 8103 / 8100 / 8101 的页面。");
       }
       const resp = await fetch(base + "/v1/live-run", {
         method: "POST",
