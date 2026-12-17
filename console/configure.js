@@ -32,7 +32,7 @@
   };
 
   const TASK_HINTS = {
-    "pulsing/science-scaling": "物质科学 10 题 · 每题 10 条 idea · rubric 分：单 agent 44.7 → 100 agents 54.0（+9.3, p=0.005）",
+    "pulsing/science-scaling": "物质科学 10 题 · 每题 10 条研究路线 · 化学 3 / 材料 3 / 物理 2 / 地球 2",
     "pulsing/scaling-simple": "80,000 个单元 · 800,000 个一行函数 · 单 agent 0.6% → 1,024 个 agent 74.9%（122 倍）",
     "pulsing/scaling-hard": "60,000 个单元 · 30 个多步模板 · 单 agent 0.5% → 1,024 个 agent 83.3%（172 倍）",
     "commit0/sqlparse": "408/463 on the reference run · hidden acceptance suite",
@@ -50,7 +50,7 @@
   };
 
   const TASK_DESCS = {
-    "pulsing/science-scaling": "物质科学 10 题：每题给 1 个研究问题，要求 10 条研究 idea，同一 rubric 判分。100 个 agent = 每题 10 位独立研究者（各出 3 条）+ 1 位 selector；单 agent 44.7 → pulsing-100 54.0（p = 0.005）。8 个 agent 没有收益（41.7 / 40.3）。",
+    "pulsing/science-scaling": "物质科学 10 题（化学 3 · 材料 3 · 物理 2 · 地球 2）：每题给出 1 个开放研究问题与文献截止日期，要求提出 10 条彼此有实质区别、可以独立发展的研究路线（idea），每条需说明核心主张与检验方法。",
     "pulsing/scaling-simple": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试（不过带报错重试一次）。单 agent 0.6% → 1,024 个 agent 74.9%。",
     "pulsing/scaling-hard": "池化模式：1,024 个 agent = 1,024 条模型流；每单元一次模型调用 + 写文件 + 跑测试。单 agent 0.5% → 1,024 个 agent 83.3%。",
   };
