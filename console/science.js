@@ -366,7 +366,7 @@
     what.textContent = `研究者 #${i}`;
     meta.textContent = `${done ? "完成" : err ? "失败" : "生成中…"} · ${txt.length} 字符`;
     promptEl.hidden = false;
-    promptEl.textContent = tr.prompt || "";
+    promptEl.textContent = (tr.prompt || "").replace("{i}", String(i));
     out.textContent = txt || "…";
     out.scrollTop = out.scrollHeight;
   }
