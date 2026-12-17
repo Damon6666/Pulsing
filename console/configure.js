@@ -76,7 +76,7 @@
   }
 
   const QUICK_TITLES = {
-    "pulsing/science-scaling": "科学创意生成：10 题，1 → 100 个 agent。",
+    "pulsing/science-scaling": "科学创意生成：10 题。",
     "pulsing/scaling-simple": "简单版：80,000 个单元，1,024 个 agent。",
     "pulsing/scaling-hard": "多步推理版：60,000 个单元，1,024 个 agent。",
     "commit0/sqlparse": "SQL parser, as a team.",
