@@ -286,7 +286,7 @@
   // The five layers of a run: orchestration / verification / execution / capacity / model.
   // Each layer reads the current configuration, so the stack updates as the form changes.
   function updateStack() {
-    if (!$("#layerStack")) return;
+    if (!$("#stackCard")) return;
     const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
     const isDefaultModel = cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl;
     const modelText = cfg.modelName
@@ -296,17 +296,17 @@
 
     const ep = (cfg.modelUrl || DEFAULT_MODEL.modelUrl).replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
     setStackText("#stackCapacity", `${cfg.workers} agents · ${cfg.budget} · 1 endpoint (${ep})`);
-    const hint = $("#stackCapacityHint");
-    if (hint) {
-      const n = Number(cfg.workers) || 0;
-      if (n > 32) {
-        hint.textContent = `${n} agents on one endpoint: a single 8-GPU replica saturates past ~32 (32 → no queue; 128 → about 2/3 timeouts). Add replicas or backpressure.`;
-        hint.classList.add("warn");
-      } else {
-        hint.textContent = "≤ 32 concurrent agents per model replica is the sweet spot (32: no queue).";
-        hint.classList.remove("warn");
-      }
-    }
+    const n = Number(cfg.workers) || 0;
+    const over = n > 32;
+    const capText = over
+      ? `${n} agents on one endpoint: a single 8-GPU replica saturates past ~32 (32 → no queue; 128 → about 2/3 timeouts). Add replicas or backpressure.`
+      : "≤ 32 concurrent agents per model replica is the sweet spot (32: no queue).";
+    ["#stackCapacityHint", "#capacityHint"].forEach((sel) => {
+      const el = $(sel);
+      if (!el) return;
+      el.textContent = capText;
+      el.classList.toggle("warn", over);
+    });
 
     setStackText("#stackExecution", `${cfg.harness === "codex" ? "Codex" : "Claude Code"} · sandbox (bwrap) · mailbox + board MCP`);
 
@@ -462,15 +462,6 @@
   }
   const advancedPanel = $("#advancedPanel");
   const toggleAdvanced = $("#toggleAdvanced");
-  const morePanel = $("#morePanel");
-  const toggleMore = $("#toggleMore");
-
-  function setMore(open) {
-    morePanel.hidden = !open;
-    toggleMore.setAttribute("aria-expanded", String(open));
-    toggleMore.classList.toggle("is-open", open);
-    toggleMore.querySelector("b").textContent = open ? "Hide advanced settings" : "Advanced settings";
-  }
 
   function setAdvanced(open) {
     advancedPanel.hidden = !open;
@@ -478,17 +469,14 @@
     toggleAdvanced.setAttribute("aria-expanded", String(open));
     toggleAdvanced.querySelector("span").textContent = open ? "Hide advanced setup" : "Customize this run";
     if (open) {
-      setMore(false);
       requestAnimationFrame(() => advancedPanel.scrollIntoView({ behavior: "smooth", block: "start" }));
     } else {
-      setMore(false);
       $("#quickCase").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
   toggleAdvanced.addEventListener("click", () => setAdvanced(advancedPanel.hidden));
   $("#closeAdvanced").addEventListener("click", () => setAdvanced(false));
-  toggleMore.addEventListener("click", () => setMore(morePanel.hidden));
 
   function launchRun(button) {
     let url = cfg.modelUrl.trim();
