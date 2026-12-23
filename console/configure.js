@@ -173,14 +173,22 @@
 
   function setWorkerUi() {
     const slider = $("#workers");
-    const min = Number(slider.min);
-    const max = Number(slider.max);
-    const shown = Math.max(min, Math.min(max, cfg.workers));
-    slider.value = String(shown);
-    slider.style.setProperty("--fill", `${((shown - min) / (max - min)) * 100}%`);
-    // the slider is 2..12 (the team flow); for the scaling tasks the TEAM dropdown is the chooser
-    slider.disabled = !!SCALING_TASK[cfg.task];
-    $("#workersVal").textContent = cfg.workers.toLocaleString("en-US");
+    if (slider) {
+      const min = Number(slider.min);
+      const max = Number(slider.max);
+      const shown = Math.max(min, Math.min(max, cfg.workers));
+      slider.value = String(shown);
+      slider.style.setProperty("--fill", `${((shown - min) / (max - min)) * 100}%`);
+      // the slider is 2..12 (small team flow); the number field accepts any positive integer
+      slider.disabled = !!SCALING_TASK[cfg.task];
+    }
+    const num = $("#workersNum");
+    if (num) {
+      const want = String(cfg.workers);
+      if (num.value !== want && document.activeElement !== num) num.value = want;
+    }
+    const val = $("#workersVal");
+    if (val) val.textContent = cfg.workers.toLocaleString("en-US");
   }
 
   function syncTeamOptions() {
@@ -257,9 +265,12 @@
   function setQuickUi() {
     const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
     const harnessLabel = cfg.harness === "codex" ? "Codex" : "Claude Code";
-    $("#quickTitle").textContent = QUICK_TITLES[cfg.task] || "A team run.";
-    $("#quickDesc").textContent = TASK_DESCS[cfg.task] || strategy.desc;
-    $("#quickTask").textContent = TASK_LABELS[cfg.task] || cfg.task;
+    const quickTitle = $("#quickTitle");
+    if (quickTitle) quickTitle.textContent = QUICK_TITLES[cfg.task] || "A team run.";
+    const quickDesc = $("#quickDesc");
+    if (quickDesc) quickDesc.textContent = TASK_DESCS[cfg.task] || strategy.desc;
+    const quickTask = $("#quickTask");
+    if (quickTask) quickTask.textContent = TASK_LABELS[cfg.task] || cfg.task;
     $("#quickHarness").textContent = harnessLabel;
     const isDefaultModel = cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl;
     $("#quickModel").textContent = cfg.modelName
@@ -337,6 +348,7 @@
       : `默认 ${DEFAULT_MODEL.modelName}`;
     $("#previewTeam").textContent = teamLabel(cfg.workers);
     $("#previewBudget").textContent = cfg.budget;
+    setWorkerUi();
     renderPreviewNodes();
     setQuickUi();
     updateStack();
@@ -465,6 +477,29 @@
       });
     }
   }
+  const workersNum = $("#workersNum");
+  if (workersNum) {
+    workersNum.addEventListener("input", () => {
+      const n = parseInt(workersNum.value, 10);
+      if (Number.isFinite(n) && n >= 1) {
+        cfg.workers = Math.min(100000, n);
+        updatePreview();
+      }
+    });
+    const commitWorkers = () => {
+      let n = parseInt(workersNum.value, 10);
+      if (!Number.isFinite(n) || n < 1) n = SCALING_TASK[cfg.task] ? levelsFor(cfg.task).slice(-1)[0] : 8;
+      cfg.workers = Math.min(100000, n);
+      workersNum.value = String(cfg.workers);
+      updatePreview();
+    };
+    workersNum.addEventListener("change", commitWorkers);
+    workersNum.addEventListener("blur", commitWorkers);
+    workersNum.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); workersNum.blur(); }
+    });
+  }
+
   const advancedPanel = $("#advancedPanel");
   const toggleAdvanced = $("#toggleAdvanced");
 
@@ -472,7 +507,7 @@
     advancedPanel.hidden = !open;
     $("#quickCase").hidden = open;
     toggleAdvanced.setAttribute("aria-expanded", String(open));
-    toggleAdvanced.querySelector("span").textContent = open ? "Hide advanced setup" : "Customize this run";
+    toggleAdvanced.querySelector("span").textContent = open ? "收起高级配置" : "高级配置";
     if (open) {
       requestAnimationFrame(() => advancedPanel.scrollIntoView({ behavior: "smooth", block: "start" }));
     } else {
@@ -482,18 +517,6 @@
 
   toggleAdvanced.addEventListener("click", () => setAdvanced(advancedPanel.hidden));
   $("#closeAdvanced").addEventListener("click", () => setAdvanced(false));
-
-  const layersPanel = $("#layersPanel");
-  const toggleLayers = $("#toggleLayers");
-
-  function setLayers(open) {
-    layersPanel.hidden = !open;
-    toggleLayers.setAttribute("aria-expanded", String(open));
-    toggleLayers.classList.toggle("is-open", open);
-    toggleLayers.querySelector("b").textContent = open ? "收起高级配置" : "高级配置";
-  }
-
-  toggleLayers.addEventListener("click", () => setLayers(layersPanel.hidden));
 
   function launchRun(button) {
     let url = cfg.modelUrl.trim();

@@ -423,3 +423,20 @@
 .layer-desc a { color: var(--violet); text-decoration: underline; text-underline-offset: 2px; }
 .layer-hint { margin: 0 0 0 35px; }
 .layer-field .stack-state { font-size: 8.5px; }
+
+/* task card is its own column (data, not run config) */
+.task-card { margin-bottom: 0; }
+.task-picker { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+.task-picker .cfg-tasks { margin: 0; }
+.task-picker .hint { margin: 0; padding-left: 0; }
+.quick-facts .quick-pick:last-child:nth-child(odd) { grid-column: span 2; }
+.quick-customize span { white-space: nowrap; }
+
+/* advanced five-layer panel: controls live inside each layer */
+.layer-field .segmented, .layer-field .strategy-list, .layer-field .cfg-model { margin-left: 0; }
+.cfg-sub .layer-field { margin-left: 0; }
+.cfg-section .hint.layer-hint { padding-left: 0; margin-left: 35px; }
+.cfg-sub #budget { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  .cfg-section .hint.layer-hint { margin-left: 0; }
+}
