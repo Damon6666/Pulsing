@@ -6,7 +6,7 @@
   <title>Pulsing · Configure a run</title>
   <meta name="theme-color" content="#06070a">
   <link rel="stylesheet" href="styles.css?v=20261217a">
-  <link rel="stylesheet" href="configure.css?v=20261223d">
+  <link rel="stylesheet" href="configure.css?v=20261223e">
 </head>
 <body class="cfg-body">
   <div class="cfg-bg" aria-hidden="true">
@@ -43,25 +43,79 @@
           <p>Pick a task (data) in its own section below, then Launch the quick case — or open 高级配置 to edit every layer of this run. The default model is DeepSeek-V4.1-Flash on our backend; a custom gateway stays in this browser and is never published.</p>
         </div>
 
-        <!-- TASK · DATA — separate from the run configuration -->
-        <section class="quick-case task-card" id="taskCard">
-          <div class="quick-top">
-            <span class="quick-badge">TASK · DATA</span>
-            <span class="quick-ref" id="quickRef">54.0 vs 44.7 @ 100 agents</span>
-          </div>
-          <h2 id="quickTitle">科学创意生成：10 题。</h2>
-          <p id="quickDesc">物质科学 10 题（化学 3 · 材料 3 · 物理 2 · 地球 2）：每题给出 1 个开放研究问题与文献截止日期，要求提出 10 条彼此有实质区别、可以独立发展的研究路线（idea），每条需说明核心主张与检验方法。推荐 agent 数：100。</p>
-          <div class="task-picker">
-            <span class="layer-label">DATASET / WORKLOAD</span>
-            <div class="chips cfg-tasks" id="tasks">
-              <button class="active" data-task="pulsing/science-scaling">科学创意生成 · 10 题</button>
-              <button data-task="pulsing/scaling-simple">简单版 · 80,000 个单元</button>
-              <button data-task="pulsing/scaling-hard">多步推理版 · 60,000 个单元</button>
-              <button data-task="commit0/sqlparse">commit0 / sqlparse</button>
-              <button data-task="programbench/tinycc">ProgramBench / tinycc</button>
-              <button data-task="pulsing/interval_merge">interval merge</button>
+        <!-- TASK · DATA — dataset atlas, separate from the run configuration -->
+        <section class="dataset-card" id="datasetCard" data-dataset="science10">
+          <div class="ds-head">
+            <div class="ds-head-copy">
+              <span class="quick-badge">TASK · DATA</span>
+              <span class="quick-ref" id="quickRef">54.0 vs 44.7 @ 100 agents</span>
             </div>
-            <p class="hint" id="taskHint">408/463 on the reference run · hidden acceptance suite</p>
+            <div class="ds-tabs" id="datasetTabs" role="tablist" aria-label="Dataset">
+              <button class="ds-tab active" data-dataset="science10" role="tab" aria-selected="true" type="button">
+                <span class="ds-glyph">
+                  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
+                    <circle cx="20" cy="20" r="3.1" fill="currentColor" stroke="none"/>
+                    <ellipse cx="20" cy="20" rx="14.5" ry="6.1" transform="rotate(28 20 20)"/>
+                    <ellipse cx="20" cy="20" rx="14.5" ry="6.1" transform="rotate(-28 20 20)"/>
+                    <circle cx="32.6" cy="13.2" r="1.8" fill="currentColor" stroke="none"/>
+                    <circle cx="8.1" cy="25.2" r="1.4" fill="currentColor" stroke="none"/>
+                  </svg>
+                </span>
+                <span class="ds-tab-copy"><b>科学 10 题</b><small>MS10 · 10 problems</small></span>
+              </button>
+              <button class="ds-tab" data-dataset="programbench" role="tab" aria-selected="false" type="button">
+                <span class="ds-glyph">
+                  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6.5" y="9" width="27" height="22" rx="5.5"/>
+                    <path d="M13 17.2l4.1 4-4.1 4M20.4 25.4h6.2"/>
+                    <circle cx="31.4" cy="10.4" r="2.2" fill="currentColor" stroke="none"/>
+                  </svg>
+                </span>
+                <span class="ds-tab-copy"><b>ProgramBench</b><small>PB v6 · 20 repositories</small></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ds-hero">
+            <div class="ds-hero-copy">
+              <h2 id="quickTitle">科学创意生成：10 题。</h2>
+              <p id="quickDesc">物质科学 10 题（化学 3 · 材料 3 · 物理 2 · 地球 2）：每题给出 1 个开放研究问题与文献截止日期，要求提出 10 条彼此有实质区别、可以独立发展的研究路线（idea），每条需说明核心主张与检验方法。推荐 agent 数：100。</p>
+            </div>
+            <div class="ds-ring" id="dsRing" style="--pct:100" aria-label="Selected problems">
+              <div class="ds-ring-inner">
+                <b id="dsSelBig">10</b>
+                <span>of <em id="dsTotalBig">10</em></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-toolbar">
+            <button class="ds-all is-all" id="dsAll" type="button" aria-pressed="true">
+              <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.4 6.4 11.8 13 4.9"/></svg>
+              <span>全部 All</span><em id="dsAllCount">10</em>
+            </button>
+            <label class="ds-search">
+              <svg viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="4.8"/><path d="m11.7 11.7 3.4 3.4"/></svg>
+              <input id="dsSearch" type="search" placeholder="搜索题目 / ID / 关键词…" spellcheck="false" autocomplete="off" aria-label="Search problems">
+              <kbd>/</kbd>
+            </label>
+            <div class="ds-count" id="dsSelection"><b id="dsSelCount">10</b><span>/ <span id="dsTotalSmall">10</span> 已选</span></div>
+            <button class="ds-clear" id="dsClear" type="button">清空</button>
+          </div>
+
+          <div class="ds-matchbar" id="dsMatchBar" hidden>
+            <span id="dsSearchInfo">0 题匹配</span>
+            <button id="dsPickMatches" type="button">选中匹配</button>
+            <button id="dsUnpickMatches" type="button">取消匹配</button>
+            <button id="dsSearchClear" type="button">清除搜索</button>
+          </div>
+
+          <div class="ds-progress" aria-hidden="true"><span id="dsProgressBar"></span></div>
+          <div class="ds-grid" id="dsGrid" role="group" aria-label="Problems"></div>
+
+          <div class="ds-foot">
+            <p class="hint" id="taskHint">10 题全部运行 · 也可搜索并点选子集</p>
+            <span class="ds-foot-mark" aria-hidden="true">DATASET ATLAS</span>
           </div>
         </section>
 
@@ -385,6 +439,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261223d"></script>
+  <script src="configure.js?v=20261223e"></script>
 </body>
 </html>
