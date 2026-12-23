@@ -6,7 +6,7 @@
   <title>Pulsing · Configure a run</title>
   <meta name="theme-color" content="#06070a">
   <link rel="stylesheet" href="styles.css?v=20261217a">
-  <link rel="stylesheet" href="configure.css?v=20261223b">
+  <link rel="stylesheet" href="configure.css?v=20261223c">
 </head>
 <body class="cfg-body">
   <div class="cfg-bg" aria-hidden="true">
@@ -120,10 +120,140 @@
 
         <div class="advanced-panel" id="advancedPanel" hidden>
           <div class="advanced-head">
-            <div><span class="micro">CUSTOM SETUP</span><b>Five layers, top to bottom.</b></div>
+            <div><span class="micro">CUSTOM SETUP</span><b>Essentials first.</b></div>
             <button class="advanced-close" id="closeAdvanced" type="button">Close</button>
           </div>
 
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">01</span>
+            <div><b>Task</b><small>What the team works on</small></div>
+          </div>
+          <div class="chips cfg-tasks" id="tasks">
+            <button class="active" data-task="pulsing/science-scaling">科学创意生成 · 10 题</button>
+            <button data-task="pulsing/scaling-simple">简单版 · 80,000 个单元</button>
+            <button data-task="pulsing/scaling-hard">多步推理版 · 60,000 个单元</button>
+            <button data-task="commit0/sqlparse">commit0 / sqlparse</button>
+            <button data-task="programbench/tinycc">ProgramBench / tinycc</button>
+            <button data-task="pulsing/interval_merge">interval merge</button>
+          </div>
+          <p class="hint" id="taskHint">408/463 on the reference run · hidden acceptance suite</p>
+        </section>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">02</span>
+            <div><b>Agent harness</b><small>The CLI that runs each worker</small></div>
+          </div>
+          <div class="segmented" id="harness">
+            <button class="active" data-harness="codex"><span class="seg-dot codex"></span>Codex</button>
+            <button data-harness="claude"><span class="seg-dot claude"></span>Claude Code</button>
+          </div>
+          <p class="hint" id="harnessHint">codex exec --json · mailbox + board as MCP servers</p>
+        </section>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">03</span>
+            <div><b>Model gateway</b><small>Any endpoint the harness can reach</small></div>
+          </div>
+          <div class="cfg-model">
+            <label class="input-wrap">
+              <span class="input-icon">◇</span>
+              <input id="modelUrl" value="" placeholder="http://10.140.66.178:8000/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
+            </label>
+            <label class="input-wrap">
+              <span class="input-icon">▸</span>
+              <input id="modelName" value="" placeholder="deepseek-v4.1-flash" spellcheck="false" autocomplete="off" aria-label="Model name">
+            </label>
+            <span class="wire-pill" id="wirePill">/responses</span>
+          </div>
+          <p class="hint" id="modelHint">留空 = 默认用 178 后端的 DeepSeek-V4.1-Flash · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)</p>
+        </section>
+
+        <section class="cfg-section">
+          <div class="cfg-section-head">
+            <span class="cfg-num">04</span>
+            <div><b>Team topology</b><small>How the agents coordinate</small></div>
+          </div>
+          <div class="strategy-list" id="strategies">
+            <button class="strategy" data-strategy="orchestrated">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle cx="19" cy="19" r="4.2" class="ico-fill"/>
+                  <circle cx="19" cy="5.5" r="2.4"/><circle cx="32.5" cy="19" r="2.4"/>
+                  <circle cx="19" cy="32.5" r="2.4"/><circle cx="5.5" cy="19" r="2.4"/>
+                  <path d="M19 14.8V8M23.2 19h7M19 23.2v7M14.8 19h-7"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>编排式 <em>Directed</em></b>
+                <small>Director 发信 · 评审 · 多轮送修</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+            <button class="strategy" data-strategy="board">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <rect x="4" y="7" width="8.5" height="24" rx="2"/>
+                  <rect x="14.8" y="7" width="8.5" height="24" rx="2"/>
+                  <rect x="25.6" y="7" width="8.5" height="24" rx="2"/>
+                  <circle cx="8.2" cy="12" r="1.6" class="ico-fill"/>
+                  <circle cx="19" cy="17" r="1.6" class="ico-fill"/>
+                  <circle cx="29.8" cy="22" r="1.6" class="ico-fill"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>看板式 <em>Emergent</em></b>
+                <small>共享看板 · 自 claim · lease 接管</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+            <button class="strategy" data-strategy="planner">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle cx="8" cy="19" r="3.4" class="ico-fill"/>
+                  <circle cx="29" cy="8" r="2.6"/><circle cx="32" cy="19" r="2.6"/>
+                  <circle cx="29" cy="30" r="2.6"/>
+                  <path d="M11.4 18.1 26.4 9.1M11.4 19h18M11.4 19.9l15 9.2"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>自主拆解 <em>Planner</em></b>
+                <small>LLM 写 plan.md · 按拆解派工</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+            <button class="strategy active" data-strategy="pool">
+              <span class="strategy-icon">
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle cx="19" cy="19" r="3.2" class="ico-fill"/>
+                  <circle cx="19" cy="6" r="1.9"/><circle cx="28.2" cy="10.8" r="1.9"/><circle cx="32" cy="19" r="1.9"/><circle cx="28.2" cy="27.2" r="1.9"/>
+                  <circle cx="19" cy="32" r="1.9"/><circle cx="9.8" cy="27.2" r="1.9"/><circle cx="6" cy="19" r="1.9"/><circle cx="9.8" cy="10.8" r="1.9"/>
+                  <path d="M19 15.8V7.5M22.4 16.8l5.2-4.6M24 19h6.5M22.4 21.2l5.2 4.6M19 22.2v7.3M15.6 21.2l-5.2 4.6M14 19H7.5M15.6 16.8l-5.2-4.6"/>
+                </svg>
+              </span>
+              <span class="strategy-copy">
+                <b>池化 <em>Pool</em></b>
+                <small>N 条模型流 · 每单元一次调用 + 跑测试</small>
+              </span>
+              <span class="strategy-check">✓</span>
+            </button>
+          </div>
+        </section>
+
+        <button class="start cfg-launch" id="launch" type="button">
+          <span class="start-sheen"></span>
+          <span class="start-label">Launch this configuration</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h10.4M10.8 5.6 15.2 10l-4.4 4.4"/></svg>
+        </button>
+
+        <button class="cfg-more" id="toggleLayers" type="button" aria-expanded="false" aria-controls="layersPanel">
+          <span><b>高级配置</b><small>五层视图 · 验收门控 · 团队规模 · 预算</small></span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </button>
+
+        <div class="cfg-more-panel cfg-layer-panel" id="layersPanel" hidden>
           <nav class="layer-rail" aria-label="Run stack layers">
             <a href="#layerVerify"><i>L1</i>验收 Verification</a>
             <a href="#layerOrchestration"><i>L2</i>编排 Orchestration</a>
@@ -135,21 +265,9 @@
           <section class="cfg-section cfg-layer" data-layer="verify" id="layerVerify">
             <div class="cfg-section-head">
               <span class="cfg-lnum">L1</span>
-              <div><b>验收 / 评估层 <em>Verification</em></b><small>什么算“做完”、门槛多高 · the task and its acceptance gates</small></div>
+              <div><b>验收 / 评估层 <em>Verification</em></b><small>什么算“做完”、门槛多高 · gates that can reject a claim of done</small></div>
             </div>
-            <p class="layer-desc">A team is only as good as what it counts as done. Pick the task, then choose which gates may reject a claim of “done”: a completed unit is re-checked (unit gate), must match the reference on test samples (oracle gate), or waits for a plan / board resolution.</p>
-            <div class="layer-field">
-              <span class="layer-label">TASK</span>
-              <div class="chips cfg-tasks" id="tasks">
-                <button class="active" data-task="pulsing/science-scaling">科学创意生成 · 10 题</button>
-                <button data-task="pulsing/scaling-simple">简单版 · 80,000 个单元</button>
-                <button data-task="pulsing/scaling-hard">多步推理版 · 60,000 个单元</button>
-                <button data-task="commit0/sqlparse">commit0 / sqlparse</button>
-                <button data-task="programbench/tinycc">ProgramBench / tinycc</button>
-                <button data-task="pulsing/interval_merge">interval merge</button>
-              </div>
-              <p class="hint" id="taskHint">408/463 on the reference run · hidden acceptance suite</p>
-            </div>
+            <p class="layer-desc">决定“完成”由谁说了算。关掉门控时 worker 标记完成即算完成；打开后完成可能被打回重开：Unit gate 用 <code>check.sh &lt;unit&gt;</code> 复检、Oracle gate 要求可比格式 ≥ 半数与参考输出一致、Board gate 在还有未完成任务时阻塞收尾、Planner gate 要求先写 plan.md 再开工。</p>
             <div class="layer-field">
               <span class="layer-label">GATES</span>
               <div class="toggle-row">
@@ -169,6 +287,7 @@
                 <button class="toggle" data-toggle="boardRequired" aria-pressed="false" type="button"><i></i></button>
               </div>
             </div>
+            <p class="hint layer-hint">验收物（由任务包提供）：<code>check.sh</code> — 编译 / 接口 / 冒烟 / 参考差分样例。</p>
           </section>
 
           <section class="cfg-section cfg-layer" data-layer="orchestration" id="layerOrchestration">
@@ -176,70 +295,10 @@
               <span class="cfg-lnum">L2</span>
               <div><b>编排 / 协调层 <em>Orchestration</em></b><small>谁在什么时候干什么、失败怎么重来</small></div>
             </div>
-            <p class="layer-desc">The coordination protocol: who assigns or claims work, how leases and reopens move an item between agents, and how results are integrated.</p>
-            <div class="strategy-list" id="strategies">
-              <button class="strategy" data-strategy="orchestrated">
-                <span class="strategy-icon">
-                  <svg viewBox="0 0 38 38" aria-hidden="true">
-                    <circle cx="19" cy="19" r="4.2" class="ico-fill"/>
-                    <circle cx="19" cy="5.5" r="2.4"/><circle cx="32.5" cy="19" r="2.4"/>
-                    <circle cx="19" cy="32.5" r="2.4"/><circle cx="5.5" cy="19" r="2.4"/>
-                    <path d="M19 14.8V8M23.2 19h7M19 23.2v7M14.8 19h-7"/>
-                  </svg>
-                </span>
-                <span class="strategy-copy">
-                  <b>编排式 <em>Directed</em></b>
-                  <small>Director 发信 · 评审 · 多轮送修</small>
-                </span>
-                <span class="strategy-check">✓</span>
-              </button>
-              <button class="strategy" data-strategy="board">
-                <span class="strategy-icon">
-                  <svg viewBox="0 0 38 38" aria-hidden="true">
-                    <rect x="4" y="7" width="8.5" height="24" rx="2"/>
-                    <rect x="14.8" y="7" width="8.5" height="24" rx="2"/>
-                    <rect x="25.6" y="7" width="8.5" height="24" rx="2"/>
-                    <circle cx="8.2" cy="12" r="1.6" class="ico-fill"/>
-                    <circle cx="19" cy="17" r="1.6" class="ico-fill"/>
-                    <circle cx="29.8" cy="22" r="1.6" class="ico-fill"/>
-                  </svg>
-                </span>
-                <span class="strategy-copy">
-                  <b>看板式 <em>Emergent</em></b>
-                  <small>共享看板 · 自 claim · lease 接管</small>
-                </span>
-                <span class="strategy-check">✓</span>
-              </button>
-              <button class="strategy" data-strategy="planner">
-                <span class="strategy-icon">
-                  <svg viewBox="0 0 38 38" aria-hidden="true">
-                    <circle cx="8" cy="19" r="3.4" class="ico-fill"/>
-                    <circle cx="29" cy="8" r="2.6"/><circle cx="32" cy="19" r="2.6"/>
-                    <circle cx="29" cy="30" r="2.6"/>
-                    <path d="M11.4 18.1 26.4 9.1M11.4 19h18M11.4 19.9l15 9.2"/>
-                  </svg>
-                </span>
-                <span class="strategy-copy">
-                  <b>自主拆解 <em>Planner</em></b>
-                  <small>LLM 写 plan.md · 按拆解派工</small>
-                </span>
-                <span class="strategy-check">✓</span>
-              </button>
-              <button class="strategy active" data-strategy="pool">
-                <span class="strategy-icon">
-                  <svg viewBox="0 0 38 38" aria-hidden="true">
-                    <circle cx="19" cy="19" r="3.2" class="ico-fill"/>
-                    <circle cx="19" cy="6" r="1.9"/><circle cx="28.2" cy="10.8" r="1.9"/><circle cx="32" cy="19" r="1.9"/><circle cx="28.2" cy="27.2" r="1.9"/>
-                    <circle cx="19" cy="32" r="1.9"/><circle cx="9.8" cy="27.2" r="1.9"/><circle cx="6" cy="19" r="1.9"/><circle cx="9.8" cy="10.8" r="1.9"/>
-                    <path d="M19 15.8V7.5M22.4 16.8l5.2-4.6M24 19h6.5M22.4 21.2l5.2 4.6M19 22.2v7.3M15.6 21.2l-5.2 4.6M14 19H7.5M15.6 16.8l-5.2-4.6"/>
-                  </svg>
-                </span>
-                <span class="strategy-copy">
-                  <b>池化 <em>Pool</em></b>
-                  <small>N 条模型流 · 每单元一次调用 + 跑测试</small>
-                </span>
-                <span class="strategy-check">✓</span>
-              </button>
+            <p class="layer-desc">协作协议：谁派活或谁认领、租约到期怎么把任务放回、失败怎样 reopen、结果怎样整合。协议本身在基础配置的 <a href="#strategies">Team topology</a> 里选。</p>
+            <div class="layer-field">
+              <span class="layer-label">CURRENT</span>
+              <span class="stack-state" id="advOrchState">Pool / Scaling · 8 agents</span>
             </div>
           </section>
 
@@ -248,12 +307,11 @@
               <span class="cfg-lnum">L3</span>
               <div><b>执行 / 工具层 <em>Execution</em></b><small>worker 怎么跑、能用什么</small></div>
             </div>
-            <p class="layer-desc">What each worker actually is: the CLI harness that runs every session, the sandbox around it, and the tools it reaches — the mailbox and the board over MCP.</p>
-            <div class="segmented" id="harness">
-              <button class="active" data-harness="codex"><span class="seg-dot codex"></span>Codex</button>
-              <button data-harness="claude"><span class="seg-dot claude"></span>Claude Code</button>
+            <p class="layer-desc">每个 worker 的实际形态：跑会话的 CLI harness、包住它的沙箱、它能调到的工具（mailbox + board 经 MCP 提供）。harness 在基础配置的 <a href="#harness">Agent harness</a> 里选。</p>
+            <div class="layer-field">
+              <span class="layer-label">CURRENT</span>
+              <span class="stack-state" id="advExecState">Codex · sandbox (bwrap) · mailbox + board MCP</span>
             </div>
-            <p class="hint" id="harnessHint">codex exec --json · mailbox + board as MCP servers</p>
           </section>
 
           <section class="cfg-section cfg-layer" data-layer="capacity" id="layerCapacity">
@@ -261,7 +319,7 @@
               <span class="cfg-lnum">L4</span>
               <div><b>资源 / 容量层 <em>Capacity</em></b><small>有多快、能撑多少人</small></div>
             </div>
-            <p class="layer-desc">How many workers and how long. Past the model endpoint's throughput, more agents only add queueing: one 8-GPU replica serves ~32 concurrent agents with no queue, while 128 collapses.</p>
+            <p class="layer-desc">多少个 worker、跑多久。超过模型端点的吞吐后，加人只会排队：单个 8 卡副本大约能无排队地服务 32 个并发 agent，128 个会崩。</p>
             <div class="cfg-split">
               <div class="cfg-sub">
                 <div class="cfg-section-head">
@@ -292,26 +350,19 @@
               <span class="cfg-lnum">L5</span>
               <div><b>模型层 <em>Model</em></b><small>谁在思考：模型 / effort / 上下文</small></div>
             </div>
-            <p class="layer-desc">The endpoint every worker talks to. Leave both fields empty to use the 178 backend default; enter your own gateway to override — it stays in this browser.</p>
-            <div class="cfg-model">
-              <label class="input-wrap">
-                <span class="input-icon">◇</span>
-                <input id="modelUrl" value="" placeholder="http://10.140.66.178:8000/v1" spellcheck="false" autocomplete="off" aria-label="Model base URL">
-              </label>
-              <label class="input-wrap">
-                <span class="input-icon">▸</span>
-                <input id="modelName" value="" placeholder="deepseek-v4.1-flash" spellcheck="false" autocomplete="off" aria-label="Model name">
-              </label>
-              <span class="wire-pill" id="wirePill">/responses</span>
+            <p class="layer-desc">每个 worker 对话的模型端点：地址、模型名与 wire API。端点在基础配置的 <a href="#modelUrl">Model gateway</a> 里填；留空走 178 后端默认。</p>
+            <div class="layer-field">
+              <span class="layer-label">CURRENT</span>
+              <span class="stack-state" id="advModelState">deepseek-v4.1-flash · 默认</span>
             </div>
-            <p class="hint" id="modelHint">留空 = 默认用 178 后端的 DeepSeek-V4.1-Flash · 填自己的端点会覆盖 · 仅存本浏览器 (per-run codex-home config)</p>
           </section>
 
-          <button class="start cfg-launch" id="launch" type="button">
+          <button class="start cfg-launch" data-launch type="button">
             <span class="start-sheen"></span>
             <span class="start-label">Launch this configuration</span>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h10.4M10.8 5.6 15.2 10l-4.4 4.4"/></svg>
           </button>
+        </div>
         <p class="cfg-legal">The run starts in the live console. Configuration is stored locally in this browser.</p>
         </div>
       </section>
@@ -357,6 +408,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261223b"></script>
+  <script src="configure.js?v=20261223c"></script>
 </body>
 </html>

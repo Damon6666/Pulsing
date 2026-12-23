@@ -417,3 +417,9 @@
 @media (max-width: 720px) {
   .layer-desc, .layer-field { margin-left: 0; }
 }
+
+/* layer-panel details */
+.layer-desc code, .layer-hint code { font-family: var(--font-mono); font-size: 8.5px; color: var(--text-soft); }
+.layer-desc a { color: var(--violet); text-decoration: underline; text-underline-offset: 2px; }
+.layer-hint { margin: 0 0 0 35px; }
+.layer-field .stack-state { font-size: 8.5px; }

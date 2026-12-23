@@ -293,6 +293,7 @@
       ? (isDefaultModel ? `${cfg.modelName} · 默认` : cfg.modelName)
       : `默认 ${DEFAULT_MODEL.modelName}`;
     setStackText("#stackModel", modelText);
+    setStackText("#advModelState", modelText);
 
     const ep = (cfg.modelUrl || DEFAULT_MODEL.modelUrl).replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
     setStackText("#stackCapacity", `${cfg.workers} agents · ${cfg.budget} · 1 endpoint (${ep})`);
@@ -308,7 +309,9 @@
       el.classList.toggle("warn", over);
     });
 
-    setStackText("#stackExecution", `${cfg.harness === "codex" ? "Codex" : "Claude Code"} · sandbox (bwrap) · mailbox + board MCP`);
+    const execText = `${cfg.harness === "codex" ? "Codex" : "Claude Code"} · sandbox (bwrap) · mailbox + board MCP`;
+    setStackText("#stackExecution", execText);
+    setStackText("#advExecState", execText);
 
     const verify = ["check.sh (interface / smoke / oracle samples)"];
     verify.push(cfg.unitGate ? "unit gate on" : "unit gate off");
@@ -317,7 +320,9 @@
     if (cfg.boardRequired) verify.push("board gate on");
     setStackText("#stackVerify", verify.join(" · "));
 
-    setStackText("#stackOrchestration", `${strategy.label} · ${teamLabel(cfg.workers)}`);
+    const orchText = `${strategy.label} · ${teamLabel(cfg.workers)}`;
+    setStackText("#stackOrchestration", orchText);
+    setStackText("#advOrchState", orchText);
   }
 
   function updatePreview() {
@@ -477,6 +482,18 @@
 
   toggleAdvanced.addEventListener("click", () => setAdvanced(advancedPanel.hidden));
   $("#closeAdvanced").addEventListener("click", () => setAdvanced(false));
+
+  const layersPanel = $("#layersPanel");
+  const toggleLayers = $("#toggleLayers");
+
+  function setLayers(open) {
+    layersPanel.hidden = !open;
+    toggleLayers.setAttribute("aria-expanded", String(open));
+    toggleLayers.classList.toggle("is-open", open);
+    toggleLayers.querySelector("b").textContent = open ? "收起高级配置" : "高级配置";
+  }
+
+  toggleLayers.addEventListener("click", () => setLayers(layersPanel.hidden));
 
   function launchRun(button) {
     let url = cfg.modelUrl.trim();
