@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing · Replay — 32 workers rebuild Pandoc</title>
+  <meta name="theme-color" content="#08090d">
+  <link rel="stylesheet" href="replay.css?v=20261223a">
+</head>
+<body class="rp-body" data-theme="dark">
+  <div class="rp-topline" aria-hidden="true"></div>
+  <nav class="rp-nav">
+    <a class="rp-brand" href="index.html" aria-label="Pulsing home">
+      <span class="rp-brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="rp-brand-word"><b>PULSING</b><em>REPLAY</em></span>
+    </a>
+    <div class="rp-nav-links">
+      <a href="replay.html" class="is-current">Replay</a>
+      <a href="console.html">Live console</a>
+      <a href="trajectory.html">Trajectory store</a>
+      <a href="configure.html">New run</a>
+      <a href="index.html">← Home</a>
+    </div>
+  </nav>
+
+  <main class="rp-shell">
+    <header class="rp-hero">
+      <div class="rp-hero-copy">
+        <div class="rp-eyebrow">ProgramBench · pandoc · multi-agent systems replay</div>
+        <h1>How 32 agents rebuild <em>Pandoc.</em></h1>
+        <p class="rp-subtitle">
+          <strong>32 workers</strong> on one shared board, rebuilding Pandoc from behavioral observations in a measured 6-hour Pulsing run.
+          The synchronized panels replay board claims and verifier gates, mailbox wake-ups, and every worker session from the same clock.
+          <a class="rp-paper-link" href="configure.html">Launch your own run →</a>
+        </p>
+      </div>
+      <div class="rp-badges">
+        <span class="rp-badge" id="provenanceBadge">MEASURED METADATA</span>
+        <a class="rp-badge ghost" href="trajectory.html">Trajectory store ↗</a>
+      </div>
+    </header>
+
+    <section class="rp-kpis" aria-label="Current replay metrics">
+      <article class="rp-kpi">
+        <div class="rp-kpi-label">Active</div>
+        <div class="rp-kpi-value" id="kpiActive">0</div>
+        <div class="rp-kpi-detail" id="kpiActiveDetail">of 32 workers</div>
+      </article>
+      <article class="rp-kpi">
+        <div class="rp-kpi-label">Units finished</div>
+        <div class="rp-kpi-value" id="kpiUnits">0 / 32</div>
+        <div class="rp-kpi-detail" id="kpiUnitsDetail">reviews 0 / 32</div>
+      </article>
+      <article class="rp-kpi">
+        <div class="rp-kpi-label">Mailbox messages</div>
+        <div class="rp-kpi-value" id="kpiMail">0</div>
+        <div class="rp-kpi-detail" id="kpiMailDetail">in this minute · 0 total</div>
+      </article>
+      <article class="rp-kpi">
+        <div class="rp-kpi-label">Board records</div>
+        <div class="rp-kpi-value" id="kpiBoard">0</div>
+        <div class="rp-kpi-detail" id="kpiBoardDetail">in this minute · 0 total</div>
+      </article>
+    </section>
+
+    <section class="rp-controls" aria-label="Replay controls">
+      <button id="rpPlay" class="rp-primary" type="button" aria-label="Play replay">▶ Play</button>
+      <input id="rpScrubber" type="range" min="0" max="360" value="0" aria-label="Replay position">
+      <label class="rp-select-wrap">
+        <span class="rp-sr-only">Playback speed</span>
+        <select id="rpSpeed" aria-label="Playback speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <button id="rpTheme" class="rp-ghost-btn" type="button">Light theme</button>
+      <div id="rpClock" class="rp-clock">T+00:00:00</div>
+    </section>
+
+    <div class="rp-main-grid">
+      <section class="rp-card rp-field-card" aria-labelledby="fieldTitle">
+        <div class="rp-card-head">
+          <div>
+            <h2 id="fieldTitle">32-worker activity field</h2>
+            <p>Each lane is one worker across the 6-hour run; color is that minute's state. Hover a cell for the moment, click a lane to trace its board work.</p>
+          </div>
+          <span class="rp-pill" id="fieldPill">0 active</span>
+        </div>
+        <div class="rp-canvas-wrap">
+          <canvas id="rpField" width="1400" height="640" tabindex="0" role="img" aria-label="Worker activity field"></canvas>
+          <div id="rpFieldTip" class="rp-tip" role="status" aria-live="polite"></div>
+        </div>
+        <div id="rpLegend" class="rp-legend" aria-label="Worker state legend"></div>
+      </section>
+
+      <section class="rp-card rp-board-card" aria-labelledby="boardTitle">
+        <div class="rp-card-head">
+          <div>
+            <h2 id="boardTitle">Board · work list</h2>
+            <p>Task state reconstructed from board events up to the replay time.</p>
+          </div>
+          <span class="rp-pill" id="boardPill">66 tasks</span>
+        </div>
+        <div class="rp-board-status">
+          <span id="boardStatus">Units 0/32 · Reviews 0/32</span>
+          <span id="boardChurn">0 events</span>
+        </div>
+        <div class="rp-board-tabs" id="boardTabs" role="tablist" aria-label="Board task filter">
+          <button class="active" data-filter="all" type="button">All <em id="tabAll">66</em></button>
+          <button data-filter="unit" type="button">Units <em id="tabUnit">32</em></button>
+          <button data-filter="review" type="button">Reviews <em id="tabReview">32</em></button>
+          <button data-filter="other" type="button">Contract / Integrate <em id="tabOther">2</em></button>
+        </div>
+        <div id="boardList" class="rp-board-list" role="list"></div>
+        <div class="rp-board-totals" aria-label="Cumulative board totals">
+          <div><strong id="totFinished">0</strong><span>finished</span></div>
+          <div><strong id="totClaims">0</strong><span>claims</span></div>
+          <div><strong id="totReopens">0</strong><span>reopens</span></div>
+          <div><strong id="totRenews">0</strong><span>renewals</span></div>
+          <div><strong id="totReviews">0</strong><span>reviews done</span></div>
+          <div><strong id="totRecords">0</strong><span>records</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="rp-production-grid">
+      <section class="rp-card" aria-labelledby="commTitle">
+        <div class="rp-card-head">
+          <div>
+            <h2 id="commTitle">Mailbox · coordination</h2>
+            <p>Director wake-ups and worker replies across the fleet; faint lines are earlier messages, bright lines the last five minutes.</p>
+          </div>
+          <span class="rp-pill" id="commPill">0 in this minute</span>
+        </div>
+        <div class="rp-canvas-wrap">
+          <canvas id="rpComm" width="900" height="330" tabindex="0" role="img" aria-label="Mailbox communication network"></canvas>
+          <div id="rpCommTip" class="rp-tip" role="status" aria-live="polite"></div>
+        </div>
+        <div class="rp-route-legend">
+          <span class="rp-route-mark wake"></span><span>director → worker</span>
+          <span class="rp-route-mark reply"></span><span>worker → director</span>
+        </div>
+      </section>
+
+      <section class="rp-card" aria-labelledby="recordsTitle">
+        <div class="rp-card-head">
+          <div>
+            <h2 id="recordsTitle">Board records · 5-minute window</h2>
+            <p>Kinds of board entries written in and around the replay minute.</p>
+          </div>
+          <span class="rp-pill" id="recordsPill">0 records</span>
+        </div>
+        <div id="kindBars" class="rp-kind-bars" role="status" aria-live="polite"></div>
+        <div class="rp-board-note">Cumulative: <span id="cumulativeLine">—</span></div>
+      </section>
+    </div>
+
+    <section class="rp-card rp-timeline-card" aria-labelledby="timelineTitle">
+      <div class="rp-card-head">
+        <div>
+          <h2 id="timelineTitle">All workers active over 6h</h2>
+          <p>How many workers are in each state at every minute of the run. Click or drag the chart to move the replay.</p>
+        </div>
+        <span class="rp-pill" id="peakPill"></span>
+      </div>
+      <div class="rp-timeline-wrap">
+        <svg id="rpTimeline" viewBox="0 0 1280 250" role="img" aria-labelledby="timelineTitle"></svg>
+        <div id="rpTimelineTip" class="rp-tip" role="status" aria-live="polite"></div>
+      </div>
+      <div id="timelineLegend" class="rp-legend" aria-label="Timeline series legend"></div>
+    </section>
+
+    <footer class="rp-footer">
+      <p id="rpProvenance"></p>
+      <p class="rp-fine">Replay layout inspired by <a href="https://github.com/microsoft/Agensh" target="_blank" rel="noopener">Microsoft Agensh</a>'s 1,024-agent replay · data and panels are Pulsing's own measured run artifacts.</p>
+    </footer>
+  </main>
+
+  <aside id="taskDrawer" class="rp-drawer" role="dialog" aria-modal="false" aria-labelledby="drawerTitle" hidden>
+    <div class="rp-drawer-head">
+      <div>
+        <span class="rp-eyebrow" id="drawerKind">UNIT</span>
+        <h3 id="drawerTitle">unit:core-cli</h3>
+      </div>
+      <button id="drawerClose" type="button" aria-label="Close task inspector">✕</button>
+    </div>
+    <div class="rp-drawer-meta" id="drawerMeta"></div>
+    <div class="rp-drawer-events" id="drawerEvents"></div>
+  </aside>
+
+  <script src="replay.js?v=20261223a"></script>
+</body>
+</html>
