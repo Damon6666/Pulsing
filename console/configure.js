@@ -107,6 +107,8 @@
     budget: "2h",
     planRequired: false,
     boardRequired: false,
+    unitGate: false,
+    oracleGate: false,
   };
 
   const cfg = { ...CASE };
@@ -276,6 +278,48 @@
     syncModelSelect();
   }
 
+  function setStackText(id, text) {
+    const el = $(id);
+    if (el) el.textContent = text;
+  }
+
+  // The five layers of a run: orchestration / verification / execution / capacity / model.
+  // Each layer reads the current configuration, so the stack updates as the form changes.
+  function updateStack() {
+    if (!$("#layerStack")) return;
+    const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
+    const isDefaultModel = cfg.modelName === DEFAULT_MODEL.modelName && cfg.modelUrl === DEFAULT_MODEL.modelUrl;
+    const modelText = cfg.modelName
+      ? (isDefaultModel ? `${cfg.modelName} · 默认` : cfg.modelName)
+      : `默认 ${DEFAULT_MODEL.modelName}`;
+    setStackText("#stackModel", modelText);
+
+    const ep = (cfg.modelUrl || DEFAULT_MODEL.modelUrl).replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+    setStackText("#stackCapacity", `${cfg.workers} agents · ${cfg.budget} · 1 endpoint (${ep})`);
+    const hint = $("#stackCapacityHint");
+    if (hint) {
+      const n = Number(cfg.workers) || 0;
+      if (n > 32) {
+        hint.textContent = `${n} agents on one endpoint: a single 8-GPU replica saturates past ~32 (32 → no queue; 128 → about 2/3 timeouts). Add replicas or backpressure.`;
+        hint.classList.add("warn");
+      } else {
+        hint.textContent = "≤ 32 concurrent agents per model replica is the sweet spot (32: no queue).";
+        hint.classList.remove("warn");
+      }
+    }
+
+    setStackText("#stackExecution", `${cfg.harness === "codex" ? "Codex" : "Claude Code"} · sandbox (bwrap) · mailbox + board MCP`);
+
+    const verify = ["check.sh (interface / smoke / oracle samples)"];
+    verify.push(cfg.unitGate ? "unit gate on" : "unit gate off");
+    verify.push(cfg.oracleGate ? "oracle gate on" : "oracle gate off");
+    if (cfg.planRequired) verify.push("planner gate on");
+    if (cfg.boardRequired) verify.push("board gate on");
+    setStackText("#stackVerify", verify.join(" · "));
+
+    setStackText("#stackOrchestration", `${strategy.label} · ${teamLabel(cfg.workers)}`);
+  }
+
   function updatePreview() {
     const strategy = STRATEGIES[cfg.strategy] || STRATEGIES.board;
     $("#previewBadge").textContent = strategy.badge;
@@ -290,6 +334,7 @@
     $("#previewBudget").textContent = cfg.budget;
     renderPreviewNodes();
     setQuickUi();
+    updateStack();
   }
 
   function refresh() {

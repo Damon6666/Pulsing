@@ -6,7 +6,7 @@
   <title>Pulsing · Configure a run</title>
   <meta name="theme-color" content="#06070a">
   <link rel="stylesheet" href="styles.css?v=20261217a">
-  <link rel="stylesheet" href="configure.css?v=20261217a">
+  <link rel="stylesheet" href="configure.css?v=20261223a">
 </head>
 <body class="cfg-body">
   <div class="cfg-bg" aria-hidden="true">
@@ -242,6 +242,57 @@
           </div>
         </section>
 
+        <section class="cfg-section cfg-stack" id="layerStack">
+          <div class="cfg-section-head">
+            <span class="cfg-num">05</span>
+            <div><b>Run stack · 五层</b><small>Where every choice takes effect — and what decides the score</small></div>
+          </div>
+          <div class="stack-list" aria-label="Five layers of a multi-agent run">
+            <article class="stack-layer" data-layer="orchestration">
+              <div class="stack-tag"><span class="stack-dot"></span>ORCHESTRATION</div>
+              <div class="stack-body">
+                <b>编排 / 协调层 <em>Orchestration</em></b>
+                <p>谁在什么时候干什么、失败怎么重来：mode（directed / emergent / planner / pool）、拆 unit、认领租约、reopen、移交。</p>
+                <span class="stack-state" id="stackOrchestration">Pool / Scaling · 8 agents</span>
+              </div>
+            </article>
+            <article class="stack-layer" data-layer="verify">
+              <div class="stack-tag"><span class="stack-dot"></span>VERIFY</div>
+              <div class="stack-body">
+                <b>验收 / 评估层 <em>Verification</em></b>
+                <p>什么算“做完”、门槛多高：check.sh（接口 / 冒烟 / 参考差分样例）、unit gate（完成复检 + reopen）、planner / board gate。</p>
+                <span class="stack-state" id="stackVerify">check.sh · unit gate off · oracle gate off</span>
+              </div>
+            </article>
+            <article class="stack-layer" data-layer="execution">
+              <div class="stack-tag"><span class="stack-dot"></span>EXECUTION</div>
+              <div class="stack-body">
+                <b>执行 / 工具层 <em>Execution</em></b>
+                <p>worker 怎么跑、能用什么：harness、沙箱、mailbox + board MCP 工具、任务书与提示词（如先落盘再迭代）。</p>
+                <span class="stack-state" id="stackExecution">Codex · sandbox (bwrap) · mailbox + board MCP</span>
+              </div>
+            </article>
+            <article class="stack-layer" data-layer="capacity">
+              <div class="stack-tag"><span class="stack-dot"></span>CAPACITY</div>
+              <div class="stack-body">
+                <b>资源 / 容量层 <em>Capacity</em></b>
+                <p>有多快、能撑多少人：agent 数、时间预算、模型端点吞吐与背压（队列深时暂缓放人）。</p>
+                <span class="stack-state" id="stackCapacity">8 agents · 6h · 1 endpoint</span>
+                <span class="stack-hint" id="stackCapacityHint"></span>
+              </div>
+            </article>
+            <article class="stack-layer" data-layer="model">
+              <div class="stack-tag"><span class="stack-dot"></span>MODEL</div>
+              <div class="stack-body">
+                <b>模型层 <em>Model</em></b>
+                <p>谁在思考：模型 / reasoning effort / 上下文长度。</p>
+                <span class="stack-state" id="stackModel">deepseek-v4.1-flash · 默认</span>
+              </div>
+            </article>
+          </div>
+          <p class="hint stack-note">同一 mode 分数能差 3 倍：w32e 15.96% → v6 35–38%（90 分钟）；过去几天的主要杠杆在验收层（什么算做完）和容量层（推理撑得住几人），而不只是 mode。</p>
+        </section>
+
         <button class="start cfg-launch" id="launch" type="button">
           <span class="start-sheen"></span>
           <span class="start-label">Launch this configuration</span>
@@ -257,7 +308,7 @@
         <section class="cfg-section cfg-split">
           <div class="cfg-sub">
             <div class="cfg-section-head">
-              <span class="cfg-num">05</span>
+              <span class="cfg-num">06</span>
               <div><b>Team size</b><small>Writers + reviewers</small></div>
             </div>
             <div class="field-label"><span class="micro">AGENTS</span><b class="field-value" id="workersVal">8</b></div>
@@ -266,7 +317,7 @@
           </div>
           <div class="cfg-sub">
             <div class="cfg-section-head">
-              <span class="cfg-num">06</span>
+              <span class="cfg-num">07</span>
               <div><b>Budget</b><small>Wall-clock cap</small></div>
             </div>
             <div class="chips" id="budget">
@@ -279,7 +330,7 @@
 
         <section class="cfg-section">
           <div class="cfg-section-head">
-            <span class="cfg-num">07</span>
+            <span class="cfg-num">08</span>
             <div><b>Advanced</b><small>Optional gates</small></div>
           </div>
           <div class="toggle-row">
@@ -289,6 +340,14 @@
           <div class="toggle-row">
             <div><b>Board gate</b><small>an unfinished board task blocks the round</small></div>
             <button class="toggle" data-toggle="boardRequired" aria-pressed="false" type="button"><i></i></button>
+          </div>
+          <div class="toggle-row">
+            <div><b>Unit gate</b><small>a completed unit is re-checked (check.sh &lt;unit&gt;); a failed check reopens it</small></div>
+            <button class="toggle" data-toggle="unitGate" aria-pressed="false" type="button"><i></i></button>
+          </div>
+          <div class="toggle-row">
+            <div><b>Oracle gate</b><small>at least half of comparable formats must match the reference on test samples</small></div>
+            <button class="toggle" data-toggle="oracleGate" aria-pressed="false" type="button"><i></i></button>
           </div>
         </section>
 
@@ -330,6 +389,6 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261217e"></script>
+  <script src="configure.js?v=20261223a"></script>
 </body>
 </html>
