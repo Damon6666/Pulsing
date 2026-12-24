@@ -429,8 +429,14 @@
       if (!st) { S.status = "error"; S.error = "找不到这次运行（可能服务器重启过）。点「运行这道题」重新开始。"; setNotice(esc(S.error), "err"); render(); return; }
       const spec = st.spec || {};
       const prev = S.problem;
+      if (spec.label && (!prev || !prev.id)) {
+        // a ?run= link alone still shows which problem the run was for
+        S.problem = { dataset: spec.dataset || "", id: spec.id || "", label: spec.label, sub: spec.sub || "", text: spec.text || "" };
+        renderProblem();
+      } else {
+        S.problem = prev;
+      }
       resetRun();
-      S.problem = prev;
       if (spec.rounds) S.rounds = spec.rounds;
       if (spec.agents) S.nAgents = spec.agents;
       S.runId = runId;
