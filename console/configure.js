@@ -451,6 +451,7 @@
           <small>${escapeHtml(item.sub)}</small>
           <span class="ds-item-excerpt">${escapeHtml(item.excerpt)}</span>
         </span>
+        <span class="ds-live" role="button" tabindex="0" data-live="${escapeHtml(item.id)}" title="Live 运行这道题：178 本地模型 · 多 agent · 实时看板与轨迹（点击即运行）">▶ live</span>
         <span class="ds-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.5 6.4 11.7 12.9 4.8"/></svg></span>
       </button>`;
     }).join("");
@@ -729,8 +730,23 @@
   const datasetGrid = $("#dsGrid");
   if (datasetGrid) {
     datasetGrid.addEventListener("click", (event) => {
+      const live = event.target.closest(".ds-live");
+      if (live) {
+        event.preventDefault();
+        event.stopPropagation();
+        startLive(live.dataset.live);
+        return;
+      }
       const item = event.target.closest(".ds-item");
       if (item) toggleProblem(item.dataset.problem);
+    });
+    datasetGrid.addEventListener("keydown", (event) => {
+      const live = event.target.closest(".ds-live");
+      if (live && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        event.stopPropagation();
+        startLive(live.dataset.live);
+      }
     });
   }
   const dsAllButton = $("#dsAll");
@@ -927,6 +943,27 @@
 
   toggleAdvanced.addEventListener("click", () => setAdvanced(advancedPanel.hidden));
   $("#closeAdvanced").addEventListener("click", () => setAdvanced(false));
+
+  // "▶ live" on one item: run this problem for real on the 178 demo server (live.html). The problem
+  // text rides in sessionStorage because the science-10 items live only in this page; the URL carries
+  // what a fresh tab needs, and live.html falls back to benchmarks.js for the rest.
+  function liveProblemText(item) {
+    const text = String(item.q || item.text || item.excerpt || item.sub || "").trim();
+    return text.length < 80 ? [item.label, item.sub, text].filter(Boolean).join(" · ") : text;
+  }
+
+  function startLive(id) {
+    const ds = currentDataset();
+    const item = ds.items.find((x) => x.id === id);
+    if (!item) return;
+    const payload = { dataset: ds.id, id: item.id, label: item.label, sub: item.sub || "", text: liveProblemText(item) };
+    try {
+      sessionStorage.setItem("pulsing-live-problem", JSON.stringify(payload));
+    } catch {
+      /* private mode: live.html still finds einstein / goldbach / rcbench items in benchmarks.js */
+    }
+    location.href = `live.html?dataset=${encodeURIComponent(ds.id)}&id=${encodeURIComponent(item.id)}&label=${encodeURIComponent(item.label)}&auto=1`;
+  }
 
   function launchRun(button) {
     if (!cfg.problemIds.length) {

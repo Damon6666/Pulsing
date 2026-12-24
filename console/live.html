@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing · Live 团队运行</title>
+  <meta name="description" content="点一道题，用 178 本地 DeepSeek V4.1 Flash 现场跑一个 Pulsing 形状的多 agent 团队：researcher 并行开工、共享看板写带类型的笔记、director 汇总；点任意 agent 看它的实时轨迹播报。">
+  <meta name="theme-color" content="#f6f2ea">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='25' fill='%23efefef'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%231b1916' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%230b74d1'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="science.css?v=20261217c">
+  <link rel="stylesheet" href="live.css?v=20261225a">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="Pulsing Console">
+      <span class="mark" aria-hidden="true"><i></i></span>
+      <span class="word"><b>PULSING</b><em>LIVE TEAM</em></span>
+    </a>
+    <nav class="nav">
+      <a href="configure.html">Configure</a>
+      <a href="console.html">Console</a>
+      <a href="arena.html">Arena results</a>
+      <a href="index.html">Home</a>
+    </nav>
+  </header>
+
+  <main class="live-main">
+    <section class="hero live-hero">
+      <span class="kicker">LIVE TEAM RUN · 178 LOCAL DEEPSEEK V4.1 FLASH</span>
+      <h1 id="title">…</h1>
+      <p id="sub">…</p>
+      <div class="hero-actions">
+        <button id="runBtn" class="btn primary big" type="button">▶ 运行这道题</button>
+        <span class="status" id="status" data-state="idle"><i aria-hidden="true"></i><b id="statusText">待机</b></span>
+        <span class="timer mono" id="timer"></span>
+        <span class="meta mono" id="meta"></span>
+      </div>
+      <p class="notice" id="notice" hidden></p>
+    </section>
+
+    <section class="stage">
+      <div class="panel agents-panel">
+        <div class="phead"><span class="phead-k">AGENTS · 点任意 agent 看它的实时轨迹</span><span class="phead-m mono" id="agentsMeta">未开始</span></div>
+        <div id="agents" class="agents"></div>
+      </div>
+      <div class="panel board-panel">
+        <div class="phead"><span class="phead-k">BOARD · 共享看板（带类型的笔记）</span><span class="phead-m mono" id="boardMeta">0 条笔记</span></div>
+        <ol id="board" class="board"></ol>
+        <div id="verdict" class="verdict" hidden></div>
+      </div>
+    </section>
+
+    <section class="panel problem-panel">
+      <div class="phead"><span class="phead-k">题目原文 · 发给每个 agent 的信里附的就是它</span><span class="phead-m mono" id="problemMeta"></span></div>
+      <div id="problemText" class="problem-text"></div>
+    </section>
+
+    <p class="foot">运行形态：<code>N 名 researcher × R 轮 + 1 名 director</code>。每轮把同一道题（加上看板上其他 researcher 的笔记摘要）作为一封信发给每个 researcher，各自真实调用 <code>deepseek-v4.1-flash</code>（thinking 关，速度优先），把结论写成一条带类型的笔记（CLAIM / OBSERVED / FAIL / FACT / PATCH_SUMMARY）贴到看板；director 最后把看板汇总成团队答案。这是 Pulsing 的 board / letter / typed-note 机制的短程现场演示，<b>不是</b> 3 小时基准配置，分数不计入任何实测结果。服务端：<code>live_demo_server.py</code> + <code>live_team.py</code>（178）。</p>
+  </main>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-hidden="true" aria-label="agent 实时轨迹">
+    <div class="drawer-head">
+      <span class="adot" id="dDot"></span>
+      <div class="dwho"><b id="dName">—</b><small id="dRole" class="mono"></small></div>
+      <span class="astate" id="dState"></span>
+      <button type="button" class="dclose" id="dClose" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-stats mono" id="dStats"></div>
+    <div class="drawer-body" id="dBody"></div>
+  </aside>
+
+  <script src="benchmarks.js?v=20261224a"></script>
+  <script src="live.js?v=20261225a"></script>
+</body>
+</html>
