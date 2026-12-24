@@ -71,6 +71,8 @@
         <li><b>判分</b>　题目自带的精确校验器；终值另由独立编写的检查器复核。</li>
         <li><b>不给的东西</b>　排行榜基线解、别的臂的中间结果。</li>
         <li><b>n = 1</b>　每个配置一次运行；团队规模的结论看趋势，不看个位数差异。</li>
+        <li><b>题面</b>　三个系统拿到同一道题。Pulsing 的任务包只把“Gitea issue / PR”的句子换成 lane / board（任务包里的 SEED_DIFF.md 逐项列出），校验脚本与起点文件逐字节相同，没有给任何一方额外的算法提示。</li>
+        <li><b>同一台机器</b>　所有臂先后跑在同一个 vLLM 副本上：standalone / team8 / team16 三臂同时跑，team16 复跑与 Pulsing Core team16 同时跑，其余各自单独跑。团队臂因此拿到比单 agent 更多的并行算力。</li>
       </ul>
     </section>
 
@@ -100,6 +102,6 @@
   </main>
 
   <script src="benchmarks.js?v=20261224a"></script>
-  <script src="arena.js?v=20261224b"></script>
+  <script src="arena.js?v=20261224c"></script>
 </body>
 </html>

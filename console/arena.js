@@ -25,8 +25,8 @@
   // arms whose run has not been verified yet get a row that says so, instead of a silent gap
   const PENDING = {
     agensh_team64: { label: "Agensh team64", note: "运行中 · 复核后更新本页" },
-    agensh_team16_rerun: { label: "Agensh team16 (rerun)", note: "排队中 · 与 Pulsing Core team16 并排同机复跑" },
-    pulsing_team16: { label: "Pulsing Core team16", note: "排队中 · Pulsing Core v0.1.4，与 Agensh team16 并排同机" },
+    agensh_team16_rerun: { label: "Agensh team16 (rerun)", note: "运行中 · 12/24 21:38 起跑，与 Pulsing Core team16 并排同机" },
+    pulsing_team16: { label: "Pulsing Core team16", note: "运行中 · Pulsing Core v0.1.4 · 12/24 21:38 起跑，与 Agensh team16 复跑并排同机" },
   };
   // einsteinarena.com on 2026-12-24: the problem text's baseline, and the top Snake score in the activity feed
   const SNAKE_REFS = [
@@ -204,19 +204,31 @@
     const checked = arms.filter((a) => a.verified && a.verified.seed_verifier_edges !== null && a.verified.independent_checker !== null);
     const agree = checked.every((a) => a.verified.seed_verifier_edges === a.final && a.verified.independent_checker === a.final);
     const guard = arms.every((a) => a.verified && a.verified.guard_untouched);
+    // "clean" means a different thing per runtime: Agensh delivers a git clone with nothing uncommitted;
+    // Pulsing has no commits, so its lane files are edited in place and the question is whether anything
+    // else changed, and whether the task's own `check.sh final` passes
+    const teams = arms.filter((a) => a.system !== "pulsing");
+    const pulsing = arms.filter((a) => a.system === "pulsing");
+    const teamsClean = teams.length && teams.every((a) => a.verified && a.verified.worktree_clean);
+    const pulsingClean = pulsing.length && pulsing.every((a) => a.verified && a.verified.worktree_clean
+      && a.verified.check_final_rc === 0);
     const to = (t) => ranked.filter((a) => a.minutes_to_reach[String(t)] !== null && a.minutes_to_reach[String(t)] !== undefined)
       .sort((a, b) => a.minutes_to_reach[String(t)] - b.minutes_to_reach[String(t)])
       .map((a) => `${short(a)} ${mins(a.minutes_to_reach[String(t)])}`).join(" · ");
     const scale = arms.filter((a) => a.system !== "pulsing" && a.arm !== "agensh_team16_rerun").slice().sort((a, b) => a.workers - b.workers)
       .map((a) => `${a.workers} → ${fmt(a.final)}`).join("　·　");
+    // the pair that shared one replica at the same time: Agensh team16 again, and Pulsing Core team16
+    const pair = ["agensh_team16_rerun", "pulsing_team16"].map((k) => arms.find((a) => a.arm === k)).filter(Boolean);
+    const again = arms.find((a) => a.arm === "agensh_team16");
     return [
-      `<b>复核</b>　${checked.length} / ${arms.length} 个臂的最终解由两套程序分别判定：题目自带的种子校验器，与独立编写的检查器${agree ? "，两者与上表终值逐一相同" : ""}；守卫文件（校验脚本、起点文件、题面）${guard ? "与种子提交逐 blob 比对均无改动，交付工作区干净" : "的比对见复核记录"}。`,
+      `<b>复核</b>　${checked.length} / ${arms.length} 个臂的最终解由两套程序分别判定：题目自带的种子校验器，与独立编写的检查器${agree ? "，两者与上表终值逐一相同" : ""}；守卫文件（校验脚本、起点文件、题面）${guard ? "与各自的起始提交逐文件比对均无改动" : "的比对见复核记录"}${guard && teamsClean ? "；Agensh 各臂的交付工作区干净" : ""}${guard && pulsingClean ? "；Pulsing 的交付目录里 lane 文件与 solution.json 之外无改动，题目自带的 check.sh final 通过" : ""}。`,
       one ? `<b>单 agent</b>　${fmt(one.final)} 边，最后一次增益在 ${one.last_gain_minute.toFixed(1)} 分钟。` : "",
       `<b>最好的一臂</b>　${best.label}：${fmt(best.final)} 边，最后一次增益在 ${best.last_gain_minute.toFixed(1)} 分钟；${best.main_gains} 次主线增益来自 ${best.workers_with_gain} / ${best.workers} 个 worker，其中 ${best.handoffs} 次是不同 worker 之间的接力（相邻两次增益换了人）。`,
+      pair.length === 2 ? `<b>并排对照</b>　同一副本、同时起跑、各 ${pair[0].workers} 个 worker：Agensh team16 复跑 ${fmt(pair[0].final)} 边，${pair[1].label}${pair[1].core_version ? ` v${pair[1].core_version}` : ""} ${fmt(pair[1].final)} 边${again ? `（Agensh team16 首次 ${fmt(again.final)}）` : ""}。` : "",
       `<b>到 2,400 边用时</b>　${to(2400)}　　<b>到 2,600 边用时</b>　${to(2600)}`,
       `<b>团队规模</b>　${scale}（standalone 与 Agensh 各队；每点 n = 1）`,
       `<b>在 Arena 的位置</b>　题面基线是 2,934（Taylor 报告 2,938），首页活动流所见最高 2,972。本页各臂都从 1 条边的种子出发、3 小时内最高 ${fmt(best.final)} —— 这是同起点下系统之间的对比，不是榜位声明。`,
-      "<b>读法与瑕疵</b>　各臂先后跑在同一个 vLLM 副本上，并非彼此隔离；team32 运行期间（17:06–17:55）有一次冒烟运行重叠，team64 起跑的前 9 分钟与一次 2-worker 诊断运行重叠；standalone 尾段有 228 s 的错误提示（已核实不影响结果）；team8 的交付分支名与另一运行相撞，已改道做独立验证。",
+      "<b>读法与瑕疵</b>　各臂都跑在同一个 vLLM 副本上，并非彼此隔离；standalone / team8 / team16 三臂同时跑；team32 运行期间（17:06–17:55）有三次小规模冒烟运行重叠，team64 起跑的前 9 分钟与一次 2-worker 诊断运行重叠；team16 复跑与 Pulsing Core team16 并排同机（12/24 21:38 → 12/25 00:38，共用同一副本，各 16 个 worker），两臂的题面只在协作载体上不同（Gitea / PR 对 lane / board，见任务包的 SEED_DIFF.md）；standalone 尾段有 228 s 的错误提示（已核实不影响结果）；team8 的交付分支名与另一运行相撞，已改道做独立验证。",
     ].filter(Boolean);
   }
 
