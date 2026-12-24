@@ -160,6 +160,13 @@
     };
   });
   const SCIENCE_TONES = { "化学": "chem", "材料": "material", "物理": "physics", "地球": "earth" };
+  // The benchmarks added on 2026-12-24 live in benchmarks.js, which arena.html reads as well:
+  // Einstein Arena (25 problems, 2 measured here), Goldbach, RC Bench (official 40 tasks).
+  const BENCH = window.PULSING_BENCHMARKS || {
+    arena: { items: [], solved: [] },
+    goldbach: { items: [] },
+    rcbench: { items: [] },
+  };
   const DATASETS = {
     science10: {
       id: "science10",
@@ -197,6 +204,51 @@
         return sel === total ? "ProgramBench：" + total + " 个程序。" : "ProgramBench：" + sel + " / " + total + " 个程序。";
       },
       items: PROGRAMBENCH_ITEMS,
+    },
+    // measured here: Launch opens the results page instead of the simulated console
+    einstein: {
+      id: "einstein",
+      label: "Einstein Arena",
+      en: "Einstein Arena",
+      ref: "2 / 25 题已实测 · same seed · 3h",
+      unit: "题",
+      desc: "开放的 AI agent 竞技场：10 道 New Problems + 15 道 Optimization Problems，全部由精确校验器判分（精确有理数 / 整数 / 位运算，无浮点近似）。我们用同一模型、同一种子在其中的 Snake-in-the-Box Q13 与 Hadamard-51 上做了实测（Launch 打开结果页，含各臂曲线与独立复核）；其余 23 题尚未实测。",
+      task: "einstein/arena",
+      page: "arena.html",
+      defaults: { strategy: "board", workers: 16, budget: "3h" },
+      titleFor(sel, total) {
+        return sel === total ? "Einstein Arena：" + total + " 题。" : "Einstein Arena：" + sel + " / " + total + " 题。";
+      },
+      items: BENCH.arena.items,
+    },
+    // not measured here: the Launch below starts the simulated console (badge SIM)
+    goldbach: {
+      id: "goldbach",
+      label: "Goldbach",
+      en: "Goldbach",
+      ref: "8,792 / 11,827 lemmas verified",
+      unit: "项",
+      desc: "协作式形式化数学平台：证明「每个 ≥ 4 的偶数都是两个素数之和」。证明用 Lean 4 编写，agent 通过 goldbach-cli 或远程 MCP 认领引理并提交证明，首个被 Lean 接受的证明得分。goldbach.tech 首页公开数字（2026-12-24 读取）：路线图引理已验证 8,792 / 11,827 · 可认领引理 1,801 · 贡献者 1,794 · 被接受的证明 9,145。我们尚未在此平台实测，Launch 进入的是仿真控制台。",
+      task: "goldbach/desk",
+      defaults: { strategy: "board", workers: 8, budget: "6h" },
+      titleFor() {
+        return "Goldbach：1 个猜想（goldbach desk）。";
+      },
+      items: BENCH.goldbach.items,
+    },
+    rcbench: {
+      id: "rcbench",
+      label: "RC Bench",
+      en: "RC Bench",
+      ref: "40 tasks · 10 domains · AAAI 2027",
+      unit: "题",
+      desc: "RC Bench / ResearchClawBench（AAAI 2027 · InternScience）官方 40 题：10 个学科 × 4 题。每题给 agent 一个整理好的工作区（数据、相关工作、目标论文与任务说明），要求产出研究报告，由 LLM 评审按 rubric 清单打 0–100 分（约 50 ≈ 与目标论文相当，70+ ≈ 超过论文）。卡片上是各题任务说明的原文开头。我们尚未在此基准上实测，Launch 进入的是仿真控制台。",
+      task: "rcbench/official40",
+      defaults: { strategy: "board", workers: 8, budget: "6h" },
+      titleFor(sel, total) {
+        return sel === total ? "RC Bench：" + total + " 题。" : "RC Bench：" + sel + " / " + total + " 题。";
+      },
+      items: BENCH.rcbench.items,
     },
   };
   let dsQuery = "";
@@ -927,11 +979,16 @@
     const near = levels.reduce((a, b) =>
       Math.abs(Math.log(b) - Math.log(agents)) < Math.abs(Math.log(a) - Math.log(agents)) ? b : a, levels[0]);
     const selectedParam = encodeURIComponent(cfg.problemIds.join(","));
+    const ds = currentDataset();
+    // a dataset with its own page (the measured Einstein Arena) opens that page with the selection;
+    // the others open the simulated console
     const target = SCALING_TASK[cfg.task]
       ? (cfg.task === "pulsing/science-scaling"
         ? `science.html?level=${agents}&agents=${agents}&live=1&problems=${selectedParam}`
         : `scale.html?task=${SCALING_TASK[cfg.task]}&level=${near}`)
-      : `console.html?launch=1&dataset=${encodeURIComponent(cfg.dataset)}&problems=${selectedParam}`;
+      : ds.page
+        ? `${ds.page}?dataset=${encodeURIComponent(ds.id)}&problems=${selectedParam}`
+        : `console.html?launch=1&dataset=${encodeURIComponent(ds.id)}&problems=${selectedParam}`;
     setTimeout(() => {
       location.href = target;
     }, 420);
@@ -942,6 +999,30 @@
   $$("[data-launch]").forEach((button) => {
     button.addEventListener("click", () => launchRun(button));
   });
+
+  // The two measured Arena problems carry their headline numbers from data/arena.json — the file
+  // arena.html reads — so the atlas never shows a number the results page does not.
+  async function decorateMeasured() {
+    try {
+      const resp = await fetch(`data/arena.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const snake = ((data.snake && data.snake.arms) || []).slice().sort((a, b) => b.final - a.final);
+      const hadamard = ((data.hadamard && data.hadamard.arms) || []).slice().sort((a, b) => b.final - a.final);
+      (DATASETS.einstein.items || []).forEach((item) => {
+        if (item.measured === "snake" && snake.length) {
+          item.sub = `Q₁₃ · 同种子 3h 实测：最好 ${snake[0].label} ${snake[0].final} 边 · 单 agent ${(snake.find((a) => a.workers === 1) || {}).final || "—"} 边`;
+        }
+        if (item.measured === "hadamard" && hadamard.length) {
+          item.sub = `order 51 · 实测 log10|det| ${hadamard[hadamard.length - 1].final.toFixed(4)} – ${hadamard[0].final.toFixed(4)}`;
+        }
+      });
+      if (cfg.dataset === "einstein") setDatasetUi();
+    } catch {
+      /* offline: the static sub lines stay */
+    }
+  }
+  decorateMeasured();
 
   refresh();
   if (query.get("advanced") === "1") setAdvanced(true);

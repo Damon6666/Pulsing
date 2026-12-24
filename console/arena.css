@@ -1,0 +1,71 @@
+/* Pulsing · Einstein Arena results (arena.html) — on top of science.css. */
+
+/* selection notice from configure.html (?problems=…) */
+.notice {
+  margin: 4px 0 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(251, 249, 245, 0.78); font-size: 13px; line-height: 1.65; color: var(--muted);
+}
+.notice[hidden] { display: none; }
+.notice b { color: var(--ink); font-weight: 600; }
+
+/* stat cards */
+.card.pulsing { background: rgba(91, 75, 255, 0.06); }
+.card.pulsing .v { color: var(--accent); }
+.card.pulsing .k { color: var(--accent); }
+.card.pending .v { font-size: 30px; color: var(--muted); letter-spacing: -0.02em; }
+
+/* the problem list at the bottom */
+.gh {
+  margin: 22px 0 10px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--faint);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line);
+  border-radius: 999px; font-size: 12.5px; color: var(--ink); background: rgba(251, 249, 245, 0.7); min-width: 0;
+}
+.chip .k {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; padding: 2px 6px; border-radius: 5px;
+  text-transform: uppercase; white-space: nowrap;
+}
+.chip .k.new { background: rgba(11, 116, 209, 0.10); color: #0b74d1; }
+.chip .k.opt { background: rgba(106, 90, 249, 0.10); color: #5b4bff; }
+.chip .k.solved { background: rgba(21, 19, 15, 0.07); color: var(--muted); }
+.chip .d { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+
+/* charts */
+/* on a narrow screen the 1000-unit chart scrolls sideways instead of shrinking to unreadable */
+.chartwrap { overflow-x: auto; }
+.chartwrap .chart { min-width: 720px; }
+.chart .curve { transition: opacity 0.2s var(--ease); }
+.chart .curve.off { opacity: 0.07; }
+.chart .lg { cursor: pointer; transition: opacity 0.2s var(--ease); }
+.chart .lg:hover { opacity: 0.72; }
+.chart .lg.off { opacity: 0.28; }
+.chart .lg .who { font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; }
+.chart .lg .meta { font-size: 10.5px; fill: var(--faint); }
+.chart .ref { stroke-dasharray: 6 5; stroke-width: 1.2; }
+.chart .ref-lbl { font-size: 10.5px; fill: var(--faint); }
+.chart .fin { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+/* the labels sit on top of the lines: a paper-coloured halo keeps them readable */
+.chart .fin, .chart .ref-lbl { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+
+/* tables */
+table.metrics tr.pending td { color: var(--faint); }
+table.metrics td.who small { display: block; font-weight: 400; color: var(--faint); font-family: var(--font-mono); font-size: 10px; margin-top: 3px; }
+table.metrics td.num.best { font-weight: 700; }
+table.metrics td .long {
+  display: block; margin-top: 4px; font-family: var(--font-mono); font-size: 10.5px; color: var(--faint);
+  word-break: break-all; white-space: normal; min-width: 250px; max-width: 320px;
+}
+.facts code { font-family: var(--font-mono); font-size: 11px; background: rgba(21, 19, 15, 0.06); padding: 1px 4px; border-radius: 4px; }
+.foot a { color: var(--muted); }
+.foot b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 1100px) {
+  .card.pending .v { font-size: 26px; }
+}
+@media (max-width: 720px) {
+  .top { flex-wrap: wrap; gap: 10px; }
+  .nav { flex-wrap: wrap; gap: 8px 16px; }
+}

@@ -362,6 +362,63 @@
     };
   }
 
+/* The board scenario's item names, evidence and acceptance line follow the dataset a run was
+   launched from (configure.html stores it with the run config). The choreography — claims, one lost
+   lease, a takeover, acceptance — is the same for every dataset, and every number is scripted. */
+const BOARD_SCRIPTS = {
+  default: {
+    open: (n) => `skeleton opened · contract + ${n - 2} units + integrate`,
+    items: [
+      ["contract", "CONTRACT.md"],
+      ["unit:lexer", "lexer.py · 41 tests"],
+      ["unit:parser", "parser.py · 63 tests"],
+      ["unit:engine", "engine.py · 57 tests"],
+      ["unit:codegen", "codegen.py · 28 tests"],
+      ["integrate", "build + check · exit 0"],
+    ],
+    checks: [408, 463], result: "408 passed · 55 failed · 0 errors",
+    allDone: "10/10 board tasks complete · running acceptance",
+    verdict: "verdict clean · wall 40:18 · board 10/10",
+    caption: "acceptance 408/463", title: "unit delivery",
+  },
+  // ResearchClawBench: one workspace per task, a report per task, a rubric checklist per report
+  rcbench: {
+    open: (n) => `40 task workspaces listed · survey + ${n - 2} task reports + review`,
+    items: [
+      ["survey", "task list · 40 statements read"],
+      ["task:Math_003", "report.md · rubric checklist"],
+      ["task:Physics_002", "report.md · rubric checklist"],
+      ["task:Earth_001", "report.md · rubric checklist"],
+      ["task:Chemistry_000", "report.md · rubric checklist"],
+      ["review", "cross-task review · 4 reports"],
+    ],
+    checks: [4, 4], result: "4 reports delivered · judge not run here",
+    allDone: "6/6 board items complete · bundling reports",
+    verdict: "verdict clean · wall 40:18 · board 6/6",
+    caption: "RC Bench board · simulated", title: "task reports",
+  },
+  // goldbach.tech: lemma claims, one Lean file each, the CI build is the gate
+  goldbach: {
+    open: (n) => `desk · lemmas open for claim · setup + ${n - 2} lemma proofs + submit`,
+    items: [
+      ["setup", "goldbach-cli · lake build · ok"],
+      ["lemma:even_sum", "EvenSum.lean · builds · no sorry"],
+      ["lemma:weak_gc", "WeakGoldbach.lean · builds · no sorry"],
+      ["lemma:exception_set", "ExceptionSet.lean · builds · no sorry"],
+      ["lemma:density", "Density.lean · builds · no sorry"],
+      ["submit", "PR · CI build · exit 0"],
+    ],
+    checks: [4, 4], result: "4 Lean files build · CI · no sorry",
+    allDone: "6/6 board items complete · opening the PR",
+    verdict: "verdict clean · wall 40:18 · board 6/6",
+    caption: "Goldbach desk board · simulated", title: "lemma proofs",
+  },
+};
+function boardScript() {
+  const dataset = (readConfig() || {}).dataset;
+  return BOARD_SCRIPTS[dataset] || BOARD_SCRIPTS.default;
+}
+
   function buildBoard() {
     const W = S.workers;
     const nodes = [];
@@ -387,14 +444,10 @@
     }));
     edges.push({ a: "director", b: "board", color: C.violet });
 
-    const tasks = [
-      { id: "contract", name: "contract" },
-      { id: "unit:lexer", name: "unit:lexer" },
-      { id: "unit:parser", name: "unit:parser" },
-      { id: "unit:engine", name: "unit:engine" },
-      { id: "unit:codegen", name: "unit:codegen" },
-      { id: "integrate", name: "integrate" },
-    ];
+    const script = boardScript();
+    const [contract, lexer, parser, engine, codegen, integrate] = script.items.map(([id]) => id);
+    const evidence = Object.fromEntries(script.items);
+    const tasks = script.items.map(([id]) => ({ id, name: id }));
 
     const contractWorker = workers[0];
     const lexerWorker = workers[Math.min(1, W - 1)];
@@ -409,23 +462,23 @@
     at(events, 0.0, () => {
       setPhase("OPEN", 1);
       setBoardVisible(true);
-      addFeed({ from: "director", to: "board", text: `skeleton opened · contract + ${tasks.length - 2} units + integrate`, tag: "OPEN", kind: "sys" });
+      addFeed({ from: "director", to: "board", text: script.open(tasks.length), tag: "OPEN", kind: "sys" });
       setNode("director", { state: "done", task: "skeleton opened", progress: 100 });
       workers.forEach((id) => activity(id, "wait"));
     });
     at(events, 0.8, () => setPhase("CLAIMING", 1));
 
     const claimPlan = [
-      { task: "contract", worker: contractWorker, t: 1.0 },
-      { task: "unit:lexer", worker: lexerWorker, t: 1.2 },
-      { task: "unit:parser", worker: parserWorker, t: 1.4 },
-      { task: "unit:engine", worker: stallWorker, t: 1.6 },
-      { task: "unit:codegen", worker: codegenWorker, t: 1.8 },
+      { task: contract, worker: contractWorker, t: 1.0 },
+      { task: lexer, worker: lexerWorker, t: 1.2 },
+      { task: parser, worker: parserWorker, t: 1.4 },
+      { task: engine, worker: stallWorker, t: 1.6 },
+      { task: codegen, worker: codegenWorker, t: 1.8 },
     ];
     claimPlan.forEach(({ task, worker, t }) => {
       at(events, t, () => {
         if (!S.nodeMap[worker]) return;
-        const ok = claimTask(task, worker, { leaseSecs: task === "unit:engine" ? 10.6 : 18 });
+        const ok = claimTask(task, worker, { leaseSecs: task === engine ? 10.6 : 18 });
         if (ok) {
           addFeed({ from: worker, to: "board", text: `claimed ${task}`, tag: "CLAIM" });
         }
@@ -433,10 +486,10 @@
     });
 
     const finishes = [
-      { task: "contract", worker: contractWorker, t: 3.4, evidence: "CONTRACT.md" },
-      { task: "unit:lexer", worker: lexerWorker, t: 4.6, evidence: "lexer.py · 41 tests" },
-      { task: "unit:parser", worker: parserWorker, t: 5.6, evidence: "parser.py · 63 tests" },
-      { task: "unit:codegen", worker: codegenWorker, t: 6.6, evidence: "codegen.py · 28 tests" },
+      { task: contract, worker: contractWorker, t: 3.4, evidence: evidence[contract] },
+      { task: lexer, worker: lexerWorker, t: 4.6, evidence: evidence[lexer] },
+      { task: parser, worker: parserWorker, t: 5.6, evidence: evidence[parser] },
+      { task: codegen, worker: codegenWorker, t: 6.6, evidence: evidence[codegen] },
     ];
     finishes.forEach(({ task, worker, t, evidence }) => {
       at(events, t, () => {
@@ -448,63 +501,63 @@
 
     at(events, 7.2, () => {
       if (!S.nodeMap[stallWorker]) return;
-      setNode(stallWorker, { state: "stalled", task: "heartbeat lost · unit:engine", progress: 64 });
+      setNode(stallWorker, { state: "stalled", task: `heartbeat lost · ${engine}`, progress: 64 });
       activity(stallWorker, "stall");
       selectNode(stallWorker);
-      addFeed({ from: stallWorker, to: "board", text: "heartbeat lost · lease draining on unit:engine", tag: "LEASE", kind: "lease" });
+      addFeed({ from: stallWorker, to: "board", text: `heartbeat lost · lease draining on ${engine}`, tag: "LEASE", kind: "lease" });
     });
     at(events, 11.0, () => {
       setPhase("LEASE", 1);
-      addFeed({ from: "board", to: "run", text: "unit:engine lease expires in 1.2s · item returns to open", tag: "LEASE", kind: "lease" });
+      addFeed({ from: "board", to: "run", text: `${engine} lease expires in 1.2s · item returns to open`, tag: "LEASE", kind: "lease" });
     });
     at(events, 12.2, () => {
-      expireTask("unit:engine");
-      addFeed({ from: "board", to: "open", text: "lease expired · unit:engine returned to open", tag: "LEASE", kind: "lease" });
-      showToast("lease expired", "unit:engine returned to the open list");
+      expireTask(engine);
+      addFeed({ from: "board", to: "open", text: `lease expired · ${engine} returned to open`, tag: "LEASE", kind: "lease" });
+      showToast("lease expired", `${engine} returned to the open list`);
     });
     at(events, 12.9, () => {
       if (!S.nodeMap[takeoverWorker]) return;
-      const ok = claimTask("unit:engine", takeoverWorker, { leaseSecs: 18, takeover: true });
+      const ok = claimTask(engine, takeoverWorker, { leaseSecs: 18, takeover: true });
       if (ok) {
         selectNode(takeoverWorker);
-        addFeed({ from: takeoverWorker, to: "board", text: `attempt 2 · took over unit:engine from ${stallWorker}`, tag: "TAKEOVER", kind: "sys" });
-        showToast("takeover complete", `${takeoverWorker} · attempt 2 · unit:engine`, true);
+        addFeed({ from: takeoverWorker, to: "board", text: `attempt 2 · took over ${engine} from ${stallWorker}`, tag: "TAKEOVER", kind: "sys" });
+        showToast("takeover complete", `${takeoverWorker} · attempt 2 · ${engine}`, true);
       }
     });
     at(events, 15.8, () => {
       if (!S.nodeMap[takeoverWorker]) return;
-      finishTask("unit:engine", takeoverWorker, "engine.py · 57 tests");
-      addFeed({ from: takeoverWorker, to: "board", text: "finished unit:engine · engine.py · 57 tests", tag: "DONE" });
+      finishTask(engine, takeoverWorker, evidence[engine]);
+      addFeed({ from: takeoverWorker, to: "board", text: `finished ${engine} · ${evidence[engine]}`, tag: "DONE" });
     });
     at(events, 16.8, () => {
-      if (S.taskMap["integrate"] && S.taskMap["integrate"].state === "open") {
-        claimTask("integrate", integrateWorker, { leaseSecs: 18 });
-        addFeed({ from: integrateWorker, to: "board", text: "claimed integrate · all units complete", tag: "CLAIM" });
+      if (S.taskMap[integrate] && S.taskMap[integrate].state === "open") {
+        claimTask(integrate, integrateWorker, { leaseSecs: 18 });
+        addFeed({ from: integrateWorker, to: "board", text: `claimed ${integrate} · all items complete`, tag: "CLAIM" });
       }
     });
     at(events, 20.2, () => {
-      finishTask("integrate", integrateWorker, "build + check · exit 0");
-      addFeed({ from: integrateWorker, to: "board", text: "finished integrate · build + check exit 0", tag: "DONE" });
+      finishTask(integrate, integrateWorker, evidence[integrate]);
+      addFeed({ from: integrateWorker, to: "board", text: `finished ${integrate} · ${evidence[integrate]}`, tag: "DONE" });
       setPhase("ACCEPTANCE", 2);
-      addFeed({ from: "board", to: "acceptance", text: "10/10 board tasks complete · running acceptance", tag: "CHECK", kind: "sys" });
+      addFeed({ from: "board", to: "acceptance", text: script.allDone, tag: "CHECK", kind: "sys" });
     });
     at(events, 22.6, () => {
-      addFeed({ from: "acceptance", to: "board", text: "408 passed · 55 failed · 0 errors", tag: "408/463" });
+      addFeed({ from: "acceptance", to: "board", text: script.result, tag: `${script.checks[0]}/${script.checks[1]}` });
     });
     at(events, 23.8, () => {
       setPhase("CLEAN", 2);
-      setScore(408, 463);
+      setScore(script.checks[0], script.checks[1]);
       updateTopWall("40:18");
       $("#topAgent").textContent = "02:58";
       setVerdict("clean");
       workers.forEach((id) => setNode(id, { state: "done", progress: 100 }));
-      addFeed({ from: "system", to: "run", text: "verdict clean · wall 40:18 · board 10/10", tag: "CLEAN" });
+      addFeed({ from: "system", to: "run", text: script.verdict, tag: "CLEAN" });
     });
 
     return {
       name: "board",
       duration: 25,
-      caption: `${W} writers · board lease 600s · acceptance 408/463`,
+      caption: `${W} writers · board lease 600s · ${script.caption}`,
       board: true,
       plan: false,
       nodes,
@@ -1806,7 +1859,7 @@
     }
     if (S.strategy === "orchestrated") return `1 writer · ${clamp(S.workers, 2, 8)} review checks · ${S.budget} budget`;
     if (S.strategy === "planner") return `planner decomposition · ${S.workers} units · ${clamp(Math.min(4, Math.ceil(S.workers / 2)), 2, 4)} review checks`;
-    return `${S.workers} writers · board lease 600s · acceptance 408/463`;
+    return `${S.workers} writers · board lease 600s · ${boardScript().caption}`;
   }
 
   /* ------------------------------------------------------------------ */
@@ -1884,6 +1937,13 @@
       });
     }
     if (cfg.harness) setHarness(cfg.harness);
+    // a dataset with its own board script also names the board and the pre-rendered score
+    const script = BOARD_SCRIPTS[cfg.dataset];
+    if (script) {
+      $("#boardTitle").textContent = script.title;
+      $("#topScore").innerHTML = `${script.checks[0]}<em>/${script.checks[1]}</em>`;
+      $("#footScore").textContent = `${script.checks[0]} / ${script.checks[1]}`;
+    }
     if (cfg.modelUrl) $("#modelUrl").value = cfg.modelUrl;
     if (cfg.modelName) $("#modelName").value = cfg.modelName;
     if (cfg.workers) {

@@ -493,6 +493,30 @@
   box-shadow: 0 8px 22px rgba(232,95,66,.13), inset 0 1px 0 #fff;
 }
 .ds-tab.active[data-dataset="programbench"] .ds-glyph { color: #e85f42; background: rgba(232,95,66,.09); }
+.ds-tab.active[data-dataset="einstein"] {
+  background: #fff; border-color: rgba(11,116,209,.42);
+  box-shadow: 0 8px 22px rgba(11,116,209,.14), inset 0 1px 0 #fff;
+}
+.ds-tab.active[data-dataset="einstein"] .ds-glyph { color: #0b74d1; background: rgba(11,116,209,.09); }
+.ds-tab.active[data-dataset="goldbach"] {
+  background: #fff; border-color: rgba(194,57,138,.42);
+  box-shadow: 0 8px 22px rgba(194,57,138,.13), inset 0 1px 0 #fff;
+}
+.ds-tab.active[data-dataset="goldbach"] .ds-glyph { color: #c2398a; background: rgba(194,57,138,.09); }
+.ds-tab.active[data-dataset="rcbench"] {
+  background: #fff; border-color: rgba(31,157,85,.45);
+  box-shadow: 0 8px 22px rgba(31,157,85,.13), inset 0 1px 0 #fff;
+}
+.ds-tab.active[data-dataset="rcbench"] .ds-glyph { color: #1f9d55; background: rgba(31,157,85,.09); }
+/* "all selected" follows the dataset's own accent for the three new datasets */
+.dataset-card:is([data-dataset="einstein"], [data-dataset="goldbach"], [data-dataset="rcbench"]) .ds-all.is-all {
+  border-color: color-mix(in srgb, var(--ds-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--ds-accent) 7%, transparent);
+  color: color-mix(in srgb, var(--ds-accent) 82%, #15130f);
+}
+.dataset-card:is([data-dataset="einstein"], [data-dataset="goldbach"], [data-dataset="rcbench"]) .ds-all.is-all em {
+  background: color-mix(in srgb, var(--ds-accent) 13%, transparent);
+}
 
 .ds-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 22px; align-items: end; margin-top: 15px; }
 .ds-hero-copy h2 { margin: 0 0 7px; font-size: clamp(23px, 2.4vw, 31px); line-height: 1.06; letter-spacing: -.035em; font-weight: 400; color: var(--text); }
@@ -532,6 +556,30 @@
 .ds-all.is-all em { background: rgba(91,75,255,.12); color: #4433d8; }
 .dataset-card[data-dataset="programbench"] .ds-all.is-all { border-color: rgba(232,95,66,.38); background: rgba(232,95,66,.065); color: #c24328; }
 .dataset-card[data-dataset="programbench"] .ds-all.is-all em { background: rgba(232,95,66,.12); color: #c24328; }
+/* the three benchmarks added on 2026-12-24 — Einstein Arena (measured), Goldbach, RC Bench */
+.dataset-card[data-dataset="einstein"] {
+  --ds-accent: #0b74d1; --ds-accent-2: #0f9d7a;
+  background:
+    radial-gradient(560px 300px at 0% 0%, rgba(11,116,209,.10), transparent 66%),
+    radial-gradient(500px 280px at 100% 100%, rgba(15,157,122,.09), transparent 66%),
+    rgba(255, 255, 255, .66);
+}
+.dataset-card[data-dataset="goldbach"] {
+  --ds-accent: #c2398a; --ds-accent-2: #a97416;
+  background:
+    radial-gradient(560px 300px at 0% 0%, rgba(194,57,138,.09), transparent 66%),
+    radial-gradient(500px 280px at 100% 100%, rgba(169,116,22,.09), transparent 66%),
+    rgba(255, 255, 255, .66);
+}
+.dataset-card[data-dataset="rcbench"] {
+  --ds-accent: #1f9d55; --ds-accent-2: #4f63e8;
+  background:
+    radial-gradient(560px 300px at 0% 0%, rgba(31,157,85,.09), transparent 66%),
+    radial-gradient(500px 280px at 100% 100%, rgba(79,99,232,.09), transparent 66%),
+    rgba(255, 255, 255, .66);
+}
+/* one problem in the desk: the card takes the row */
+.dataset-card[data-dataset="goldbach"] .ds-grid { grid-template-columns: 1fr; }
 .ds-search {
   flex: 1 1 230px; min-width: 190px; display: flex; align-items: center; gap: 7px;
   height: 34px; padding: 0 10px; border-radius: 10px;
@@ -609,6 +657,21 @@
 .ds-item.tone-earth { --it: #169c76; }
 .ds-item.tone-core { --it: #e85f42; }
 .ds-item.tone-bench { --it: #77705f; }
+/* Einstein Arena: measured here / new problem / optimization */
+.ds-item.tone-measured { --it: #0f9d7a; }
+.ds-item.tone-new { --it: #0b74d1; }
+.ds-item.tone-opt { --it: #6a5af9; }
+/* Goldbach */
+.ds-item.tone-formal { --it: #c2398a; }
+/* RC Bench domains (chem / material / physics / earth are shared with the science set) */
+.ds-item.tone-astro { --it: #3f6fe8; }
+.ds-item.tone-energy { --it: #d9740d; }
+.ds-item.tone-info { --it: #2f8f9d; }
+.ds-item.tone-life { --it: #d94b68; }
+.ds-item.tone-math { --it: #7b61ff; }
+.ds-item.tone-neuro { --it: #b552c8; }
+/* the two measured Arena problems: a green left bar and the MEASURED wording stand out */
+.ds-item.tone-measured { background: linear-gradient(135deg, rgba(255,253,249,.8), rgba(15,157,122,.06)); }
 .ds-item:hover {
   background: #fff; border-color: rgba(21,19,15,.18); transform: translateY(-1px);
   box-shadow: 0 8px 20px rgba(21,19,15,.06);

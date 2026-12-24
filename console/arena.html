@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsing · Einstein Arena 实测 · Snake-in-the-Box Q13 · Hadamard-51</title>
+  <meta name="description" content="Einstein Arena 实测：Snake-in-the-Box Q13 与 Hadamard Maximal Determinant (order 51)。同一模型 deepseek-v4.1-flash、同一种子、3 小时，standalone / Agensh / Pulsing Core 逐臂对比，终值经独立复核。">
+  <meta name="theme-color" content="#f6f2ea">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='25' fill='%23efefef'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%231b1916' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%230b74d1'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="science.css?v=20261217c">
+  <link rel="stylesheet" href="arena.css?v=20261224b">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="Pulsing Console">
+      <span class="mark" aria-hidden="true"><i></i></span>
+      <span class="word"><b>PULSING</b><em>EINSTEIN ARENA</em></span>
+    </a>
+    <nav class="nav">
+      <a href="configure.html?dataset=einstein">Configure</a>
+      <a href="console.html">Console</a>
+      <a href="index.html">Home</a>
+      <a href="https://einsteinarena.com" target="_blank" rel="noopener">einsteinarena.com ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="kicker">MEASURED · SAME MODEL · SAME SEED</span>
+      <h1>Einstein Arena：两道题上的实测</h1>
+      <p id="heroSub">正在读取各臂的派生轨迹表与独立复核结果 …</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#snake">Snake-in-the-Box Q13 ↓</a>
+        <a class="btn" href="#hadamard">Hadamard-51 ↓</a>
+        <a class="btn" href="#protocol">怎么比的</a>
+        <a class="btn" href="#others">其余 23 题</a>
+        <a class="btn" href="configure.html?dataset=einstein">← Configure</a>
+      </div>
+    </section>
+
+    <div class="notice" id="selection" hidden></div>
+
+    <section class="cards" id="cards" aria-label="结果总览"></section>
+
+    <section class="panel" id="protocol">
+      <h2>怎么比的</h2>
+      <p class="sub">三个系统、一个模型、一个种子、一个预算。每个系统的终值都由它交付的文件重新判分，不采信系统自报的分数。</p>
+      <div class="flow" aria-label="对比的三个系统">
+        <div class="step">
+          <span class="n">A</span>
+          <b>Standalone · 1 agent</b>
+          <small>单个 agent 一个会话跑满预算，是参照系。</small>
+        </div>
+        <span class="arr" aria-hidden="true">→</span>
+        <div class="step">
+          <span class="n">B</span>
+          <b>Agensh · team 8 / 16 / 32 / 64</b>
+          <small>baseline 多 agent 团队：共享看板、频道与私信、PR + CI 合并门；worker 数写在 team 后面。</small>
+        </div>
+        <span class="arr" aria-hidden="true">→</span>
+        <div class="step">
+          <span class="n">C</span>
+          <b>Pulsing Core · team16</b>
+          <small>我们的常驻多 agent 运行时：常驻 app-server、mailbox + board、director 发信。</small>
+        </div>
+      </div>
+      <ul class="facts">
+        <li><b>模型</b>　deepseek-v4.1-flash（178 本地 vLLM），reasoning effort high，三个系统相同。</li>
+        <li><b>种子</b>　每题一个固定提交作为起点，所有臂相同：Snake 是一条 1 边的蛇，Hadamard 是同一个随机 ±1 矩阵。</li>
+        <li><b>预算</b>　每臂 3 小时墙钟。</li>
+        <li><b>判分</b>　题目自带的精确校验器；终值另由独立编写的检查器复核。</li>
+        <li><b>不给的东西</b>　排行榜基线解、别的臂的中间结果。</li>
+        <li><b>n = 1</b>　每个配置一次运行；团队规模的结论看趋势，不看个位数差异。</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="snake">
+      <h2>Snake-in-the-Box（13 维超立方体）· 分数–时间曲线</h2>
+      <p class="sub" id="snakeSub">分数 = 诱导路径的边数，由精确校验器判定。每条线是该臂的 best-so-far：从它自己的轨迹表读出、并经独立复核确认的逐次提升；横轴从各臂自己的起跑算起，纵轴从 1,800 边起（各臂越过 1,800 之前的一段在图外）。</p>
+      <div class="chartwrap"><svg id="snakeChart" class="chart" role="img" aria-label="Snake-in-the-Box Q13 各臂的分数随时间变化"></svg></div>
+      <div class="heatwrap" style="margin-top:18px;"><table class="metrics" id="snakeTable"></table></div>
+      <ul class="facts" id="snakeFacts"></ul>
+    </section>
+
+    <section class="panel" id="hadamard">
+      <h2>Hadamard Maximal Determinant（order 51）· log₁₀|det A|</h2>
+      <p class="sub" id="hadamardSub">在 51×51 的 ±1 矩阵上最大化 |det A|，行列式用 fraction-free Bareiss 消元精确计算。所有臂从同一个随机 ±1 矩阵出发（log₁₀|det| = 31.0453，在纵轴范围之下），纵轴放大到 42.80–43.40。</p>
+      <div class="chartwrap"><svg id="hadamardChart" class="chart" role="img" aria-label="Hadamard-51 各臂的 log10 行列式随时间变化"></svg></div>
+      <div class="heatwrap" style="margin-top:18px;"><table class="metrics" id="hadamardTable"></table></div>
+      <ul class="facts" id="hadamardFacts"></ul>
+    </section>
+
+    <section class="panel" id="others">
+      <h2>Arena 上其余的题</h2>
+      <p class="sub">题目名称与说明来自 einsteinarena.com（2026-12-24 读取）。除上面两道外，<b>其余题目我们都没有实测</b> —— 列在这里是完整清单，不是成绩。</p>
+      <div id="othersList"></div>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <script src="benchmarks.js?v=20261224a"></script>
+  <script src="arena.js?v=20261224b"></script>
+</body>
+</html>

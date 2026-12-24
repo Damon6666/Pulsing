@@ -6,7 +6,7 @@
   <title>Pulsing · Configure a run</title>
   <meta name="theme-color" content="#06070a">
   <link rel="stylesheet" href="styles.css?v=20261217a">
-  <link rel="stylesheet" href="configure.css?v=20261223f">
+  <link rel="stylesheet" href="configure.css?v=20261224a">
 </head>
 <body class="cfg-body">
   <div class="cfg-bg" aria-hidden="true">
@@ -31,6 +31,7 @@
       <div class="cfg-nav">
         <a href="replay.html">Replay ↗</a>
         <a href="science.html">Science scaling demo ↗</a>
+        <a href="arena.html">Arena results ↗</a>
         <a href="console.html">Skip to console ↗</a>
         <a href="index.html">← Home</a>
       </div>
@@ -73,6 +74,38 @@
                   </svg>
                 </span>
                 <span class="ds-tab-copy"><b>ProgramBench</b><small>PB v6 · 20 repositories</small></span>
+              </button>
+              <button class="ds-tab" data-dataset="einstein" role="tab" aria-selected="false" type="button">
+                <span class="ds-glyph">
+                  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8.5 31.5V20.5h9.2v-9.2h9.3v6.1h5.5"/>
+                    <circle cx="8.5" cy="31.5" r="1.9" fill="currentColor" stroke="none"/>
+                    <circle cx="32.5" cy="17.4" r="1.9" fill="currentColor" stroke="none"/>
+                    <circle cx="20" cy="9" r="1.3" fill="currentColor" stroke="none" opacity=".55"/>
+                    <circle cx="33.5" cy="31.5" r="1.3" fill="currentColor" stroke="none" opacity=".55"/>
+                    <circle cx="7" cy="9" r="1.3" fill="currentColor" stroke="none" opacity=".55"/>
+                  </svg>
+                </span>
+                <span class="ds-tab-copy"><b>Einstein Arena</b><small>25 problems · 2 measured here</small></span>
+              </button>
+              <button class="ds-tab" data-dataset="goldbach" role="tab" aria-selected="false" type="button">
+                <span class="ds-glyph">
+                  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="16.2" cy="20" r="8.4"/>
+                    <circle cx="23.8" cy="20" r="8.4"/>
+                    <path d="M13.4 20.2l2 2.1 3.6-4.2"/>
+                  </svg>
+                </span>
+                <span class="ds-tab-copy"><b>Goldbach</b><small>Lean 4 · formal proofs</small></span>
+              </button>
+              <button class="ds-tab" data-dataset="rcbench" role="tab" aria-selected="false" type="button">
+                <span class="ds-glyph">
+                  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16.2 7.5h7.6M17.8 7.5v8.1l6.9 12.4a2 2 0 0 1-1.7 3H13.1a2 2 0 0 1-1.7-3l6.9-12.4z"/>
+                    <path d="M14.9 24.4h10.2"/>
+                  </svg>
+                </span>
+                <span class="ds-tab-copy"><b>RC Bench</b><small>AAAI 2027 · 40 tasks</small></span>
               </button>
             </div>
           </div>
@@ -164,6 +197,7 @@
               <select class="quick-select" data-quick="budget" aria-label="Budget">
                 <option value="15m">15 min</option>
                 <option value="2h">2h</option>
+                <option value="3h">3h</option>
                 <option value="6h">6h</option>
                 <option value="12h">12h</option>
               </select>
@@ -354,6 +388,7 @@
                 <div class="chips" id="budget">
                   <button data-budget="15m">15m</button>
                   <button data-budget="2h">2h</button>
+                  <button data-budget="3h">3h</button>
                   <button class="active" data-budget="6h">6h</button>
                   <button data-budget="12h">12h</button>
                 </div>
@@ -440,6 +475,7 @@
     </main>
   </div>
 
-  <script src="configure.js?v=20261223f"></script>
+  <script src="benchmarks.js?v=20261224a"></script>
+  <script src="configure.js?v=20261224a"></script>
 </body>
 </html>
