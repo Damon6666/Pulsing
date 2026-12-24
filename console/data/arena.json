@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24 21:44",
+ "generated": "2026-12-25 00:46",
  "snake": {
   "problem": "Snake-in-the-Box (13-dimensional hypercube)",
   "seed_edges": 1,
@@ -125,6 +125,7 @@
      "independent_checker": 2514,
      "guard_untouched": true,
      "worktree_clean": true,
+     "check_final_rc": null,
      "head": ""
     }
    },
@@ -303,6 +304,7 @@
      "independent_checker": 2698,
      "guard_untouched": true,
      "worktree_clean": true,
+     "check_final_rc": null,
      "head": "4add92078431"
     }
    },
@@ -469,6 +471,7 @@
      "independent_checker": 2825,
      "guard_untouched": true,
      "worktree_clean": true,
+     "check_final_rc": null,
      "head": "51534e8f4b92"
     }
    },
@@ -655,6 +658,7 @@
      "independent_checker": 2608,
      "guard_untouched": true,
      "worktree_clean": true,
+     "check_final_rc": null,
      "head": "282178132c3c"
     }
    },
@@ -977,7 +981,254 @@
      "independent_checker": 2763,
      "guard_untouched": true,
      "worktree_clean": true,
+     "check_final_rc": null,
      "head": "1e5e74b35f61"
+    }
+   },
+   {
+    "arm": "agensh_team16_rerun",
+    "label": "Agensh team16 (rerun)",
+    "system": "agensh",
+    "workers": 16,
+    "final": 2672,
+    "minutes_to_reach": {
+     "2000": 20.8,
+     "2200": 31.0,
+     "2400": 45.2,
+     "2500": 53.2,
+     "2600": 67.5,
+     "2700": null,
+     "2800": null
+    },
+    "last_gain_minute": 143.4,
+    "main_gains": 36,
+    "workers_with_gain": 12,
+    "handoffs": 32,
+    "core_version": null,
+    "curve": [
+     [
+      0.0,
+      1
+     ],
+     [
+      20.75,
+      2081
+     ],
+     [
+      24.52,
+      2101
+     ],
+     [
+      30.27,
+      2149
+     ],
+     [
+      30.98,
+      2283
+     ],
+     [
+      37.45,
+      2320
+     ],
+     [
+      41.8,
+      2345
+     ],
+     [
+      43.15,
+      2358
+     ],
+     [
+      45.18,
+      2434
+     ],
+     [
+      47.25,
+      2476
+     ],
+     [
+      49.15,
+      2487
+     ],
+     [
+      51.07,
+      2498
+     ],
+     [
+      53.17,
+      2522
+     ],
+     [
+      54.82,
+      2526
+     ],
+     [
+      55.27,
+      2539
+     ],
+     [
+      56.38,
+      2540
+     ],
+     [
+      58.12,
+      2560
+     ],
+     [
+      59.73,
+      2594
+     ],
+     [
+      63.77,
+      2597
+     ],
+     [
+      67.45,
+      2616
+     ],
+     [
+      72.05,
+      2618
+     ],
+     [
+      74.43,
+      2620
+     ],
+     [
+      79.37,
+      2622
+     ],
+     [
+      80.95,
+      2624
+     ],
+     [
+      82.83,
+      2628
+     ],
+     [
+      85.67,
+      2630
+     ],
+     [
+      87.53,
+      2644
+     ],
+     [
+      89.5,
+      2650
+     ],
+     [
+      98.67,
+      2652
+     ],
+     [
+      103.22,
+      2654
+     ],
+     [
+      105.6,
+      2658
+     ],
+     [
+      113.47,
+      2660
+     ],
+     [
+      114.98,
+      2662
+     ],
+     [
+      122.02,
+      2664
+     ],
+     [
+      130.2,
+      2666
+     ],
+     [
+      137.77,
+      2668
+     ],
+     [
+      143.4,
+      2672
+     ]
+    ],
+    "verified": {
+     "seed_verifier_edges": 2672,
+     "independent_checker": 2672,
+     "guard_untouched": true,
+     "worktree_clean": true,
+     "check_final_rc": null,
+     "head": "254bc773e7ef"
+    }
+   },
+   {
+    "arm": "pulsing_team16",
+    "label": "Pulsing Core team16",
+    "system": "pulsing",
+    "workers": 16,
+    "final": 2629,
+    "minutes_to_reach": {
+     "2000": 15.2,
+     "2200": 29.8,
+     "2400": 93.3,
+     "2500": 93.3,
+     "2600": 175.9,
+     "2700": null,
+     "2800": null
+    },
+    "last_gain_minute": 175.87,
+    "main_gains": 8,
+    "workers_with_gain": 7,
+    "handoffs": 7,
+    "core_version": "0.1.4",
+    "curve": [
+     [
+      0.0,
+      1
+     ],
+     [
+      2.23,
+      973
+     ],
+     [
+      3.65,
+      1142
+     ],
+     [
+      4.98,
+      1851
+     ],
+     [
+      15.17,
+      2027
+     ],
+     [
+      18.77,
+      2057
+     ],
+     [
+      29.8,
+      2369
+     ],
+     [
+      93.28,
+      2593
+     ],
+     [
+      175.87,
+      2629
+     ]
+    ],
+    "verified": {
+     "seed_verifier_edges": 2629,
+     "independent_checker": 2629,
+     "guard_untouched": true,
+     "worktree_clean": true,
+     "check_final_rc": 0,
+     "head": "d7fd67de6262"
     }
    }
   ]

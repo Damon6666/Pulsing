@@ -315,7 +315,8 @@
     $("#heroSub").innerHTML = `同一模型 deepseek-v4.1-flash、同一种子、3 小时预算、精确校验器判分，standalone / Agensh / Pulsing Core 逐臂对比，终值全部经独立复核。`
       + `Snake-in-the-Box Q13：单 agent <b>${fmt(sOne.final)}</b> 边 → 最好的团队 <b>${fmt(sBest.final)}</b>（${sBest.label}）；`
       + `Hadamard-51：log₁₀|det| <b>${hOne.final.toFixed(4)}</b> → <b>${hBest.toFixed(4)}</b>（Arena 公开第 1 名 ${doc.hadamard.arena_top.toFixed(4)}）。`
-      + (sP ? "" : " Pulsing Core 在 Snake 上的同协议运行正在进行，复核后更新本页。");
+      + (sP ? ` Pulsing Core v${sP.core_version || "0.1.4"} team${sP.workers}（与 Agensh team16 复跑同机并排）<b>${fmt(sP.final)}</b> 边。`
+        : " Pulsing Core 在 Snake 上的同协议运行正在进行，复核后更新本页。");
 
     const card = (cls, k, v, s, m) => `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}</div>`
       + `<div class="s">${s}</div>${m ? `<div class="m">${m}</div>` : ""}</div>`;
