@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f6f2ea">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='25' fill='%23efefef'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%231b1916' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%230b74d1'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="science.css?v=20261217c">
-  <link rel="stylesheet" href="live.css?v=20261225a">
+  <link rel="stylesheet" href="live.css?v=20261225b">
 </head>
 <body>
   <header class="top">
@@ -38,6 +38,11 @@
       <p class="notice" id="notice" hidden></p>
     </section>
 
+    <section class="panel score-panel" id="scorePanel">
+      <div class="phead"><span class="phead-k" id="scoreTitle">分数 – 时间曲线 · LIVE</span><span class="phead-m mono" id="scoreMeta">尚无分数</span></div>
+      <svg id="scoreChart" class="chart" viewBox="0 0 1000 268" role="img" aria-label="实时分数–时间曲线"></svg>
+    </section>
+
     <section class="stage">
       <div class="panel agents-panel">
         <div class="phead"><span class="phead-k">AGENTS · 点任意 agent 看它的实时轨迹</span><span class="phead-m mono" id="agentsMeta">未开始</span></div>
@@ -55,7 +60,7 @@
       <div id="problemText" class="problem-text"></div>
     </section>
 
-    <p class="foot">运行形态：<code>N 名 researcher × R 轮 + 1 名 director</code>。每轮把同一道题（加上看板上其他 researcher 的笔记摘要）作为一封信发给每个 researcher，各自真实调用 <code>deepseek-v4.1-flash</code>（thinking 关，速度优先），把结论写成一条带类型的笔记（CLAIM / OBSERVED / FAIL / FACT / PATCH_SUMMARY）贴到看板；director 最后把看板汇总成团队答案。这是 Pulsing 的 board / letter / typed-note 机制的短程现场演示，<b>不是</b> 3 小时基准配置，分数不计入任何实测结果。服务端：<code>live_demo_server.py</code> + <code>live_team.py</code>（178）。</p>
+    <p class="foot">运行形态：<code>N 名 researcher × R 轮 + 1 名 director</code>。每轮把同一道题（加上看板上其他 researcher 的笔记摘要）作为一封信发给每个 researcher，各自真实调用 <code>deepseek-v4.1-flash</code>（thinking 关，速度优先），把结论写成一条带类型的笔记（CLAIM / OBSERVED / FAIL / FACT / PATCH_SUMMARY）贴到看板；director 最后把看板汇总成团队答案。<b>分数</b>：Snake-in-the-Box Q13 这一题由每个 researcher 写一个 Python 程序（≤45 s），服务器在本机跑它、取出 <code>{"actions": [...]}</code>，用题目自带的种子校验器 + 独立检查器判<b>精确边数</b>（与 Arena 实测曲线同口径）；其余题目由裁判模型（同一个 <code>deepseek-v4.1-flash</code>，thinking 关）给每条答案打 0–100 分，是<b>启发式评分，不是精确校验</b>。这是 Pulsing 的 board / letter / typed-note 机制的短程现场演示，<b>不是</b> 3 小时基准配置，分数不计入任何实测结果。服务端：<code>live_demo_server.py</code> + <code>live_team.py</code>（178）。</p>
   </main>
 
   <div class="scrim" id="scrim" hidden></div>
@@ -71,6 +76,6 @@
   </aside>
 
   <script src="benchmarks.js?v=20261224a"></script>
-  <script src="live.js?v=20261225a"></script>
+  <script src="live.js?v=20261225b"></script>
 </body>
 </html>

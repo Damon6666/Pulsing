@@ -13,7 +13,8 @@
 
   const COLORS = ["#0b74d1", "#0f9d7a", "#c48a1c", "#c026d3", "#e85f42", "#0d9488", "#7b61ff", "#b552c8"];
   const KIND_COLOR = { CLAIM: "#5b4bff", OBSERVED: "#0b74d1", FACT: "#0f9d7a", FAIL: "#d94b68", PATCH_SUMMARY: "#c48a1c" };
-  const STATE_TEXT = { spawned: "已就位", thinking: "思考中…", writing: "播报中…", posted: "已贴板", idle: "空闲", error: "出错" };
+  const STATE_TEXT = { spawned: "已就位", thinking: "思考中…", writing: "播报中…", judging: "评分中…", running: "跑程序中…", posted: "已贴板", idle: "空闲", error: "出错" };
+  const ROLE_TEXT = { researcher: "RESEARCHER", director: "DIRECTOR · 汇总", verdict: "TEAM · 最终最好" };
   const DATASET_NAME = { science10: "科学 10 题", programbench: "ProgramBench", einstein: "Einstein Arena", goldbach: "Goldbach", rcbench: "RC Bench" };
   const AGENTS = Math.max(1, Math.min(8, parseInt(q.get("agents") || "4", 10) || 4));
   const ROUNDS = Math.max(1, Math.min(3, parseInt(q.get("rounds") || "2", 10) || 2));
@@ -22,7 +23,7 @@
     problem: null, live: false, model: "", fake: false,
     status: "idle", error: "", notice: "", noticeKind: "",
     runId: null, otherRun: null, following: false,
-    agents: {}, order: [], notes: [], verdict: null,
+    agents: {}, order: [], notes: [], verdict: null, scores: [], unit: "pts", kind: "qa", seedScore: 1,
     round: 0, rounds: ROUNDS, nAgents: AGENTS, phase: "",
     startedAt: 0, elapsed: 0, lastSeq: 0, selected: null,
     openLetters: new Set(), autoScroll: true, experimentBusy: false,
@@ -40,6 +41,7 @@
   function resetRun() {
     S.status = "idle"; S.error = ""; S.runId = null; S.otherRun = null; S.following = false;
     S.agents = {}; S.order = []; S.notes = []; S.verdict = null; S.round = 0; S.phase = "";
+    S.scores = []; S.unit = "pts"; S.kind = "qa"; S.seedScore = 1;
     S.startedAt = 0; S.elapsed = 0; S.lastSeq = 0; S.selected = null; S.openLetters = new Set(); S.fake = false;
     const board = $("#board");
     if (board) board.innerHTML = `<li class="empty">点「运行这道题」：${S.nAgents} 名 researcher 在 ${S.rounds} 轮里把带类型的笔记贴到这里，director 最后汇总成团队答案。点任意一条笔记或任意一个 agent，看它收到的信和实时输出。</li>`;
@@ -97,6 +99,9 @@
       case "run_started": {
         S.status = "running"; S.rounds = ev.rounds || S.rounds; S.nAgents = ev.agents || S.nAgents;
         S.fake = !!ev.fake; S.startedAt = performance.now() - (ev.t || 0) * 1000; S.phase = "round"; S.round = 0; S.error = "";
+        S.kind = ev.kind || "qa"; S.unit = ev.score_unit || (S.kind === "snake" ? "edges" : "pts"); S.seedScore = ev.seed_score || 1;
+        S.scores = [];
+        if (S.kind === "snake") S.scores.push({ t: 0, agent: "seed", value: S.seedScore, round: 0, unit: "edges", source: "seed" });
         break;
       }
       case "agent_spawned": {
@@ -121,13 +126,18 @@
         if (ev.error) a.state = "error";
         break;
       }
+      case "score": {
+        S.scores.push({ t: ev.t || 0, agent: ev.agent, round: ev.round || 0, value: ev.value, unit: ev.unit || S.unit, source: ev.source || "", valid: ev.valid !== false });
+        if (ev.agent !== "seed" && ev.valid !== false && typeof ev.value === "number") { const a = agent(ev.agent); a.score = ev.value; }
+        break;
+      }
       case "note": {
         const a = agent(ev.agent); a.notes.push(ev); a.kind = ev.kind; a.summary = ev.summary;
         S.notes.push(ev); addNote(ev);
         break;
       }
       case "verdict": S.verdict = ev; showVerdict(ev); break;
-      case "run_done": S.status = "done"; S.elapsed = ev.seconds || 0; S.phase = "done"; break;
+      case "run_done": S.status = "done"; S.elapsed = ev.seconds || 0; S.phase = "done"; setNoticeForIdle(); break;
       case "error": S.status = "error"; S.error = ev.message || "error"; break;
       default: break;
     }
@@ -142,7 +152,11 @@
   function statusText() {
     if (S.status === "idle") return "待机";
     if (S.status === "starting") return "启动中…";
-    if (S.status === "running") return S.phase === "verdict" ? "运行中 · director 汇总" : `运行中 · 第 ${Math.max(1, S.round)} / ${S.rounds} 轮`;
+    if (S.status === "running") {
+      if (S.phase === "verdict") return S.kind === "snake" ? "运行中 · 判定" : "运行中 · director 汇总";
+      if (S.phase === "judge") return `运行中 · 评分（第 ${Math.max(1, S.round)} / ${S.rounds} 轮）`;
+      return `运行中 · 第 ${Math.max(1, S.round)} / ${S.rounds} 轮`;
+    }
     if (S.status === "done") return "完成";
     if (S.status === "busy") return "暂停（等实验结束）";
     return "出错";
@@ -161,7 +175,14 @@
     } else {
       timer.textContent = "";
     }
-    $("#meta").textContent = `${S.nAgents} researchers × ${S.rounds} 轮 + director · ${S.model || "deepseek-v4.1-flash"}${S.fake ? " · FAKE" : ""}`;
+    $("#meta").textContent = `${S.nAgents} researchers × ${S.rounds} 轮${S.kind === "snake" ? " · 程序在 178 本机跑 · 精确校验" : " + director"} · ${S.model || "deepseek-v4.1-flash"}${S.fake ? " · FAKE" : ""}`;
+    const scTitle = $("#scoreTitle");
+    if (scTitle) scTitle.textContent = S.kind === "snake" ? "分数 – 时间曲线 · LIVE · Snake Q13 边数（种子校验器 + 独立检查器精确判定）" : "分数 – 时间曲线 · LIVE · 裁判模型 0–100 分（启发式评分，非精确校验）";
+    const scMeta = $("#scoreMeta");
+    if (scMeta) {
+      const vals = S.scores.filter((x) => typeof x.value === "number").map((x) => x.value);
+      scMeta.textContent = vals.length ? `团队最好 ${Math.max(...vals)} ${S.unit === "edges" ? "边" : "分"} · ${vals.length} 个点` : "尚无分数";
+    }
     const runBtn = $("#runBtn");
     const busy = S.status === "starting" || S.status === "running";
     runBtn.disabled = busy || !S.live;
@@ -195,7 +216,7 @@
       const tailHtml = tail ? `${esc(tail)}${writing ? '<i class="cursor"></i>' : ""}` : (thinking ? "（已发信，等待首 token…）" : "");
       return `<button class="agent${S.selected === id ? " sel" : ""}" type="button" data-agent="${esc(id)}" style="--c:${a.color}">
         <span class="agent-top"><span class="adot"></span><b>${esc(a.name)}</b><span class="astate s-${esc(a.state)}">${esc(STATE_TEXT[a.state] || a.state)}</span></span>
-        <span class="agent-row2"><span>${a.role === "director" ? "DIRECTOR · 汇总" : "RESEARCHER"}</span><span>${esc(meta)}</span></span>
+        <span class="agent-row2"><span>${esc(ROLE_TEXT[a.role] || a.role || "RESEARCHER")}</span><span>${a.score != null ? `得分 ${a.score} ${S.unit === "edges" ? "边" : "分"}${meta ? " · " + esc(meta) : ""}` : esc(meta)}</span></span>
         <span class="atail">${tailHtml}</span>
         ${a.summary ? `<span class="anote"><span class="kbadge k-${esc(a.kind)}">${esc(a.kind)}</span> ${esc(a.summary)}</span>` : ""}
       </button>`;
@@ -224,18 +245,94 @@
     const box = $("#verdict");
     if (!box) return;
     box.hidden = false;
-    box.innerHTML = `<div class="vhead"><span class="kbadge k-${esc(ev.kind || "FACT")}">${esc(ev.kind || "FACT")}</span><b>DIRECTOR · 团队最终答案</b><span class="mono">+${Number(ev.t || 0).toFixed(1)}s${ev.seconds ? ` · ${Number(ev.seconds).toFixed(1)}s` : ""}</span></div>
+    const who = ev.agent === "team" ? "TEAM · 团队最终最好" : "DIRECTOR · 团队最终答案";
+    box.innerHTML = `<div class="vhead"><span class="kbadge k-${esc(ev.kind || "FACT")}">${esc(ev.kind || "FACT")}</span><b>${who}</b><span class="mono">+${Number(ev.t || 0).toFixed(1)}s${Number(ev.seconds) ? ` · ${Number(ev.seconds).toFixed(1)}s` : ""}${ev.value != null ? ` · ${ev.value} ${S.unit === "edges" ? "边" : "分"}` : ""}</span></div>
       <div class="vtext">${esc(ev.text || "")}</div>`;
+  }
+
+  /* ------------------------------------------------------------------ live time–score chart */
+
+  function renderScoreChart() {
+    const svg = $("#scoreChart");
+    if (!svg) return;
+    const W = 1000, H = 268, L = 54, R = 172, T = 14, B = 30;
+    const unit = S.unit;
+    const pts = S.scores.filter((s) => typeof s.value === "number");
+    const running = S.status === "running" || S.status === "starting";
+    const nowSec = running ? Math.max(0, (performance.now() - S.startedAt) / 1000) : (S.elapsed || (pts.length ? pts[pts.length - 1].t : 0));
+    const lastT = pts.length ? pts[pts.length - 1].t : 0;
+    const tmax = running ? Math.max(30, Math.ceil((nowSec + 15) / 30) * 30)
+      : Math.max(10, Math.ceil(Math.max(lastT, 1) * 1.08 / 10) * 10);
+    const vmaxRaw = pts.length ? Math.max(...pts.map((s) => s.value)) : 0;
+    const ymax = unit === "edges" ? Math.max(20, Math.ceil((vmaxRaw * 1.18) / 10) * 10) : 100;
+    const x = (t) => L + (Math.max(0, Math.min(t, tmax)) / tmax) * (W - L - R);
+    const y = (v) => T + (1 - Math.max(0, Math.min(v, ymax)) / ymax) * (H - T - B);
+    const out = [];
+    const yticks = unit === "edges" ? [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(ymax * f)) : [0, 25, 50, 75, 100];
+    for (const v of yticks) {
+      out.push(`<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`);
+      out.push(`<text x="${L - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${v}</text>`);
+    }
+    for (let k = 0; k <= 5; k++) {
+      const t = Math.round((tmax / 5) * k);
+      out.push(`<line class="grid" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${T}" y2="${H - B}" opacity=".55"/>`);
+      out.push(`<text x="${x(t).toFixed(1)}" y="${H - B + 16}" text-anchor="middle">${t}s</text>`);
+    }
+    if (!pts.length) {
+      out.push(`<text x="${(L + W - R) / 2}" y="${(T + H - B) / 2}" text-anchor="middle" font-size="13">点「运行这道题」：分数随时间实时画在这里</text>`);
+      svg.innerHTML = out.join("");
+      return;
+    }
+    const colorOf = (id) => (id === "seed" ? "#9a9387" : ((S.agents[id] && S.agents[id].color) || "#726c61"));
+    const series = {};
+    for (const s of pts) (series[s.agent] = series[s.agent] || []).push(s);
+    const legend = [];
+    for (const [id, arr] of Object.entries(series)) {
+      arr.sort((a, b) => a.t - b.t);
+      const col = colorOf(id);
+      if (id !== "seed") {
+        let d = `M${x(arr[0].t).toFixed(1)},${y(arr[0].value).toFixed(1)}`;
+        for (let k = 1; k < arr.length; k++) d += ` H${x(arr[k].t).toFixed(1)} V${y(arr[k].value).toFixed(1)}`;
+        out.push(`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" opacity=".9"/>`);
+        for (const p of arr) out.push(`<circle cx="${x(p.t).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="3.4" fill="${col}" stroke="#fff" stroke-width="1.2"/>`);
+      } else {
+        out.push(`<circle cx="${x(arr[0].t).toFixed(1)}" cy="${y(arr[0].value).toFixed(1)}" r="3.6" fill="${col}" stroke="#fff" stroke-width="1.2"/>`);
+      }
+      legend.push({ id, color: col, last: arr[arr.length - 1] });
+    }
+    // team best: the running maximum over every score so far, held to "now"
+    let runMax = -Infinity;
+    const bestPts = [];
+    for (const s of pts.slice().sort((a, b) => a.t - b.t)) if (s.value > runMax) { runMax = s.value; bestPts.push(s); }
+    let d = `M${x(bestPts[0].t).toFixed(1)},${y(bestPts[0].value).toFixed(1)}`;
+    for (let k = 1; k < bestPts.length; k++) d += ` H${x(bestPts[k].t).toFixed(1)} V${y(bestPts[k].value).toFixed(1)}`;
+    const endT = running ? Math.max(nowSec, bestPts[bestPts.length - 1].t) : bestPts[bestPts.length - 1].t;
+    d += ` H${x(endT).toFixed(1)}`;
+    out.push(`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`);
+    const lastBest = bestPts[bestPts.length - 1];
+    out.push(`<circle cx="${x(lastBest.t).toFixed(1)}" cy="${y(runMax).toFixed(1)}" r="4.6" fill="var(--accent)" stroke="#fff" stroke-width="1.6"/>`);
+    out.push(`<text class="strong" x="${(x(lastBest.t) - 7).toFixed(1)}" y="${(y(runMax) - 9).toFixed(1)}" text-anchor="end">最好 ${runMax} ${unit === "edges" ? "边" : "分"}</text>`);
+    // legend on the right: one line per series with its last value, kept 15 px apart
+    legend.sort((a, b) => y(a.last.value) - y(b.last.value));
+    let prevY = -Infinity;
+    for (const it of legend) {
+      const ly = Math.max(Math.min(y(it.last.value), y(0)), prevY + 15, T + 8);
+      prevY = ly;
+      out.push(`<line x1="${W - R + 8}" x2="${W - R + 26}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${it.color}" stroke-width="2.2"/>`);
+      out.push(`<text class="num" x="${W - R + 32}" y="${(ly + 3.5).toFixed(1)}">${esc(it.id === "seed" ? "种子（起点）" : ((S.agents[it.id] && S.agents[it.id].name) || it.id))} <tspan style="fill:${it.color}" font-weight="700">${it.last.value}</tspan></text>`);
+    }
+    svg.innerHTML = out.join("");
   }
 
   function drawerHTML(a) {
     const blk = [];
-    const rounds = a.role === "director" ? [S.rounds + 1] : Array.from({ length: Math.max(S.rounds, a.round, 1) }, (_, i) => i + 1);
+    const final = a.role === "director" || a.role === "verdict";
+    const rounds = final ? [S.rounds + 1] : Array.from({ length: Math.max(S.rounds, a.round, 1) }, (_, i) => i + 1);
     for (const r of rounds) {
       const has = (r in a.letters) || (r in a.live) || a.turns[r] || a.notes.some((n) => n.round === r);
       if (!has) continue;
       const cur = r === a.round && (a.state === "thinking" || a.state === "writing");
-      blk.push(`<div class="tphase">${a.role === "director" ? "DIRECTOR · 汇总" : `第 ${r} 轮 / 共 ${S.rounds} 轮`}${cur ? " · 进行中" : ""}</div>`);
+      blk.push(`<div class="tphase">${final ? (ROLE_TEXT[a.role] || "DIRECTOR · 汇总") : `第 ${r} 轮 / 共 ${S.rounds} 轮`}${cur ? " · 进行中" : ""}</div>`);
       if (a.letters[r] !== undefined) {
         const key = `${a.id}:${r}`;
         blk.push(`<details class="tblock" data-key="${key}"${S.openLetters.has(key) ? " open" : ""}><summary>收到的信 · ${a.letters[r].length} 字</summary><pre>${esc(a.letters[r])}</pre></details>`);
@@ -254,6 +351,11 @@
       if (nt) {
         blk.push(`<div class="tnote" style="--kc:${KIND_COLOR[nt.kind] || "#9a9387"}"><div class="note-head"><span class="kbadge k-${esc(nt.kind)}">${esc(nt.kind)}</span><span class="nt mono">贴到看板 · +${Number(nt.t || 0).toFixed(1)}s</span></div><div class="nsum">${esc(nt.summary || "")}</div>${nt.text ? `<div class="ntext">${esc(nt.text)}</div>` : ""}</div>`);
       }
+      const sc = S.scores.find((s) => s.agent === a.id && s.round === r && typeof s.value === "number");
+      if (sc) {
+        const how = sc.source === "judge" ? "裁判模型 0–100（启发式评分）" : (sc.source === "seed" ? "种子起点" : "精确校验器：种子校验器 OK、独立检查器一致");
+        blk.push(`<div class="tscore">得分 <b>${sc.value}</b> ${S.unit === "edges" ? "边" : "分"} · ${how}</div>`);
+      }
     }
     return blk.join("") || `<div class="empty">还没有轨迹：点「运行这道题」，这个 agent 收到的信和它的实时输出会出现在这里。</div>`;
   }
@@ -267,7 +369,7 @@
     dr.classList.add("open"); dr.setAttribute("aria-hidden", "false"); $("#scrim").hidden = false;
     $("#dDot").style.setProperty("--c", a.color);
     $("#dName").textContent = a.name;
-    $("#dRole").textContent = a.role === "director" ? "DIRECTOR · 汇总" : "RESEARCHER";
+    $("#dRole").textContent = ROLE_TEXT[a.role] || "RESEARCHER";
     const st = $("#dState");
     st.textContent = STATE_TEXT[a.state] || a.state;
     st.className = "astate s-" + a.state;
@@ -281,6 +383,7 @@
 
   function render() {
     renderHero();
+    renderScoreChart();
     renderAgents();
     renderDrawer();
   }
@@ -315,10 +418,13 @@
   function setNoticeForIdle() {
     if (!S.live) return;
     if (S.status === "running" || S.status === "starting") return;
-    if (S.experimentBusy) {
+    if (S.experimentBusy && S.status === "idle") {
       setNotice(`<b>178 正在跑基准实验</b>（Agensh team16 复跑 ∥ Pulsing Core team16，占用同一个模型副本）。实验结束后点 <b>▶ 运行这道题</b> 即可直接运行；现在点会被服务器拒绝（<code>409</code>），以免两边互相干扰。`, "warn");
-    } else if (S.status === "idle") {
-      setNotice(`<b>LIVE 演示</b>：真实调用 178 本地的 <code>deepseek-v4.1-flash</code>（thinking 关、短程：${S.nAgents} 名 researcher × ${S.rounds} 轮 + 1 名 director），展示 Pulsing 的 board / letter / typed-note 机制。它是演示运行，不是 3 小时基准配置，成绩不计入任何实测结果。`, "");
+    } else if (S.status === "idle" || S.status === "done") {
+      const shape = S.kind === "snake"
+        ? `${S.nAgents} 名 researcher × ${S.rounds} 轮（每轮写一个 Python 程序，服务器在本机跑它，用种子校验器 + 独立检查器判精确边数）`
+        : `${S.nAgents} 名 researcher × ${S.rounds} 轮 + 1 名 director（每条答案由裁判模型打 0–100 分，启发式）`;
+      setNotice(`<b>LIVE 演示</b>：真实调用 178 本地的 <code>deepseek-v4.1-flash</code>（thinking 关、短程：${shape}），展示 Pulsing 的 board / letter / typed-note 机制。它是演示运行，不是 3 小时基准配置，成绩不计入任何实测结果。`, "");
     }
   }
 
@@ -442,6 +548,7 @@
       S.runId = runId;
       applyEvents(st.events || []);
       if (st.done && S.status !== "done" && S.status !== "error") { S.status = "done"; }
+      setNoticeForIdle();
       render();
       if (!st.done) await follow(runId, S.lastSeq);
     } catch (err) {

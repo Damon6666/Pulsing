@@ -29,9 +29,17 @@
 .notice a { color: var(--accent); }
 
 .stage { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 8px; }
-.panel.agents-panel, .panel.board-panel, .panel.problem-panel {
+.panel.agents-panel, .panel.board-panel, .panel.problem-panel, .panel.score-panel {
   border-top: 0; padding: 14px 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
 }
+.panel.score-panel { margin-bottom: 14px; padding-bottom: 10px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { font-family: var(--font-mono); font-size: 10px; fill: var(--faint); }
+.chart text.num { font-size: 10.5px; fill: var(--ink); }
+.chart text.strong { font-size: 12.5px; font-weight: 700; fill: var(--accent); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.astate.s-judging { color: #b97b14; }
+.astate.s-running { color: #0b7d63; }
 .panel.problem-panel { margin-top: 16px; }
 .phead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 .phead-k { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; color: var(--faint); }
@@ -116,6 +124,8 @@
 .tstream pre { margin: 0; white-space: pre-wrap; font-family: var(--font-ui); font-size: 13.5px; line-height: 1.72; color: var(--ink); min-height: 22px; word-break: break-word; }
 .terr { margin-top: 6px; font-size: 12px; color: #b23350; white-space: pre-wrap; }
 .tnote { border-radius: 10px; padding: 8px 12px; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--kc, var(--line-2)); }
+.tscore { font-size: 12px; line-height: 1.5; color: #3b372f; padding: 4px 2px 0; }
+.tscore b { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
 .drawer-body .empty { border-style: dashed; }
 
 .cursor { display: inline-block; width: 7px; height: 15px; margin-left: 2px; vertical-align: -2px; background: var(--accent); animation: blink 0.9s steps(2) infinite; }
