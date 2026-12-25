@@ -301,7 +301,7 @@
   }
 
   /* ------------------------------------------------------------------ LIVE run (real calls to 178 DeepSeek via the local demo proxy) */
-  const liveState = { running: false, ctrl: null };
+  const liveState = { running: false, ctrl: null, base: null, cancelling: false, releasing: false, cancelled: false };
 
   // an https page (GitHub Pages) cannot call the http demo hosts (mixed content), so it only tries its own origin
   const isHttpsPage = location.protocol === "https:";
@@ -341,6 +341,31 @@
     if (!b) return;
     b.className = "live-badge" + (kind ? " " + kind : "");
     b.textContent = text;
+  }
+
+  // the 实跑 button shows a spinner while the server is still winding the previous fan-out down
+  function setLiveStartBusy(on) {
+    const b = $("#liveStart");
+    if (!b) return;
+    b.disabled = on;
+    b.innerHTML = on ? '<i class="spin" aria-hidden="true"></i> 等模型释放…' : "▶ 实跑";
+  }
+
+  async function waitLiveRelease(base, t0) {
+    // a cancel stops the research streams at once; the server's run ends a moment later (the model drops
+    // the closed streams). Until then a new run would queue behind it, so 实跑 stays disabled.
+    const end = performance.now() + 90000;
+    while (performance.now() < end) {
+      let st = null;
+      try {
+        st = await fetch((base || "") + "/v1/live-run/status", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+      } catch (e) { /* keep polling */ }
+      if (!st || !(st.active > 0)) break;
+      $("#liveStatus").textContent = `取消中… 模型还在停：已返回 ${st.done || 0} / ${st.n || "?"} · 已用 ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+      await new Promise((r) => setTimeout(r, 600));
+    }
+    setLiveBadge("", "已取消");
+    $("#liveStatus").textContent = `已取消 · 已用 ${((performance.now() - t0) / 1000).toFixed(1)} s`;
   }
 
   function syncLiveLabels() {
@@ -457,7 +482,8 @@
   }
 
   async function startLive() {
-    if (liveState.running) return;
+    if (liveState.running || liveState.releasing) return;
+    liveState.cancelling = false;
     const pid = state.problem;
     const p = state.data.problems.find((x) => x.id === pid);
     let n = parseInt($("#liveN").value, 10);
@@ -468,6 +494,8 @@
     liveState.ctrl = new AbortController();
     $("#liveStart").disabled = true;
     $("#liveCancel").hidden = false;
+    $("#liveCancel").disabled = false;
+    $("#liveCancel").textContent = "■ 取消";
     $("#liveResult").hidden = true;
     $("#liveErr").hidden = true;
     $("#liveBody").innerHTML = "";
@@ -499,8 +527,10 @@
     };
     ui.paint();
     const timer = setInterval(ui.paint, 250);
+    let base = null;
     try {
-      const base = await resolveLiveBase();
+      base = await resolveLiveBase();
+      liveState.base = base;
       if (!base) {
         throw new Error("未找到演示服务（127.0.0.1:8103 与 10.140.66.178:8103 均不可达）。注意：GitHub Pages 的 https 页面无法调用 http 演示服务；要实跑请打开 http://10.140.66.178:8103/science.html 或本机 8103 / 8100 / 8101 的页面。");
       }
@@ -533,8 +563,9 @@
       if (!ui.finished) setLiveBadge("done", "已完成");
     } catch (err) {
       if (err && err.name === "AbortError") {
-        setLiveBadge("", "已取消");
-        $("#liveStatus").textContent = `已取消 · 已用 ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+        liveState.cancelled = true;
+        setLiveBadge("run", "取消中…");
+        $("#liveStatus").textContent = `取消中… 等模型停下正在生成的研究者 · 已用 ${((performance.now() - t0) / 1000).toFixed(1)} s`;
         if (typeof ui.paint === "function") ui.finished = true;
       } else {
         setLiveBadge("err", "未连接");
@@ -554,9 +585,18 @@
     } finally {
       liveState.running = false;
       liveState.ctrl = null;
-      $("#liveStart").disabled = false;
+      liveState.cancelling = false;
       $("#liveCancel").hidden = true;
       clearInterval(timer);
+      if (liveState.cancelled) {
+        liveState.cancelled = false;
+        liveState.releasing = true;
+        setLiveStartBusy(true);
+        await waitLiveRelease(base || liveState.base, t0);
+        setLiveStartBusy(false);
+        liveState.releasing = false;
+      }
+      $("#liveStart").disabled = false;
     }
   }
 
@@ -603,7 +643,13 @@
     $("#liveN").addEventListener("input", syncLiveLabels);
     $("#liveStart").addEventListener("click", () => startLive());
     $("#liveCancel").addEventListener("click", () => {
-      if (liveState.ctrl) liveState.ctrl.abort();
+      if (!liveState.ctrl || liveState.cancelling) return;
+      liveState.cancelling = true;
+      $("#liveCancel").disabled = true;
+      setLiveBadge("run", "取消中…");
+      // tell the server first (it flips its cancel flag at once), then drop the stream
+      if (liveState.base) fetch(liveState.base + "/v1/live-run/cancel", { method: "POST" }).catch(() => {});
+      liveState.ctrl.abort();
     });
     if (q.get("live") === "1") setTimeout(() => startLive(), 250);
 

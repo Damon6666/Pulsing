@@ -236,6 +236,13 @@ select.armSel {
 .live-cell.err { background: var(--warm); }
 .live-cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
 @keyframes livePulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+/* the waiting ring on the 实跑 button while a cancelled run winds down on the demo server */
+.spin {
+  display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: liveSpin .7s linear infinite;
+}
+@keyframes liveSpin { to { transform: rotate(360deg); } }
 .live-trace { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.6); overflow: hidden; }
 .lt-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .lt-title b { color: var(--ink); font-weight: 600; }
