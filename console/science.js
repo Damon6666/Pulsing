@@ -305,6 +305,21 @@
 
   // an https page (GitHub Pages) cannot call the http demo hosts (mixed content), so it only tries its own origin
   const isHttpsPage = location.protocol === "https:";
+  async function probeLiveBase(base, timeoutMs) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const r = await fetch(base + "/v1/models", { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(timer);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && Array.isArray(j.data)) return "ok";
+      }
+      return "no";
+    } catch (e) {
+      return e && e.name === "AbortError" ? "timeout" : "no";
+    }
+  }
   async function resolveLiveBase() {
     const cands = [];
     if (/^https?:$/.test(location.protocol)) cands.push(location.origin);
@@ -313,13 +328,10 @@
       cands.push("http://10.140.66.178:8103");
     }
     for (const base of cands) {
-      try {
-        const r = await fetch(base + "/v1/models", { cache: "no-store" });
-        if (r.ok) {
-          const j = await r.json();
-          if (j && Array.isArray(j.data)) return base;
-        }
-      } catch (e) { /* try next */ }
+      const res = await probeLiveBase(base, 4000);
+      if (res === "ok") return base;
+      // this page is itself served over http: the demo host may just be busy — try the POST there anyway
+      if (res === "timeout" && base === location.origin) return base;
     }
     return null;
   }
@@ -383,9 +395,16 @@
         ui.phaseText = `研究者并行中：0 / ${ui.n} 已返回`;
         if (e.prompt && ui.trace) ui.trace.prompt = e.prompt;
       } else if (e.phase === "selector") {
+        ui.inSelector = true;
         $("#liveBar").style.width = "82%";
         ui.phaseText = `selector 正在从 ${ui.usable} 位研究者的候选中选出 10 条 …`;
         if (ui.trace) { ui.trace.view = -1; ui.trace.selText = ""; paintTraceSel(ui); paintTrace(ui); }
+      }
+    } else if (e.event === "tick") {
+      // heartbeat from the demo server: keeps the progress line moving while the model works
+      if (!ui.finished && !ui.inSelector) {
+        ui.done = Math.max(ui.done, e.done || 0);
+        ui.phaseText = `研究者并行中：${ui.done} / ${ui.n} 已返回 · 等待 ${e.elapsed} s`;
       }
     } else if (e.event === "delta") {
       if (ui.trace) {
