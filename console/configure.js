@@ -1019,9 +1019,13 @@
     const ds = currentDataset();
     // a dataset with its own page (the measured Einstein Arena) opens that page with the selection;
     // the others open the simulated console
+    // the science "live" run needs the 178 demo server: an https page (GitHub Pages) cannot call it, so
+    // when this page is not on the demo host the launch goes straight to it with the same query
+    const onDemoHost = location.protocol === "http:" && /^(10\.140\.66\.178|127\.0\.0\.1|localhost)(:\d+)?$/.test(location.host);
     const target = SCALING_TASK[cfg.task]
       ? (cfg.task === "pulsing/science-scaling"
-        ? `science.html?level=${agents}&agents=${agents}&live=1&problems=${selectedParam}`
+        ? (onDemoHost ? `science.html?level=${agents}&agents=${agents}&live=1&problems=${selectedParam}`
+          : `http://10.140.66.178:8103/science.html?level=${agents}&agents=${agents}&live=1&problems=${selectedParam}`)
         : `scale.html?task=${SCALING_TASK[cfg.task]}&level=${near}`)
       : ds.page
         ? `${ds.page}?dataset=${encodeURIComponent(ds.id)}&problems=${selectedParam}`

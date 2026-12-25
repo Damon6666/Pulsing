@@ -303,11 +303,15 @@
   /* ------------------------------------------------------------------ LIVE run (real calls to 178 DeepSeek via the local demo proxy) */
   const liveState = { running: false, ctrl: null };
 
+  // an https page (GitHub Pages) cannot call the http demo hosts (mixed content), so it only tries its own origin
+  const isHttpsPage = location.protocol === "https:";
   async function resolveLiveBase() {
     const cands = [];
     if (/^https?:$/.test(location.protocol)) cands.push(location.origin);
-    cands.push("http://127.0.0.1:8103");
-    cands.push("http://10.140.66.178:8103");
+    if (!isHttpsPage) {
+      cands.push("http://127.0.0.1:8103");
+      cands.push("http://10.140.66.178:8103");
+    }
     for (const base of cands) {
       try {
         const r = await fetch(base + "/v1/models", { cache: "no-store" });
@@ -517,7 +521,15 @@
         setLiveBadge("err", "未连接");
         const box = $("#liveErr");
         box.hidden = false;
-        box.textContent = "实跑未启动：" + (err && err.message ? err.message : String(err));
+        const msg = err && err.message ? err.message : String(err);
+        if (/未找到演示服务/.test(msg)) {
+          // the https (static) page cannot reach the http demo host: offer this same page there, same query
+          const qs = location.search.replace(/"/g, "%22").replace(/</g, "%3C").replace(/>/g, "%3E");
+          const here = "http://10.140.66.178:8103/science.html" + qs;
+          box.innerHTML = esc("实跑未启动：" + msg) + ` <a href="${here}" style="font-weight:700; text-decoration:underline;">▶ 在 178 演示地址打开（保留当前参数）</a>`;
+        } else {
+          box.textContent = "实跑未启动：" + msg;
+        }
         $("#liveStatus").textContent = "待机";
       }
     } finally {
@@ -544,7 +556,8 @@
     if (lvl === 1) state.armR = "single";
     else if (lvl === 8) state.armR = "pulsing8";
     else if (lvl === 100) state.armR = "pulsing100";
-    const wantPid = q.get("problem");
+    const wantList = (q.get("problems") || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const wantPid = q.get("problem") || wantList[0] || "";
     // default to the problem with the largest gain (pulsing-100 − single)
     const bestPid = [...state.data.problems].sort((x, y) =>
       (state.armById.pulsing100.per_problem[y.id].score - state.armById.single.per_problem[y.id].score) -
