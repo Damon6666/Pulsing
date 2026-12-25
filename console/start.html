@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsing · 多 agent 现场运行</title>
+<meta name="description" content="Pulsing 多 agent：选一道题，配几个 agent，用 178 本地的 deepseek-v4.1-flash 现场跑一遍——实时看板、每个 agent 的实时轨迹、分数–时间曲线。">
+<meta name="theme-color" content="#faf9f6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%231b1b1f' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%232f5fd1'/%3E%3C/svg%3E">
+<style>
+  :root { --ink: #1b1b1f; --muted: #6b6b70; --faint: #9a9a9f; --line: #e2dfd8; --bg: #faf9f6; --accent: #2f5fd1; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.75 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; -webkit-font-smoothing: antialiased; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; background: #efece5; padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { max-width: 720px; margin: 0 auto; padding: 28px 24px 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .wordmark { font-weight: 700; letter-spacing: .08em; font-size: 15px; color: var(--ink); }
+  header nav a { color: var(--muted); font-size: 13px; margin-left: 16px; }
+  main { max-width: 720px; margin: 0 auto; padding: 56px 24px 80px; }
+  h1 { font-size: 30px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; margin: 0 0 18px; }
+  h2 { font-size: 20px; font-weight: 650; margin: 0 0 22px; }
+  p { margin: 0 0 14px; }
+  .lead { font-size: 17px; }
+  ul.why { list-style: none; padding: 0; margin: 18px 0 22px; }
+  ul.why li { padding: 10px 0 10px 18px; border-left: 2px solid var(--line); margin: 0 0 6px; }
+  ul.why b { font-weight: 600; }
+  .dim { color: var(--muted); }
+  .small { font-size: 13.5px; color: var(--muted); }
+  button.primary { font: inherit; font-size: 15px; font-weight: 600; background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer; }
+  button.primary:hover { background: #33333a; }
+  button.primary:disabled { opacity: .5; cursor: default; }
+  .startrow { margin: 30px 0 12px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .startrow .or { font-size: 13.5px; color: var(--muted); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 44px 0; }
+  fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+  legend, .label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 8px; padding: 0; }
+  .ds-options { display: flex; flex-direction: column; gap: 4px; }
+  .ds-options label { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+  .ds-options label:has(input:checked) { border-color: var(--ink); }
+  .ds-options input { margin: 0; }
+  .ds-options small { color: var(--muted); font-size: 12.5px; }
+  .row { display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 12px; margin: 0 0 14px; }
+  .row label { font-size: 14px; color: var(--muted); }
+  select, input[type=number] { font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+  select:focus, input:focus { outline: 2px solid #cfd8f3; outline-offset: 1px; border-color: var(--accent); }
+  .inline { display: flex; align-items: center; gap: 8px; }
+  .inline input[type=number] { width: 76px; }
+  .hint { font-size: 13.5px; color: var(--muted); background: #f3f1ea; border-radius: 8px; padding: 10px 14px; margin: 18px 0 22px; }
+  .hint b { color: var(--ink); font-weight: 600; }
+  .actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .actions a { font-size: 14px; }
+  footer { max-width: 720px; margin: 0 auto; padding: 0 24px 60px; font-size: 13px; color: var(--faint); }
+  footer a { color: var(--muted); }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    h1 { font-size: 25px; }
+    .row { grid-template-columns: 1fr; gap: 4px; }
+    main { padding-top: 36px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="wordmark" href="start.html">PULSING</a>
+  <nav>
+    <a href="arena.html">实测结果</a>
+    <a href="index.html">旧版首页</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 1 · 介绍 -->
+  <section id="step1">
+    <h1>Pulsing：一群 agent，一个工作区</h1>
+    <p class="lead">Pulsing 把多个 agent 放进同一个工作区，像一支小队那样做同一道题。三样东西：</p>
+    <ul class="why">
+      <li><b>看板</b>：每道题是一条认领项。谁接了、做到哪一步、交了什么，都写在板上；做不下去会被放回，别人可以接手。</li>
+      <li><b>信箱</b>：每个 agent 一个信箱，指令和回信按顺序落盘——进程重启，信还在。</li>
+      <li><b>轨迹</b>：每个 agent 收到的信、流式输出、贴到板上的笔记，都能逐条回看。</li>
+    </ul>
+    <p>下面三步：选一道题 → 配几个人 → 用这台机器上的 <code>deepseek-v4.1-flash</code> 现场跑一遍。看板上会实时出现笔记，点任意一个 agent 能看到它的实时轨迹，分数随时间画成曲线。</p>
+    <div class="startrow">
+      <button type="button" class="primary" id="startBtn">Start run →</button>
+      <span class="or">大约 1–2 分钟 · 真调模型 · 演示运行，不计入实测</span>
+    </div>
+    <p class="small">已有实测结果：<a href="arena.html">Einstein Arena · Snake Q13 / Hadamard-51</a>（同一种子、3 小时、精确校验器、独立复核）。</p>
+  </section>
+
+  <!-- 2 · 配置 -->
+  <section id="step2" hidden>
+    <h2>配置</h2>
+    <form id="cfg" novalidate>
+      <fieldset>
+        <legend>题目来源</legend>
+        <div class="ds-options" id="dsOptions">
+          <label><input type="radio" name="ds" value="einstein" checked> <span>Einstein Arena <small>25 题 · 两道已实测（Snake Q13、Hadamard-51）</small></span></label>
+          <label><input type="radio" name="ds" value="goldbach"> <span>Goldbach <small>1 题 · 强猜想的 Lean 4 证明路线</small></span></label>
+          <label><input type="radio" name="ds" value="rcbench"> <span>RC Bench <small>40 题 · 10 个学科的开放研究题</small></span></label>
+          <label><input type="radio" name="ds" value="science10"> <span>科学 10 题 <small>物质科学开放题 · n 位研究者 + 1 位 selector</small></span></label>
+        </div>
+      </fieldset>
+
+      <div class="row">
+        <label for="problem">题目</label>
+        <select id="problem"></select>
+      </div>
+
+      <div class="row" id="rowAgents">
+        <label for="agents" id="agentsLabel">研究者</label>
+        <div class="inline"><input type="number" id="agents" value="4" min="2" max="8" step="1"> <span class="dim" id="agentsUnit">名 researcher 并行</span></div>
+      </div>
+      <div class="row" id="rowRounds">
+        <label for="rounds">轮数</label>
+        <div class="inline"><input type="number" id="rounds" value="2" min="1" max="3" step="1"> <span class="dim">轮（每轮每人一次流式输出 + 一条看板笔记）</span></div>
+      </div>
+
+      <p class="hint" id="hint"></p>
+      <div class="actions">
+        <a href="#" id="backLink">← 返回</a>
+        <button type="submit" class="primary" id="runBtn">实跑 →</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <p><a href="live.html">live.html</a> · <a href="science.html">science.html</a> · <a href="arena.html">arena.html</a> · <a href="index.html">旧版首页</a> —— 这一页是新做的精简版入口，旧版页面都还在。</p>
+</footer>
+
+<script src="benchmarks.js?v=20261224a"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var B = window.PULSING_BENCHMARKS || { arena: { items: [] }, goldbach: { items: [] }, rcbench: { items: [] } };
+  var science = [];   // [{id, question}] from data/science-scaling.json
+  var ds = "einstein";
+  var step1 = $("#step1"), step2 = $("#step2");
+  var problemSel = $("#problem"), hint = $("#hint");
+  var agents = $("#agents"), rounds = $("#rounds");
+  var rowRounds = $("#rowRounds"), agentsLabel = $("#agentsLabel"), agentsUnit = $("#agentsUnit");
+
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  function items() {
+    if (ds === "einstein") return (B.arena.items || []).map(function (x) { return { id: x.id, text: x.label + (x.measured ? "（本站已实测）" : "") }; });
+    if (ds === "goldbach") return (B.goldbach.items || []).map(function (x) { return { id: x.id, text: x.label }; });
+    if (ds === "rcbench") return (B.rcbench.items || []).map(function (x) {
+      var sub = String(x.sub || "").replace(/^RC Bench\s*·\s*/, "");
+      return { id: x.id, text: x.label + (sub ? " — " + sub.split(" · ")[0] : "") };
+    });
+    return science.map(function (p) { return { id: p.id, text: p.id + " — " + String(p.question || "").replace(/\s+/g, " ").slice(0, 30) + "…" }; });
+  }
+
+  function fillProblems(keep) {
+    var list = items();
+    problemSel.innerHTML = list.map(function (it) { return '<option value="' + esc(it.id) + '">' + esc(it.text) + "</option>"; }).join("");
+    if (keep && list.some(function (x) { return x.id === keep; })) problemSel.value = keep;
+    applyShape();
+  }
+
+  function applyShape() {
+    var sci = ds === "science10";
+    rowRounds.hidden = sci;
+    if (sci) {
+      agentsLabel.textContent = "研究者";
+      agentsUnit.textContent = "位研究者并行（1–100）+ 1 位 selector";
+      agents.min = 1; agents.max = 100; if (+agents.value < 9) agents.value = 10;
+    } else {
+      agentsLabel.textContent = "研究者";
+      agentsUnit.textContent = "名 researcher 并行（2–8）";
+      agents.min = 2; agents.max = 8; if (+agents.value > 8) agents.value = 4;
+    }
+    var id = problemSel.value || "";
+    if (sci) {
+      hint.innerHTML = "<b>科学 10 题</b>：走 science 页的 LIVE 实跑 —— n 位研究者并行各提 3 条研究路线，1 位 selector 选出 / 整合出 10 条；同一模型，thinking 关。结果按 rubric 看，不是精确判分。";
+    } else if (id === "einstein/snake-q13") {
+      hint.innerHTML = "<b>这道题精确判分</b>：每位 researcher 每轮写一个 Python 程序（≤45 秒），服务器在本机运行它，用题目自带的种子校验器 + 独立检查器判边数；分数 = 边数（与 Arena 实测曲线同口径）。";
+    } else {
+      hint.innerHTML = "这道题没有现成校验器：每位 researcher 的答案由<b>裁判模型</b>按 0–100 打分（启发式评分，不是精确判分）。";
+    }
+  }
+
+  function onDemoHost() {
+    return location.protocol === "http:" && /^(10\.140\.66\.178|127\.0\.0\.1|localhost)(:\d+)?$/.test(location.host);
+  }
+
+  function show(which) {
+    step1.hidden = which !== 1;
+    step2.hidden = which !== 2;
+    if (which === 2) step2.scrollIntoView({ behavior: "smooth", block: "start" });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  $("#startBtn").addEventListener("click", function () { show(2); });
+  $("#backLink").addEventListener("click", function (e) { e.preventDefault(); show(1); });
+  Array.prototype.forEach.call(document.querySelectorAll('#dsOptions input[name="ds"]'), function (r) {
+    r.addEventListener("change", function () { if (r.checked) { ds = r.value; fillProblems(); } });
+  });
+  problemSel.addEventListener("change", applyShape);
+
+  $("#cfg").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var id = problemSel.value;
+    if (!id) return;
+    var prefix = onDemoHost() ? "" : "http://10.140.66.178:8103/";
+    var url;
+    if (ds === "science10") {
+      var n = Math.max(1, Math.min(100, parseInt(agents.value, 10) || 10));
+      url = prefix + "science.html?live=1&agents=" + n + "&problem=" + encodeURIComponent(id);
+    } else {
+      var a = Math.max(2, Math.min(8, parseInt(agents.value, 10) || 4));
+      var r = Math.max(1, Math.min(3, parseInt(rounds.value, 10) || 2));
+      var label = "";
+      var list = items();
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) { label = list[i].text; break; }
+      url = prefix + "live.html?dataset=" + encodeURIComponent(ds) + "&id=" + encodeURIComponent(id) +
+        "&label=" + encodeURIComponent(label.replace(/（本站已实测）$/, "")) + "&auto=1&agents=" + a + "&rounds=" + r;
+    }
+    $("#runBtn").disabled = true;
+    $("#runBtn").textContent = "正在打开…";
+    location.href = url;
+  });
+
+  // science 10 problems: id + question from the science page's own data file
+  fetch("data/science-scaling.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (d && Array.isArray(d.problems)) { science = d.problems; if (ds === "science10") fillProblems(); }
+  }).catch(function () { /* the other three datasets do not need it */ });
+  fillProblems();
+})();
+</script>
+</body>
+</html>
