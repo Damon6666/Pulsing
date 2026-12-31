@@ -1,0 +1,11 @@
+[task]
+name = "snake_in_the_box_13"
+check_all_command = "bash lane_check.sh all"
+feedback_command = "bash lane_check.sh {unit}"
+check_hint = "Exact validation: python3 verify_snake.py FILE.json; a lane's gate: bash lane_check.sh lane-XX; the team gate: bash lane_check.sh all"
+contract_file = "CONTRACT.md"
+protected_paths = "verify_snake.py, check_solution.py, check.sh, starting_snake.json, score_lane.py, select_best.py, lane_check.sh"
+land_note = "Put a valid snake into your lane file early (the seed [0] is valid), run the lane gate, then improve it by heuristic or exact search. The file is scored as it stands when the budget ends: write every better snake you find into it as you go."
+prompt_note = "Score is the exact number of edges in a simple induced path of Q_13. Entries must be integers 0..12. No repeated vertices, no chords. The team's answer is the best valid lane: `integrate` runs `python3 select_best.py` so that solution.json holds it."
+improve_score_command = "python3 score_lane.py {unit}"
+deliver_command = "python3 select_best.py"

@@ -1,0 +1,132 @@
+{
+ "subtasks": [
+  {
+   "name": "lane-00",
+   "files": [
+    "lanes/lane-00.json",
+    "lanes/lane-00.py"
+   ],
+   "brief": "You own lanes/lane-00.json and lanes/lane-00.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-00.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-00`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: greedy/beam/backtracking. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-01",
+   "files": [
+    "lanes/lane-01.json",
+    "lanes/lane-01.py"
+   ],
+   "brief": "You own lanes/lane-01.json and lanes/lane-01.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-01.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-01`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: heuristic extension. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-02",
+   "files": [
+    "lanes/lane-02.json",
+    "lanes/lane-02.py"
+   ],
+   "brief": "You own lanes/lane-02.json and lanes/lane-02.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-02.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-02`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: local moves. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-03",
+   "files": [
+    "lanes/lane-03.json",
+    "lanes/lane-03.py"
+   ],
+   "brief": "You own lanes/lane-03.json and lanes/lane-03.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-03.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-03`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: simulated annealing. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-04",
+   "files": [
+    "lanes/lane-04.json",
+    "lanes/lane-04.py"
+   ],
+   "brief": "You own lanes/lane-04.json and lanes/lane-04.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-04.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-04`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: symmetry tricks. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-05",
+   "files": [
+    "lanes/lane-05.json",
+    "lanes/lane-05.py"
+   ],
+   "brief": "You own lanes/lane-05.json and lanes/lane-05.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-05.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-05`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: greedy/beam/backtracking (a second lane on it: take a different variant). Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-06",
+   "files": [
+    "lanes/lane-06.json",
+    "lanes/lane-06.py"
+   ],
+   "brief": "You own lanes/lane-06.json and lanes/lane-06.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-06.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-06`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: heuristic extension (a second lane on it: take a different variant). Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-07",
+   "files": [
+    "lanes/lane-07.json",
+    "lanes/lane-07.py"
+   ],
+   "brief": "You own lanes/lane-07.json and lanes/lane-07.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-07.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-07`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: local moves (a second lane on it: take a different variant). Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-08",
+   "files": [
+    "lanes/lane-08.json",
+    "lanes/lane-08.py"
+   ],
+   "brief": "You own lanes/lane-08.json and lanes/lane-08.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-08.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-08`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: simulated annealing (a second lane on it: take a different variant). Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-09",
+   "files": [
+    "lanes/lane-09.json",
+    "lanes/lane-09.py"
+   ],
+   "brief": "You own lanes/lane-09.json and lanes/lane-09.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-09.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-09`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: symmetry tricks (a second lane on it: take a different variant). Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-10",
+   "files": [
+    "lanes/lane-10.json",
+    "lanes/lane-10.py"
+   ],
+   "brief": "You own lanes/lane-10.json and lanes/lane-10.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-10.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-10`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: free choice -- one of the five the team lists, or one of your own. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-11",
+   "files": [
+    "lanes/lane-11.json",
+    "lanes/lane-11.py"
+   ],
+   "brief": "You own lanes/lane-11.json and lanes/lane-11.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-11.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-11`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: free choice -- one of the five the team lists, or one of your own. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-12",
+   "files": [
+    "lanes/lane-12.json",
+    "lanes/lane-12.py"
+   ],
+   "brief": "You own lanes/lane-12.json and lanes/lane-12.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-12.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-12`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: free choice -- one of the five the team lists, or one of your own. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-13",
+   "files": [
+    "lanes/lane-13.json",
+    "lanes/lane-13.py"
+   ],
+   "brief": "You own lanes/lane-13.json and lanes/lane-13.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-13.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-13`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: free choice -- one of the five the team lists, or one of your own. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-14",
+   "files": [
+    "lanes/lane-14.json",
+    "lanes/lane-14.py"
+   ],
+   "brief": "You own lanes/lane-14.json and lanes/lane-14.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-14.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-14`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: free choice -- one of the five the team lists, or one of your own. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  },
+  {
+   "name": "lane-15",
+   "files": [
+    "lanes/lane-15.json",
+    "lanes/lane-15.py"
+   ],
+   "brief": "You own lanes/lane-15.json and lanes/lane-15.py. Find the longest valid snake you can in Q_13 and keep your best valid snake in lanes/lane-15.json as {\"actions\": [...]}. The file starts as the seed ([0], 1 edge): put a valid snake there early, run `bash lane_check.sh lane-15`, then finish the item with that output as evidence -- the board puts the unit back on the list while the budget lasts. The team works in parallel on distinct search strategies; this lane's is: free choice -- one of the five the team lists, or one of your own. Scratch files go in /tmp. You may read every file: a longer valid snake in another lane may be copied into your lane file and extended from there. Do not edit other lanes, solution.json or the task's protected files."
+  }
+ ]
+}

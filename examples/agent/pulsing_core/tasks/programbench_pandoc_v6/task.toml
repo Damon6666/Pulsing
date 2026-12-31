@@ -1,0 +1,10 @@
+[task]
+name = "programbench_pandoc_v6"
+check_all_command = "bash check.sh all"
+feedback_command = "bash check.sh {unit}"
+check_hint = "Use bash check.sh <unit> for a unit, bash check.sh all before integrate, and bash check.sh oracle [fmt...] for reference comparisons."
+contract_file = "CONTRACT.md"
+protected_paths = ".pbench/, tests/, existing test files"
+land_note = "Put a working skeleton in the unit's files in the first 15 minutes, run bash check.sh <unit>, then improve it against the reference oracle."
+preserve_paths = ".pbench"
+prompt_note = "This task's second-sample/oracle wording belongs here in the task pack (TASK.md / task.toml), not in pulsing_core."

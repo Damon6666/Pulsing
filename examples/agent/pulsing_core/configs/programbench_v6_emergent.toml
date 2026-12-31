@@ -1,0 +1,29 @@
+# Genericized v6 config: dataset-specific commands live in tasks/programbench_pandoc_v6/task.toml
+[team]
+mode = "emergent"
+board = "team"
+codex = "codex"
+model = "deepseek-v4.1-flash"
+reasoning_effort = "high"
+worker_lifecycle = "resident"
+model_provider = "vllm178"
+writers = 32
+decompose = "split"
+max_rounds = 1
+review_required = false
+skip_review = true
+writer_timeout_secs = 43200
+run_budget_secs = 43200
+settle_secs = 30
+unit_gate = true
+one_claim_each = true
+late_integrate = true
+integrate_reserve_secs = 3600
+keep_working = true
+lease_seconds = 43200
+max_respawns = 200
+idle_reap = true
+idle_reap_secs = 120
+stall_seconds = 3600
+sandbox = "bwrap"
+codex_home_template = ""

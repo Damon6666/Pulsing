@@ -1,0 +1,52 @@
+# Pulsing Core resident team16 on Snake-in-the-Box Q13, from the seed (3 h, high).
+# v0.1.2: the board is opened again for another pass while the budget lasts, and every
+# lane's best-scoring file is kept by the director (improve_score_command is in the task pack).
+[team]
+mode = "emergent"
+board = "team"
+codex = "codex"
+model = "deepseek-v4.1-flash"
+model_provider = "vllm178"
+reasoning_effort = "high"
+worker_lifecycle = "resident"
+writers = 16
+decompose = "split"
+plan_required = false
+plan_min_chars = 200
+max_rounds = 1
+max_items = 8
+min_reviews = 1
+review_required = false
+reviewer_timeout_secs = 420
+writer_timeout_secs = 10800
+run_budget_secs = 10800
+settle_secs = 30
+test_command = ""
+feedback_command = "bash lane_check.sh {unit}"
+unit_gate = true
+one_claim_each = true
+check_before_review = false
+skip_review = true
+acceptance_required = false
+acceptance_command = ""
+acceptance_timeout_secs = 3600
+acceptance_sandbox = "none"
+sandbox = "bwrap"
+codex_home_template = ""
+sandbox_hosts = ""
+sandbox_masks = ["/usr/lib/python3/dist-packages/yaml", "/usr/lib/python3/dist-packages/markdown_it", "/usr/lib/python3/dist-packages/jinja2", "/usr/local/lib/python3.12/dist-packages"]
+lease_seconds = 10800
+max_respawns = 50
+late_integrate = true
+# the director delivers after every kept pass, so nothing is reserved for `integrate`:
+# units stay with their workers until the budget ends and are scored as they stand
+integrate_reserve_secs = 0
+keep_improving = true
+improve_min_secs = 300
+keep_working = false
+# the task has no module boundaries to write down: no `contract` item
+skip_contract = true
+idle_reap = false
+# a search may run for a long time before it writes a better snake: with one lane per
+# worker nothing is waiting for the lane, so a long silence is not a stalled claim
+stall_seconds = 0

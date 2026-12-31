@@ -1,0 +1,132 @@
+{
+ "subtasks": [
+  {
+   "name": "lane-00",
+   "files": [
+    "lanes/lane-00.json",
+    "lanes/lane-00.py"
+   ],
+   "brief": "You own lanes/lane-00.json and lanes/lane-00.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: simulated annealing over single-entry flips with restarts and reheating. Write and run lanes/lane-00.py to search; keep your best valid matrix in lanes/lane-00.json with schema {matrix: [[...]]}. Run `bash check.sh lane-00` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-01",
+   "files": [
+    "lanes/lane-01.json",
+    "lanes/lane-01.py"
+   ],
+   "brief": "You own lanes/lane-01.json and lanes/lane-01.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: tabu search / hill climbing over row and column sign flips plus single-entry flips. Write and run lanes/lane-01.py to search; keep your best valid matrix in lanes/lane-01.json with schema {matrix: [[...]]}. Run `bash check.sh lane-01` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-02",
+   "files": [
+    "lanes/lane-02.json",
+    "lanes/lane-02.py"
+   ],
+   "brief": "You own lanes/lane-02.json and lanes/lane-02.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: pair-flip and block-flip local search on the baseline, greedy with random restarts. Write and run lanes/lane-02.py to search; keep your best valid matrix in lanes/lane-02.json with schema {matrix: [[...]]}. Run `bash check.sh lane-02` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-03",
+   "files": [
+    "lanes/lane-03.json",
+    "lanes/lane-03.py"
+   ],
+   "brief": "You own lanes/lane-03.json and lanes/lane-03.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: block-coordinate search: optimize 2x2/4x4 submatrices or adjacent swaps. Write and run lanes/lane-03.py to search; keep your best valid matrix in lanes/lane-03.json with schema {matrix: [[...]]}. Run `bash check.sh lane-03` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-04",
+   "files": [
+    "lanes/lane-04.json",
+    "lanes/lane-04.py"
+   ],
+   "brief": "You own lanes/lane-04.json and lanes/lane-04.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: row/column sign normalization and Gram-matrix (AA^T) oriented local search. Write and run lanes/lane-04.py to search; keep your best valid matrix in lanes/lane-04.json with schema {matrix: [[...]]}. Run `bash check.sh lane-04` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-05",
+   "files": [
+    "lanes/lane-05.json",
+    "lanes/lane-05.py"
+   ],
+   "brief": "You own lanes/lane-05.json and lanes/lane-05.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: spectral / Hadamard-like initialization plus local improvement. Write and run lanes/lane-05.py to search; keep your best valid matrix in lanes/lane-05.json with schema {matrix: [[...]]}. Run `bash check.sh lane-05` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-06",
+   "files": [
+    "lanes/lane-06.json",
+    "lanes/lane-06.py"
+   ],
+   "brief": "You own lanes/lane-06.json and lanes/lane-06.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: randomized construction with fast exact determinant screening then refinement. Write and run lanes/lane-06.py to search; keep your best valid matrix in lanes/lane-06.json with schema {matrix: [[...]]}. Run `bash check.sh lane-06` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-07",
+   "files": [
+    "lanes/lane-07.json",
+    "lanes/lane-07.py"
+   ],
+   "brief": "You own lanes/lane-07.json and lanes/lane-07.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: simulated annealing with adaptive temperature and parallel restarts inside the lane. Write and run lanes/lane-07.py to search; keep your best valid matrix in lanes/lane-07.json with schema {matrix: [[...]]}. Run `bash check.sh lane-07` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-08",
+   "files": [
+    "lanes/lane-08.json",
+    "lanes/lane-08.py"
+   ],
+   "brief": "You own lanes/lane-08.json and lanes/lane-08.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: large-neighborhood search: flip a row/column subset, accept on exact determinant. Write and run lanes/lane-08.py to search; keep your best valid matrix in lanes/lane-08.json with schema {matrix: [[...]]}. Run `bash check.sh lane-08` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-09",
+   "files": [
+    "lanes/lane-09.json",
+    "lanes/lane-09.py"
+   ],
+   "brief": "You own lanes/lane-09.json and lanes/lane-09.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: tabu search with longer tenure and path relinking between restarts. Write and run lanes/lane-09.py to search; keep your best valid matrix in lanes/lane-09.json with schema {matrix: [[...]]}. Run `bash check.sh lane-09` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-10",
+   "files": [
+    "lanes/lane-10.json",
+    "lanes/lane-10.py"
+   ],
+   "brief": "You own lanes/lane-10.json and lanes/lane-10.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: coordinate descent on row patterns (dynamic programming over row choices). Write and run lanes/lane-10.py to search; keep your best valid matrix in lanes/lane-10.json with schema {matrix: [[...]]}. Run `bash check.sh lane-10` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-11",
+   "files": [
+    "lanes/lane-11.json",
+    "lanes/lane-11.py"
+   ],
+   "brief": "You own lanes/lane-11.json and lanes/lane-11.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: balanced-sign / discrepancy-guided search on 51x51 matrices. Write and run lanes/lane-11.py to search; keep your best valid matrix in lanes/lane-11.json with schema {matrix: [[...]]}. Run `bash check.sh lane-11` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-12",
+   "files": [
+    "lanes/lane-12.json",
+    "lanes/lane-12.py"
+   ],
+   "brief": "You own lanes/lane-12.json and lanes/lane-12.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: two-phase search: coarse block moves then single-entry refinement. Write and run lanes/lane-12.py to search; keep your best valid matrix in lanes/lane-12.json with schema {matrix: [[...]]}. Run `bash check.sh lane-12` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-13",
+   "files": [
+    "lanes/lane-13.json",
+    "lanes/lane-13.py"
+   ],
+   "brief": "You own lanes/lane-13.json and lanes/lane-13.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: restart portfolio: several short runs with different seeds, keep the best. Write and run lanes/lane-13.py to search; keep your best valid matrix in lanes/lane-13.json with schema {matrix: [[...]]}. Run `bash check.sh lane-13` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-14",
+   "files": [
+    "lanes/lane-14.json",
+    "lanes/lane-14.py"
+   ],
+   "brief": "You own lanes/lane-14.json and lanes/lane-14.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: local search from both the baseline and fresh random matrices, keep best. Write and run lanes/lane-14.py to search; keep your best valid matrix in lanes/lane-14.json with schema {matrix: [[...]]}. Run `bash check.sh lane-14` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  },
+  {
+   "name": "lane-15",
+   "files": [
+    "lanes/lane-15.json",
+    "lanes/lane-15.py"
+   ],
+   "brief": "You own lanes/lane-15.json and lanes/lane-15.py. Maximize log10(|det|) for a 51x51 +/-1 matrix. Start from starting_matrix.json (random start, score 31.045335193229) and/or build fresh matrices. Suggested angle: exact determinant screening of structured constructions then local polish. Write and run lanes/lane-15.py to search; keep your best valid matrix in lanes/lane-15.json with schema {matrix: [[...]]}. Run `bash check.sh lane-15` and finish the item with that output as evidence. Do not edit other lanes or solution.json."
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+[task]
+name = "einstein_hadamard_51"
+check_all_command = "bash verify_hadamard.py solution.json"
+feedback_command = "bash check.sh {unit}"
+check_hint = "Exact matrix validation and determinant: python3 verify_hadamard.py FILE.json; final gate: bash check.sh all"
+contract_file = "CONTRACT.md"
+protected_paths = "starting_matrix.json, verify_hadamard.py"
+land_note = "Put a valid +/-1 matrix in your unit's lane JSON early (the starting matrix is a valid candidate), run the lane gate, then improve it using an exact determinant search."
+prompt_note = "Maximize score = log10(|det A|) exactly; never submit a non +/-1 or malformed matrix. Use only the repository files and Python standard library; keep scratch in /tmp."
